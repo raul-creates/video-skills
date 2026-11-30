@@ -20,6 +20,14 @@ Las skills de video de Raul (NNHC) para Claude. Son 8 y trabajan juntas: convien
 3. En Claude: **Settings → Capabilities**. Activá "Code execution and file creation" si no está.
 4. En **Skills**, subí cada zip. Si ya tenías una con el mismo nombre, borrala antes de subir la nueva (o reemplazala si Claude te lo ofrece).
 
+## Actualizar pidiéndoselo a Claude
+
+En una tarea de Claude con GitHub conectado y acceso a este repo, decile:
+
+> Actualizá mis skills de video desde github.com/raul-creates/video-skills: compará cada carpeta de `skills/` con mis skills instaladas y proponeme los cambios para guardar. Si me falta alguna, proponela como nueva.
+
+Claude lee el repo y te muestra una tarjeta con cada skill actualizada; tocás guardar y listo. Se puede dejar como tarea programada semanal con el mismo pedido.
+
 ## En Claude Code o Codex
 
 Cloná el repo y copiá las carpetas de `skills/` a tu carpeta de skills (`~/.claude/skills/` en Claude Code, `~/.agents/skills/` en Codex). Para actualizar: `git pull` y volvé a copiar.
