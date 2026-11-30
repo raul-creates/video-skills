@@ -1,0 +1,720 @@
+---
+name: "video-studio"
+description: "Raul's full-power video production router for local sessions on his Windows gaming laptop (GPU). Use when he describes a video to make or edit and the session runs on that laptop. In cloud sessions use video-studio-cloud instead."
+---
+
+# Video Studio (laptop, full power)
+
+Raul describes a video; you pick the tools, build it, and send or save the MP4. This version runs in a local Claude Code session on his Windows laptop, with the GPU and the open internet. Also follow the `video-making` skill for render discipline (one file per scene, concat with `-c copy`, check frames before the full render).
+
+**Check first:** if `uname` shows plain Linux with no `nvidia-smi` (the cloud workspace or the desktop app's Linux VM), you're not on the laptop; use `video-studio-cloud`.
+
+## 1. The machine
+
+Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Bash) on Windows: use forward slashes, `/c/Users/hp/...` paths, and `python` or `py` rather than `python3` (check which exists). Desktop doesn't read PowerShell profiles, so anything missing from PATH must be added to the Windows environment variables, then the desktop app restarted.
+
+Working folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`), one subfolder per project. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
+
+4 GB VRAM reality: image models (SD 1.5, SDXL, Flux GGUF Q4) work with `--lowvram`, slowly; small video models (Wan 2.1 1.3B class) only with offloading and short clips; Whisper large-v3 int8 and Qwen3-TTS 0.6B fit. The 64 GB RAM makes CPU offloading viable. Warn Raul before promising anything heavier, and offer the cloud-model briefs (`ai-video`, `kling`, `veo-3`) when the laptop can't deliver the quality.
+
+## 2. First run on this machine (inventory, then install only what's missing)
+
+Raul already has a working Whisper here (he has used it from Codex). Find and reuse it before installing anything:
+```bash
+nvidia-smi | head -15
+which python py node npm ffmpeg git blender 2>/dev/null; python --version; node --version
+python -m pip list 2>/dev/null | grep -iE "whisper|torch|ctranslate|manim|librosa|numba|pedalboard|pyloudnorm|opencv"
+python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+ls /c/Users/hp/.codex 2>/dev/null   # Codex config may show how Whisper was set up
+ls -d /c/Users/hp/lemo-opuscar 2>/dev/null   # Lemo-Opuscar may already be cloned here
+```
+Write what you find into `/c/Users/hp/Videos/studio/ENVIRONMENT.md` (versions, which Whisper variant and model, CUDA working or not) and read that file at the start of later sessions instead of re-checking everything.
+
+Install only what a job needs, telling Raul what and where first:
+- FFmpeg: `winget install Gyan.FFmpeg` (then reopen the app so PATH updates).
+- Node LTS: `winget install OpenJS.NodeJS.LTS`.
+- Python libs: `python -m pip install manim librosa pedalboard pyloudnorm opencv-python numba soundfile scipy auto-editor taichi kokoro-onnx demucs`.
+- JS libs per project: `npm i d3 @react-three/drei three-custom-shader-material @mojs/core two.js --legacy-peer-deps`.
+- Manim LaTeX (only for MathTex): `winget install MiKTeX.MiKTeX`.
+- PyTorch with CUDA, if missing: pick the wheel index matching the driver's CUDA version from `nvidia-smi` (e.g. `--index-url https://download.pytorch.org/whl/cu124`).
+
+These Windows install steps are untested on this laptop. Verify each one the first time and correct this skill (via a proposal to Raul) when something differs.
+
+## 2b. When the style isn't given: narrow it down with Raul
+
+If the request says what the video is about but not how it should look (no style, reference, look or tool named, and no fixed brief such as narrated-explainer's NNHC brief applies), don't pick a style yourself. Narrow it down with him in two short rounds, each one AskUserQuestion (or a plain question). Skip this when he already gave a style, a reference, or said "elegí vos"; when working unattended, pick the best fit and say which in one line.
+
+**Round 1, the family.** Show the families in one line each, then ask with the three that fit the topic best as options:
+
+1. **Dibujado a mano.** Ink, pencil, engraving, cut paper, riso, sketchbook, whiteboard with a hand, ink-line characters.
+2. **Papel, collage y archivo de época.** Vox collage, public-domain engravings and paintings in motion, period styles.
+3. **Motion graphics y tipografía.** Kinetic type, clean vector, line-art isometric figures, icons, titles and transitions.
+4. **Explicativo y diagramas.** Narrated essay, math and physics, self-drawing diagrams, data and maps, machines that come apart.
+5. **3D y cine.** Lit 3D worlds, miniatures, Blender photoreal and rigs, cinematic hero shots, camera journeys.
+6. **Generativo y abstracto.** Sacred geometry, fractals, particles, shaders, music-driven visuals, AI B-roll (ComfyUI).
+7. **Retro y pantalla.** Pixel art, CRT phosphor vector, synthwave, HUD.
+
+**Round 2, the style inside the family.** Offer 3 or 4 concrete styles with tool and one line each, best fit first:
+
+| Family | Styles to offer (tool) |
+|---|---|
+| Dibujado a mano | anidoodle (grabado, tinta, lápiz, acuarela); Animate (papel recortado, trama, riso, cuaderno); sweety (pizarra con mano); line-art-animation (personajes de tinta); claude-animation (2D detallado); Rough.js (boceto); Tegaki (títulos manuscritos) |
+| Papel, collage y archivo | Vox-style collage; Papermorph (grabados y pinturas de dominio público con la voz); Lemo-Opuscar (99 estilos con nombre); mg-styles-15 (papel, collage) |
+| Motion graphics y tipografía | Remotion + GSAP; mg-styles-15; hairline; huashu-motion; video-shotcraft; raea para render rápido en GPU |
+| Explicativo y diagramas | narrated-explainer; Manim; animated-diagrams; D3; Anatomy, anatomy-reveal; Every Frame is Code; vibe-knowledge-film; cinematic-video-skill |
+| 3D y cine | Three.js; webgl-film; diorama; teardown; 3dviz-pro-max; cinecode; Blender (blender-forge, ESCAPEMENT method); Claude Animated Shorts |
+| Generativo y abstracto | NumPy + Numba; Taichi; shaders; librosa visualizer; ComfyUI B-roll |
+| Retro y pantalla | crt-vector-video; pixelfx, sprite-stacking; mg-styles-15 synthwave and HUD |
+
+Point him to the "Mapa de Video Studio" artifact (https://claude.ai/artifact/71pKodJ1s26MFuGZEdCwvC) when it helps. If two styles are still close and the piece runs over a minute, render 3 stills of each before building the whole thing.
+
+## 3. Routing table
+
+| He asks for | Tool | Add-ons |
+|---|---|---|
+| Narrated explainer or video essay (voice, subtitles, chapters) | `narrated-explainer` skill | Qwen3-TTS for Raul's cloned voice |
+| A short film in a named look (ukiyo-e, watercolour, blueprint, newsreel, chalkboard, 99 styles) | Lemo-Opuscar (see "Outside toolkits"; its docs say to use WSL on Windows) | |
+| An illustration that draws itself on screen, or a hand-drawn film, loop or explainer in one of 32 drawn styles (engraving, woodcut, sumi-e, blueprint, chalkboard, watercolour, scratchboard, embroidery, cut paper...) | anidoodle (see "Outside toolkits") | Animate |
+| A hand-drawn 2D film with detailed living creatures, cross-sections of whole worlds and sound synthesised from the same timeline, with no browser | claude-animation (`video-studio-cloud` "Outside toolkits"; apply its memory fix) | anidoodle |
+| A short motion piece Raul wants to fix by pointing at the frame (whiteboard reasoning, kinetic type, data chart, 3D object, talking-head packaging), with a composed score, word-timed voice and its own QA | huashu-motion (see "Outside toolkits") | HyperFrames, OpenFilm |
+| A long history sweep in one continuous camera move (cave wall to the whole Earth, monuments on a night globe, orchestral score in code) | study civilization-film (`video-studio-cloud` "Outside toolkits") and build our own | 3dviz-pro-max, cinecode |
+| A subscriber or milestone reveal, an animated chart loop, a 3D title sequence, or a fixed motion brief for the channel | motion-graphics-skills (`video-studio-cloud` "Outside toolkits") | |
+| Hand-drawn procedural story or explainer (cut paper, ink crosshatch, riso, sketchbook, math, pixel, isometric) | Animate (see "Outside toolkits") | |
+| Whiteboard or doodle video: a hand draws each illustration stroke by stroke, colours it with a marker and handwrites the key words while the narration plays (fable, concept explainer, "why we do X") | sweety-handdraw-video (see "Outside toolkits") | |
+| Raul's talking-head take into a vertical reel in his own trained style (air and retake cuts, 2-3 word subtitles, keyword cards, stickers, SFX, face framing), learning from his corrections | video-editor-architect (see "Outside toolkits") | |
+| Raul's talking-head take into a vertical reel (cuts, split screen, b-roll, word captions) | CLIdeo (see "Outside toolkits") | |
+| A 55-70 s vertical story Short with 2D cartoon characters in an inked 3D world (a surprising history or science fact told as a tale) | Claude Animated Shorts (see "Outside toolkits") | |
+| A living line-art scene: thin ink figures on paper that walk, ride and react, a street, shop or park with wind, lit windows and a day-to-night cycle (loops, intros, ambient backgrounds under narration) | line-art-animation (see "Outside toolkits") | |
+| A move for one shot (title or word entrance, transition, data reveal, camera move, opening, outro) | Adapt a card from video-shotcraft or an element from motion-prompt (see "Outside toolkits") | |
+| Product promo or app demo from a website or app screens | video-shotcraft (see "Outside toolkits") | |
+| Make his video like a reference ("edit mine like this", clone an editing style) or learn his house style from his finished videos | `style-clone` skill, then the builder it picks | |
+| How a video was made, shot by shot (filmed, AI-generated, 3D or code), with its subtitles, music BPM, SFX hits and stems: to learn from a reference or check one of his own | rea-video (see "Outside toolkits"), together with `style-clone` | |
+| Rebuild a motion-graphics video (intro, sting, promo, UI walkthrough) as editable Remotion code | remotion-clone-video (see "Outside toolkits") | |
+| A documentary or video essay cut from real archival footage (Archive.org, Wikimedia, NASA), or "something like this reference video" with a costed plan first | OpenMontage pipelines (see "Outside toolkits") | narrated-explainer for a narration-led essay |
+| A history, philosophy or biography documentary built from public-domain engravings, paintings and maps moved in step with the voice, recut as upright Shorts; also a paper-puppet story or an explorable map | Papermorph (see "Outside toolkits") | narrated-explainer when the visuals are drawn in code |
+| Final polish on a motion-graphics piece that looks like a moving slide deck | motionmaxxing (see "Outside toolkits") | |
+| A cinematic short, an ad or product film, a music video on his own song, or a long documentary built entirely in code with real camera language, 3D light and designed sound | cinecode (see "Outside toolkits") | |
+| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture with Chromium on the RTX (`--use-angle=d3d11`) | narrated-explainer around it |
+| A short (6 s to 3 min) he wants to direct step by step: picking between 2-3 still options at each decision, a storyboard page he can pin notes on, then the animated film (launch, explainer, brand, demo, social, event or data video) | video-director (see "Outside toolkits") | |
+| Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
+| Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
+| A wordless knowledge short: no narrator, one subtitle line, the picture acts out each sentence (psychology, behaviour, an abstract idea as a fable) | vibe-knowledge-film (see "Outside toolkits") | |
+| A segment in the style of an art period or painter, a painting that moves, or an explainer in a named grammar (whiteboard, chalk maths, flat-vector science, kinetic type) | huashu-art-motion (see "Outside toolkits") | |
+| Pixel-art effects (fire, magic, lightning, explosions, weather) or a game-style Short | pixelfx (see "Outside toolkits") | |
+| A looping perspective-illusion clip: an illustrated line-drawing scene along a long axis (street, crossing, station, aisle, rooftop) that looks flat under a telephoto lens, then dolly-zooms and opens into 3D while objects swap depth | perspective-illusion from simcraft (see "Outside toolkits") | |
+| A Short or reel in one of 100 ready styles (archival newsreel, history map campaign, cosmos scale, true-crime board, data, 3D globe, product turntable), or a faceless video fronted by a code-built 3D presenter or a talking photo avatar | motionforge (see "Outside toolkits") | |
+| A film Raul wants to open and change by hand afterwards (move text, recolour, trim and re-cut on a timeline, export to Premiere or Resolve), or commercial-safe CC0 music, sound effects, transitions and effects | OpenFilm (see "Outside toolkits") | |
+| A whole long-form YouTube episode from a topic (history, culture), with drawn characters, maps with that year's borders and a publishing package, when Raul accepts paid voice | AI Video Factory (see "Outside toolkits"); otherwise narrated-explainer | |
+| Edit Raul's own footage (interview, documentary, trailer, montage, tutorial, vlog) into a finished cut | video-agent (see "Outside toolkits") | |
+| Cut one of his long videos (NNHC episode, Carina session, livestream) into stand-alone vertical Shorts | `clips` from Melvynx (see "Outside toolkits", Vox-style collage section) | |
+| Paper-collage segment (halftone cut-out, torn paper, stop-motion) for history or philosophy | Vox-style collage (see "Outside toolkits") | |
+| A specific vertical reel format around Raul speaking (trial reels A/B, graphics behind him, tier list, orbiting photos) | Talking-head reel styles (see "Outside toolkits") | |
+| Kinetic text, titles, lower thirds, social promos, data/charts animating, templated series | Remotion | Anime.js, Motion or GSAP; Lottie |
+| Raul asks to try raea, or the trial below has passed and a Remotion-style piece needs a much faster GPU render | raea (experimental, see "Outside toolkits") | |
+| Math, science, physics, philosophy diagrams, equations | Manim | Remotion or FFmpeg for titles/music |
+| 3D objects, product spins, abstract 3D, particles, space | Three.js inside Remotion | postprocessing, three.quarks |
+| Photoreal 3D stills or slow beauty shots | three-gpu-pathtracer in a page captured by Remotion, or Blender Cycles | |
+| Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building | Remotion for overlays |
+| Data-driven charts, maps, networks | D3 in Remotion | |
+| Bursts, shape explosions, vector scenes | mo.js or Two.js in Remotion, seeked to the frame | |
+| Custom shader looks on lit 3D | three-custom-shader-material + drei in Remotion | |
+| Generative visuals: flow fields, fractals, sacred geometry | NumPy + Numba piped to FFmpeg (4c) | Remotion for text |
+| Particle/physics simulations | Taichi (`ti.init(arch=ti.cuda)` on the RTX; run from a file) | |
+| Real fluid splashes for a hero shot | SPlisHSPlasH → Blender, only if Raul really wants it (slow to set up) | |
+| Gaussian-splat scenes | Spark in Three.js | |
+| Music visualizer, beat-synced cuts | Essentia for tempo, beats and key (see `video-studio-cloud` 3e; no Windows wheels, so run it in WSL or in a cloud session), librosa for onsets and envelopes | Demucs to isolate vocals for lyric timing |
+| Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
+| Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction |
+| AI-generated images, B-roll, stylized shots | ComfyUI (4f) | `flux`, `image-prompt` for prompts |
+| Trim, cut, join, convert, reframe 9:16, OBS footage cleanup | FFmpeg (NVENC available) | |
+| Cut silences out of footage | auto-editor | |
+| Smooth slow motion, 24→60 fps | RIFE (4i) | FFmpeg `minterpolate` as fallback |
+| Separate stems (voice, drums, bass, other) | Demucs (4j) | |
+| Upscale old or low-resolution footage, archival photos or stills (2x-4x) | Real-ESRGAN (4q) | |
+| Cut a person out of footage without a green screen, or mask and track any object through a shot | RobustVideoMatting or SAM 2 (4r) | |
+| Inside a HyperFrames, OpenFilm or Remotion page: hand-drawn sketchy shapes, a smooth morph between two shapes, small flat illustrated 3D, or flowing ink and smoke | Rough.js, Flubber, Zdog, WebGL Fluid (`video-studio-cloud` 3g; same recipe here) | |
+| A pixel-art object that turns in fake 3D (an idol, obelisk, temple, ship, lamp) for a retro segment | sprite-stacking (`video-studio-cloud` 3g; same recipe here, Python with Pillow and NumPy) | Three.js or Blender for real 3D |
+| A crafted 3D science or nature study (orrery with Kepler orbits, double pendulum, optics, Fourier, magnetic field, gears, anatomy) or a lit miniature (cottage, tower, village at blue hour) | 3dviz-pro-max (see "Outside toolkits") | cinecode |
+| A tiny staged world on a slab (a market, a temple, a battle, a workshop) in pixel or stroked-toon look, with toy-scale people that move | diorama (see "Outside toolkits") | line-art-animation |
+| Sound effects made to order (whooshes, impacts, textures, ambiences) | Lumina SFX (4k2) first: 2,882 ready effects, offline, commercial use without credit | Stable Audio 3.0 Small SFX (4k) when nothing fits |
+| Convert a recording or a TTS line into Raul's own voice, including singing | RVC (4l), only with his voice or someone's explicit consent | |
+| Music bed | `suno` / `suno-v6`, or Raul's tracks; free and local: ACE-Step 1.5 (4n) | |
+| A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (4o), then master to target (4d) | |
+| A real recorded sound, ambience or music track under a free licence (rain, a bell, a crowd, a period instrument) | Openverse search (4p) | Stable Audio SFX (4k) when nothing fits |
+| Any voice or final mix | Pedalboard + pyloudnorm (4d) | |
+| Every delivery | QA pass (4g) | |
+
+Audio models not to use on the monetized channel: MusicGen/AudioGen (weights CC-BY-NC 4.0), XTTS-v2 from Coqui (non-commercial weights, no licence for sale), so-vits-svc (AGPL, archived; RVC covers it). Bark (MIT) works but is unmaintained and weaker than Qwen3-TTS. Not used: Theatre.js and cables.gl (visual editors for humans), Babylon.js (Three.js covers it), OpenToonz, Audacity and Subtitle Edit (desktop apps Raul can use himself for hand fixes), OBS (Raul records), LosslessCut (FFmpeg does it), Tweakpane (only for previews he tweaks himself), Puppeteer (Remotion drives Chrome), Jolt Physics (only if a scene genuinely needs rigid-body physics; prefer Rapier then: `@dimforge/rapier3d-compat` or `@react-three/rapier`, MIT, deterministic with a fixed step. Simulate offline at one step per frame, save positions to JSON, have Remotion read them; never on its own loop. Untested). Tone.js only for a one-off synthetic sound effect.
+
+When a request mixes several, build each part in its best tool, render each to MP4 at the same size/fps, and join with FFmpeg.
+
+## 4. Recipes
+
+### 4a. Remotion
+```bash
+cd /c/Users/hp/Videos/studio/<project> && npm init -y >/dev/null
+npm i remotion @remotion/cli react react-dom
+npm i three @react-three/fiber @remotion/three                 # 3D
+npm i animejs @remotion/lottie lottie-web                      # as needed
+npm i postprocessing three.quarks --legacy-peer-deps
+npx remotion render src/index.ts <CompId> out.mp4 --gl=angle   # Remotion fetches its own headless Chrome here
+```
+Read the official Remotion skills before writing Remotion code: `git clone --depth 1 https://github.com/remotion-dev/skills /c/Users/hp/Videos/studio/_remotion-skills` (router: `skills/remotion-best-practices/SKILL.md`; effects/3D/audio: `skills/remotion-markup/`; captions: `skills/remotion-captions/`). Animation libraries must be driven by `useCurrentFrame()`, never wall-clock timers (mo.js: build the timeline paused and call `setProgress(frame / total)`). Preview stills with `npx remotion still ... --frame=N`.
+
+### 4b. Manim
+`manim -qh --disable_caching scene.py SceneName` (`-ql` drafts, `-r 1080,1920` vertical). Output in `media/videos/<file>/<quality>/`.
+
+### 4c. Generative visuals (NumPy + Numba)
+```python
+import numpy as np, subprocess, numba
+W,H,FPS,SECS=1080,1920,30,3
+@numba.njit(parallel=True, fastmath=True)
+def frame(t, out):
+    for j in numba.prange(H):
+        for i in range(W):
+            x=(i-W/2)/300; y=(j-H/2)/300; r=np.sqrt(x*x+y*y)
+            v=0.5+0.5*np.sin(10*r-t*3+np.sin(6*np.arctan2(y,x)))
+            out[j,i,0]=int(255*v*0.3); out[j,i,1]=int(255*v*0.6); out[j,i,2]=int(255*v)
+p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
+  '-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','gen.tmp.mp4'],stdin=subprocess.PIPE)
+buf=np.zeros((H,W,3),np.uint8)
+for k in range(FPS*SECS): frame(k/FPS,buf); p.stdin.write(buf.tobytes())
+p.stdin.close(); assert p.wait()==0   # then rename gen.tmp.mp4 -> gen.mp4
+```
+Swap the body of `frame` for the pattern; feed librosa arrays in for music-reactive visuals. For heavy fields, `numba.cuda` can move the kernel to the GPU. Prefer smooth fields and slow motion; fine detail turns to mush after YouTube compression.
+
+### 4d. Audio mastering (Pedalboard + pyloudnorm)
+```python
+import numpy as np, numba, soundfile as sf, pyloudnorm as pyln
+from scipy.ndimage import minimum_filter1d
+from pedalboard import Pedalboard, HighpassFilter, LowShelfFilter, Compressor
+@numba.njit(cache=True)
+def _release(g, a):
+    out = np.empty_like(g); s = g[0]
+    for i in range(g.size):
+        s = g[i] if g[i] < s else s + (1 - a) * (g[i] - s)
+        out[i] = s
+    return out
+def limit(x, sr, ceiling_db=-1.0, look_ms=5, release_ms=80):      # look-ahead peak limiter, x: (n, ch)
+    g = np.minimum(1.0, 10 ** (ceiling_db / 20) / np.maximum(np.abs(x).max(1), 1e-9))
+    g = minimum_filter1d(g, size=int(sr * look_ms / 1000) * 2 + 1)
+    return x * _release(g, np.exp(-1 / (sr * release_ms / 1000)))[:, None]
+def master(x, sr, target=-14.0, ceiling_db=-1.0):                 # 3 passes so limiting doesn't pull it off target
+    m = pyln.Meter(sr)
+    for _ in range(3): x = limit(x * 10 ** ((target - m.integrated_loudness(x)) / 20), sr, ceiling_db)
+    return x.astype(np.float32), round(m.integrated_loudness(x), 1)
+x, sr = sf.read('in.wav', always_2d=True, dtype='float32')
+voice = Pedalboard([HighpassFilter(80), LowShelfFilter(cutoff_frequency_hz=200, gain_db=-2),
+                    Compressor(threshold_db=-18, ratio=3, attack_ms=5, release_ms=120)])(x.T, sr).T
+if voice.shape[1] == 1: voice = np.repeat(voice, 2, 1)            # measure loudness in stereo, as delivered
+y, lufs = master(voice, sr, -14.0); print(lufs); sf.write('out.wav', y, sr)
+```
+TARGET -14 LUFS for YouTube/Shorts/Reels/TikTok, -16 for long narration. Music under voice: duck the bed ~12 dB under speech (the `mix.py` in `narrated-explainer` does it automatically), then master the sum. Add `Reverb(room_size=0.15, wet_level=0.05)` only if Raul wants a "space" feel; phone voice memos get `NoiseGate(threshold_db=-45)` before the compressor. Report the measured LUFS.
+Two traps found in testing: Pedalboard's `Limiter` adds make-up gain (it raised a test signal by about 5 dB), so don't use it as the final stage; and Pedalboard's `Resample` is a lo-fi effect, not a sample-rate converter (a 24 kHz voice written as 48 kHz played at double speed). Convert rates with `scipy.signal.resample_poly`, and assert the duration didn't change.
+
+### 4e. Voice (Qwen3-TTS first, CosyVoice only if needed)
+Qwen3-TTS (Apache-2.0, `pip install -U qwen-tts`, fresh Python 3.12 venv recommended) speaks Spanish and English and clones a voice from a ~3 s reference clip plus its transcript. Use the 0.6B models for 4 GB VRAM (fp16/bf16). Windows support isn't documented: try it natively first, then WSL2. The best NNHC setup: clone Raul's own voice from a clean recording he provides, then generate sentence by sentence inside `narrated-explainer`. Kokoro (`kokoro-onnx`, models from GitHub, see `video-studio-cloud` 3d) is the quick fallback. CosyVoice stays a last resort (native Windows installs often fail on `pynini`). Always master the output (4d).
+
+### 4f. ComfyUI
+Use the portable Windows build from the ComfyUI GitHub releases, unpacked to `C:\Users\hp\ComfyUI` (ask first), launched with `run_nvidia_gpu.bat` plus `--lowvram`. Drive it through its local API: export the workflow in API format, POST it to `http://127.0.0.1:8188/prompt`, poll `/history/<prompt_id>`, collect files from its `output` folder. Keep resolution modest (SDXL at 1024, video at 480p, 2-4 s) and upscale or reframe after.
+
+### 4f2. Colour grade with a LUT (colour-science)
+github.com/colour-science/colour (BSD-3-Clause; `pip install colour-science`). Build one 33-point `.cube` LUT in Python and apply it to every shot with FFmpeg `-vf lut3d=look.cube` (or load it in Resolve). Index the table `[r][g][b]` (`np.meshgrid(x,x,x, indexing='ij')` over r, g, b); keep the black lift near 0.01. Tested in the cloud 2026-11-27.
+
+### 4g. QA before delivery (OpenCV + Pillow)
+```python
+import cv2, sys, numpy as np
+from PIL import Image
+path=sys.argv[1]; cap=cv2.VideoCapture(path); n=int(cap.get(7)); fps=cap.get(5) or 30
+idx=set(np.linspace(0,n-1,12).astype(int)); thumbs=[]; flags=[]; prev=None; read=0
+for k in range(n):
+    ok,f=cap.read()
+    if not ok: break
+    read+=1; g=cv2.cvtColor(f,cv2.COLOR_BGR2GRAY)
+    flags.append('black' if np.percentile(g,99.5)<16 else 'frozen' if prev is not None and cv2.absdiff(g,prev).mean()<0.05 else '')
+    prev=g
+    if k in idx: thumbs.append(Image.fromarray(cv2.cvtColor(f,cv2.COLOR_BGR2RGB)).resize((216,round(216*f.shape[0]/f.shape[1]))))
+runs=[]; s=0
+for k in range(1,len(flags)+1):
+    if k==len(flags) or flags[k]!=flags[s]:
+        if flags[s] and (k-s)>=fps: runs.append(f"{flags[s]} {s/fps:.1f}s-{k/fps:.1f}s")
+        s=k
+w,h=thumbs[0].size; sheet=Image.new('RGB',(w*6,h*2))
+for i,t in enumerate(thumbs): sheet.paste(t,((i%6)*w,(i//6)*h))
+sheet.save(path.rsplit('.',1)[0]+'_sheet.jpg',quality=90)
+print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "| UNREADABLE" if read<n else "")
+```
+View the contact sheet before delivering; a frozen run may be an intentional hold. Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
+
+### 4h. Blender
+For renders, write a `bpy` script and run `blender -b -P scene.py -- <args>` (Cycles with `CUDA`/`OPTIX` device, or Eevee for speed). For building scenes interactively with Raul watching, use blender-mcp (`uvx blender-mcp` as the MCP server plus its addon installed in Blender); set it up only when he asks. For craft depth on any Blender job, use blender-skills (see "Outside toolkits").
+
+For a whole short film made in Blender, study ESCAPEMENT first (github.com/Leonxlnx/escapement, code MIT): a 36 s film made by Claude Code driving Blender 5.2 headless from Python on a Windows laptop with an integrated GPU. Models, materials, light and camera are all scripts in `shots/` and `lib/`; `shotlist.json` drives everything; `tools/render_queue.py`, `gpu_guard.py` and `stay_awake.ps1` keep long renders alive; `tools/edit.py` and `mix.py` do the conform, grade, grain, letterbox and mix in numpy and FFmpeg. Copy the workflow and tools, never its film, car design or shots. Its music and effects (Mixkit licence, Freesound CC0) are listed in `audio/manifest.json` and are not in the repo; pick our own. Our RTX 3050 renders faster than its 780M, but keep its GPU guard.
+
+### 4i. Slow motion (RIFE)
+Clone Practical-RIFE (github.com/hzwer/Practical-RIFE), download its model per the README, and run `python inference_video.py --multi=2 --video=in.mp4` (or `--multi=4`). Should work on 4 GB VRAM at 1080p, slowly; split long clips. Fallback: `ffmpeg -i in.mp4 -vf minterpolate=fps=60:mi_mode=mci out.mp4`.
+
+### 4j. Stems (Demucs)
+Maintained fork: github.com/adefossez/demucs (MIT); `pip install demucs`. Weights download on first run (blocked in the cloud).
+`python -m demucs --two-stems=vocals -n htdemucs -o stems in.wav` (voice vs everything else); drop `--two-stems` for drums/bass/other/vocals. On 4 GB VRAM add `--segment 7`; if it still runs out of memory, `-d cpu` (slow but fine with 64 GB RAM).
+Uses: isolate a Suno vocal to time lyrics word by word (Whisper on the vocal stem is far more accurate than on the mix) and for karaoke-style typography; pull Raul's voice out of footage with background music; remove a song from a clip before re-editing. Output is a separated estimate: listen before using a stem on its own.
+
+### 4k. Sound effects (Stable Audio 3.0 Small SFX)
+Stability AI's open-weights SFX model (459M parameters, released 2026-05, made for consumer laptops), weights on Hugging Face under the Stability AI Community License: free commercial use while annual revenue is under USD 1M, output owned by Raul. Run it with stable-audio-tools (github.com/Stability-AI/stable-audio-tools, MIT) or the instructions on its model page; untested here, verify the setup on first use. Prompt short and physical ("deep sub boom with long tail", "paper page turn, close mic"), generate 3-4 variants, pick by ear, then master with the mix (4d).
+
+### 4v. Versions and timed review (v2)
+github.com/agentnativeinc/v2 (MIT). Saves every version of a video project: code and text through git, footage and renders in its own store, each version with the prompts that asked for it and timed change notes. `v2 diff` opens a browser page to watch any version, compare two side by side and leave timed comments with drawings; `v2 comments` reads them back. Official builds are macOS and Linux only.
+
+1. **Windows build.** A port made on 2026-11-27 (four small files: Windows platform hints, plain copy instead of block cloning, a stat key without inode) cross-compiles cleanly but was not run on Windows yet. Raul has `v2.exe`, the patch and a LEEME. Put `v2.exe` on the PATH, with git and ffmpeg. If it misbehaves, fall back to WSL with the Linux build. To rebuild: apply `v2-windows-port.patch`, `(cd web && npm ci && npm run build)`, `go build -o v2.exe ./cmd/v2` with Go 1.26.
+2. **Use it when Raul iterates on a piece over several sessions** (an intro, a long explainer): `v2 init` in the video's own folder (never home, Desktop or Documents), set `assemble` and `render` in `.v2/config.json`, then save after each requested change with `--prompt` (his words, exact) and `--change` lines as its AGENTS.md says. On NTFS each save copies the media, so watch disk use on long projects.
+3. **Never run `v2 push` or `publish`** (uploads to v2.video, an outside service) unless Raul asks.
+
+### 4k2. Sound effects and ambiences (Lumina SFX)
+github.com/LuminaBench/lumina-sfx (code MIT; library under the Lumina Open Game Audio License 1.0: commercial videos OK, no credit, never redistribute the bank or a collection of renders; source recordings all CC0). Clone to `/c/Users/hp/Videos/studio/_lumina-sfx`, `npm install` (Node 22.12+). `node scripts/choose.mjs "<sound>" --clean` gives an id, `node scripts/install-sfx.mjs <id> --engine wav --dest <abs dir>` renders it; retime and treat with `remix.mjs` per its SKILL.md. Tested in the cloud 2026-11-27. Weak on clocks and bells: use Openverse or Stable Audio there.
+
+### 4k3. Sound effects in words, and ears to check them (Earshot)
+github.com/Leonxlnx/earshot (code MIT; renders are ours for any use, no credit; sources CC0 or public domain). `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`; `earshot make "<a named sound>" -o x.wav`; `earshot build` for missing sounds. Here the listening side works too (CLAP and AST download once): use it to check that each effect fits its description and to get a second-by-second account of a finished mix before delivery. Its MCP server keeps the models loaded for many listening calls. Tested in the cloud 2026-11-29 (make only).
+
+Effects, in order: Earshot or Lumina SFX, real-sfx (inside video-director), Openverse, Stable Audio.
+
+### 4l. Voice conversion (RVC)
+github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI (MIT, Windows packages available). Train a model on 10-30 minutes of Raul's clean voice, then convert a Kokoro/Qwen3 line or a sung guide into his timbre; inference fits 4 GB VRAM, training is slow. Only his voice, or a person who has explicitly agreed; never a public figure's or another creator's voice. Prefer Qwen3-TTS cloning (4e) for narration; RVC is for singing and for re-voicing existing takes.
+
+### 4m. Review round (important videos)
+
+Before delivering anything that matters, run the jury review described in the `narrated-explainer` skill (a strict 1-10 score on idea, motion craft, design, finish, sound and technical spec, then 5-10 fixes with timecodes and numbers), apply the fixes, and render the next version. Use an independent subagent as the juror when one is available.
+
+### 4n. Music generation (ACE-Step 1.5)
+github.com/ace-step/ACE-Step-1.5 (code MIT; weights MIT on Hugging Face, and its model card says generated music can be used commercially; trained on licensed, public-domain, royalty-free and synthetic audio). Full songs or instrumental beds from a text description, from short loops to 10 minutes, lyrics in 50+ languages (Spanish included), plus covers, repainting a section and vocal-to-BGM. Its own README places it between Suno v4.5 and v5. The free, local alternative to Suno for beds under narration.
+- **Laptop setting** (RTX 3050, 4 GB): its row for 6 GB or less: the 2B turbo DiT only, LM disabled, INT8 quantization and full CPU offload (64 GB RAM helps). Expect it to be slower than its "under 10 s on a 3090".
+- **Get it.** The Windows portable package (link in its README, under Installation) or `uv` and `start_gradio_ui.bat` / `start_api_server.bat`. Weights download from Hugging Face on first run.
+- **Use.** Describe mood, tempo, instruments and length in the caption; for a bed under a voice ask for instrumental (no vocals). Then Essentia (`video-studio-cloud` 3e) for beats if the cut follows the music, and master (4d).
+- **Rules.** Never prompt for an artist's name or a specific song; describe the sound instead. A cover only of Raul's own songs. Label the video as AI-assisted where YouTube asks. LoRA training on his own style needs 12 GB VRAM: not on this laptop.
+- Not tested yet (the cloud has no GPU and Hugging Face is blocked there).
+
+### 4o. Match a reference master (Matchering)
+github.com/sergree/matchering (GPL-3.0; using it as a tool puts no terms on the output). `pip install matchering`. Matches loudness, frequency response, peak amplitude and stereo width of a track to a reference:
+```python
+import matchering as mg
+mg.process(target="mine.wav", reference="ref.wav", results=[mg.pcm24("matched.wav")])
+```
+The reference is only analysed, never copied into the output. The result lands at the reference's loudness (often -8 to -11 LUFS), so run 4d afterwards to bring it to -14. For music tracks only; voice keeps its own chain (4d). Tested in the cloud 2026-11-14: a quiet track at -25.6 LUFS came out at -10.5 against a -10.3 reference, same peak.
+
+Other music tools looked at on 2026-11-14 and not used: YuE2 (weights CC BY-NC with a waiver that lets individual creators monetize outputs, but it needs a 24 GB GPU; tested down to 8 GB), Ultimate Vocal Remover (a GUI over Demucs-type models; 4j covers it), Basic Pitch (audio to MIDI, only if Raul composes), Ableton MCP (needs a paid Ableton Live), and Surge XT, Dexed, VCV Rack and LMMS (instruments and a DAW for Raul to play by hand; GPL puts no terms on his music).
+
+### 4p. Free sounds and music (Openverse)
+Openverse (openverse.org, run by WordPress; free API at `https://api.openverse.org/v1/`, no key needed for light use) searches openly licensed audio from Freesound, Jamendo, ccMixter, Wikimedia Commons and others in one place.
+```bash
+curl -s "https://api.openverse.org/v1/audio/?q=rain%20on%20window&license=cc0,by&page_size=20" | python -c "import json,sys; [print(r['license'], r['license_version'], r['source'], r['duration'], r['title'], r['creator'], r['url']) for r in json.load(sys.stdin)['results']]"
+```
+- **Licences.** Only `cc0` and `by` (pass `license=cc0,by`, not `license_type=commercial`, which still lets ND through). Never NC; never ND, because ducking or cutting a track under a voice is an adaptation. Check the licence on the source page before using a file, since Openverse only indexes it.
+- **Credit.** For CC BY, write title, author, source link and licence into the project's `CREDITS.txt` and paste it in the video description.
+- **Use.** Download the file from `url`, trim and level it, and master with the mix (4d). Durations come in milliseconds.
+- Not tested yet (blocked in the cloud).
+
+### 4q. Upscaling (Real-ESRGAN)
+github.com/xinntao/Real-ESRGAN (BSD-3-Clause; code and weights usable commercially). Restores and upscales photos and video frames 2x-4x; good for archival material, old engravings and low-res stills in NNHC videos. Easiest on Windows: the portable `realesrgan-ncnn-vulkan` build from its Releases (runs on the RTX through Vulkan, no Python): `realesrgan-ncnn-vulkan -i in.png -o out.png -n realesrgan-x4plus` (`realesr-animevideov3` for drawings and animation; `-t 256` tiles if VRAM runs out). For video: extract frames with FFmpeg, upscale the folder, re-encode at the original fps and copy the audio back. It invents fine detail: never on documents, text or faces of real people where accuracy matters; compare with the original before using. Not tested yet.
+
+### 4r. Matting and masks (RobustVideoMatting, SAM 2)
+- **RobustVideoMatting** (github.com/PeterL1n/RobustVideoMatting; code GPL-3.0, which puts no terms on the videos made with it): cuts a person out of ordinary footage, frame to frame stable, real time on modest GPUs. Use the `mobilenetv3` model (weights in its Releases) with its `convert_video` (output alpha or green screen) for Raul or Carina talking with graphics behind them. Hair and fast hands may flicker: check the edges.
+- **SAM 2** (github.com/facebookresearch/sam2; code and weights Apache-2.0): click or box an object once and it tracks the mask through the whole clip; any object, not just people. Use the `tiny` or `small` checkpoint on 4 GB VRAM. Output masks feed FFmpeg, Remotion or Blender for blur, colour or replacement. Only people who agreed, or public footage used with care.
+Neither tested yet.
+
+Looked at on 2026-11-27 for 3D cartoons and not used: TripoSG and UniRig (MIT, but 8 GB VRAM minimum; the 4 GB card can't), Hunyuan3D 2.1 (10-29 GB VRAM), MoMask, 4D-Humans and SMPL-X (SMPL body models are non-commercial), MMAudio (weights CC-BY-NC 4.0). Kept for later: NVIDIA Audio2Face-3D (lip and face animation from a voice line for our own 3D characters, never a real person; has a CPU fallback; read NVIDIA's model and SDK licences before use; plugins are for Maya and Unreal, so Blender needs its blendshape-weight output). FLUX for storyboards runs through ComfyUI (4f): FLUX.1 [schnell] is Apache-2.0; [dev] allows commercial use of its outputs only under its own licence.
+
+Looked at on 2026-11-27 among HyperFrames kits, kept as reading only: design-engineering (MIT; sound family mapped to motion), saas-motion-kit (MIT; variety audit), huashu-design (MIT; launch animations and infographics). Not used: ReelForge, hyperframes-student-kit, hyperframes-motion-library, product-launch-motion (overlap what we have).
+
+Looked at on 2026-11-28 and not used: OmniVoice by k2-fsa (code Apache-2.0, but the model weights are CC-BY-NC, trained partly on Emilia; 0.6B, would fit the 4 GB card; 600+ languages, cloning and voice design). Out for the monetized channel; Kokoro, Qwen3-TTS and Piper stay.
+
+Looked at on 2026-11-27 and not used, all MIT but redundant: ola, Shifty, CreateJS TweenJS (GSAP covers them), Konva, Lume, Proton (Two.js, Three.js and three.quarks cover them), gifenc (FFmpeg makes GIFs), Godot (game engine; Blender and Three.js cover 3D).
+
+Looked at on 2026-11-27 and not used: marketing-videos by sub-level (MIT; AI footage through the paid Higgsfield MCP), motion-lab by berlinify (no licence; ideas only).
+
+Looked at on 2026-11-27 and not used yet: I2VT / i2v-transfer (Apache-2.0 code; LoRAs on ByteDance Bernini-R and Wan2.1 that edit real footage by prompt: relighting, expression, action). Smallest model is 1.3B but it still loads Wan2.1's umt5-xxl encoder (~11 GB) and needs 100+ GB of downloads; on the 4 GB card it would only run with heavy CPU offload, slowly, at low resolution, untested. Check the weights' own licences on Hugging Face before any use. If Raul wants to relight his own recorded footage (for example a scene with Carina), try I2VT-1.3B here with `--offload` options first; never change a real person's expression or action.
+
+Looked at on 2026-11-26 and not used: Chrome DevTools MCP (Apache-2.0; inspects a live page; we judge rendered frames with screenshots and contact sheets instead), Idol by Speridlabs (7.2 GB VRAM, FLUX.2-dev VAE non-commercial, splats not meshes), Taste Skill and Impeccable (websites; Impeccable's motion criteria are kept above), Sakuga VFX (UI controls; its code-drawn smoke and impact effects can be borrowed), reanimate (clones others' animation: against the no-imitation rule), HKUDS VideoAgent (remakes others' videos; paid APIs; fish-speech non-commercial weights, seed-vc voice cloning).
+
+Other editing tools looked at on 2026-11-17 and not used: ProPainter (object removal, S-Lab licence: non-commercial only), LatentSync (lip sync to any audio: 8 GB VRAM minimum and too close to a deepfake for NNHC), video-use (needs ElevenLabs Scribe, paid; video-agent and video-editor-architect cover it), FunClip (Chinese ASR, no Spanish), MoviePy (FFmpeg and Remotion cover it), video-subtitle-remover (only ever on Raul's own videos; ask first), AutoSubs and DaVinci Resolve MCP (only if Raul works in Resolve; the MCP needs Resolve Studio, the paid edition, for external scripting), WhisperX (sharper word times than faster-whisper; try it if word-by-word captions drift).
+
+Motion-design libraries looked at on 2026-11-18 and not used: tsParticles (own clock), Motion Canvas (renders from its own editor), Hydra (AGPL live-coding), LYGIA (Prosperity licence: non-commercial unless paid). Rough.js, Flubber, Zdog and WebGL Fluid are in `video-studio-cloud` 3g.
+
+## Outside toolkits
+
+These are complete skills or toolkits by other authors (MIT, or Apache-2.0 for video-shotcraft). Fetch them when the route calls for them and follow their own instructions, with Raul's defaults on top.
+
+### Lemo-Opuscar (99 styles)
+The library is github.com/lemomo-ai/lemo-opuscar (by Lemomo, tuned for Claude Opus). Since version 2.0 (2026-11) its licence is split: code MIT; docs and style guides (every `.md`, image prompts) CC BY-NC 4.0 plus an extra permission to follow and adapt them to make your own films, commercial ones included; its demo films CC BY 4.0. Films Raul makes with it are his, commercial use included, no credit needed. Don't share or publish its docs or adapted style files outside his project files, don't reuse its demo films or their six excluded narrations, and never use Clawd (Anthropic's character) from its demos. Fetch it and hand over to its own instructions. Browse the styles at https://lemomo-ai.github.io/lemo-opuscar/ when Raul wants to choose.
+
+1. **Get it.** A `lemo-opuscar` folder may already be in Raul's home; otherwise `git clone --depth 1 https://github.com/lemomo-ai/lemo-opuscar ~/lemo-opuscar` (or `git -C ~/lemo-opuscar pull`). Its skill folder is `~/lemo-opuscar/plugin/skills/lemo-opuscar/`; treat that as "the skill base directory" in its instructions.
+2. **FFmpeg 7+ is required**, and its docs say to use WSL on Windows. Check with Raul before setting WSL up; in a hurry, the cloud version works (see `video-studio-cloud`).
+3. **Follow it.** Read `~/lemo-opuscar/plugin/skills/lemo-opuscar/SKILL.md` and do exactly what it says (setup script, `deps`, then `$LIB/AGENTS.md`). Its `deps voice` tier adds Kokoro and a Whisper check.
+4. **Raul's defaults on top:** Spanish or English as he asks; narration fluid and natural, not clipped AI rhythm; facts on screen sourced; master to -14 LUFS; QA pass 4g on the final file. The channel is monetized: films made with it are fine (see the licence note above); any third-party music or footage still needs a licence.
+
+### 3dviz-pro-max (crafted 3D studies and worlds)
+github.com/viettranx/3dviz-pro-max (MIT, by Viet Tran; three.js 0.180). A ten-step workflow, a catalog of 223 recipes and 37 runnable studies (anatomy, maths, physics such as orrery, double pendulum, optics and magnetic field, crafted miniatures, night lighting). Install as a Claude Code plugin (see its `docs/installation.md`) or clone to `/c/Users/hp/Videos/studio/_3dviz`. The studies are interactive pages on a real-time clock with UI panels: for video, hide the UI, drive motion and camera from `t` and render through HyperFrames, OpenFilm or Remotion. Anatomy meshes are BodyParts3D (separate download): keep their attribution and check the licence before use. The GPU makes the heavy village and night scenes practical here. Tested in the cloud 2026-11-21 (studies built; orrery and double pendulum rendered); not yet on the laptop.
+
+### diorama (tiny three.js worlds in pixel or toon)
+github.com/sloemo01/diorama (MIT, by Nehal Kanak; `npx -y @sloemo/diorama <dir>`). A playbook and code kit for staged scenes on a slab in pixel, stroked-toon or both, with toy-scale people that move, a pure function of `t`, and a QA harness; assets must allow commercial use, logged in `refs/SOURCES.md` and `CREDITS.md`. A full session per scene. Its demos are its own, and one uses Nintendo characters: never a licensed character in NNHC. Not tested yet.
+
+Also looked at on 2026-11-21 and not used: ClaudeAnimationBase (built around Clawd, Anthropic's character, which we never use; anidoodle covers painted looks), Taste Skill, Hallmark and Open Design (web design, not video).
+
+### claude-animation, civilization-film, motion-graphics-skills
+Full notes in `video-studio-cloud` "Outside toolkits"; on the laptop the same steps apply, with three differences: claude-animation still needs the `canvas.data()` memory fix in `lib/film.mjs`; civilization-film's fast engine uses the Mac hardware encoder, so render with `--engine shot` here too (the RTX makes it faster than the cloud's 5 frames/s); motion-graphics-skills can be installed with `npx skills add charlie947/motion-graphics-skills` and used skill by skill (skip `apple-launch-film`). Civilization-film's footage is CC BY 4.0 with a required credit; NNHC builds its own. Tested in the cloud 2026-11-21; not yet on the laptop.
+
+### huashu-motion (motion films you edit by pointing at the frame)
+Full notes in `video-studio-cloud` "Outside toolkits". On the laptop: `npx skills add alchaincyf/huashu-motion` or clone to `/c/Users/hp/Videos/studio/_huashu-motion` and `npm install`; `om studio <dir> --lang es` opens the editor in his browser, where he clicks a frame and types the change, and the agent handles it with `om inbox --wait`, `om look`, `om done`. `om samples build` once for the real-instrument pack (about 55 MB). Same rules: turn off the signature (`data-om-signature="off"`), take only the mechanics from the kurzgesagt, math-3b1b and vox-collage templates, never use the "bean Huashu" character, master to -14 LUFS, QA pass 4g. Tested in the cloud 2026-11-23; the studio not yet on the laptop.
+
+### anidoodle (32 drawn styles that draw themselves)
+github.com/alexgreensh/anidoodle (Apache-2.0, by Alex Greenshpun, very active; README also in Spanish; collects nothing). Illustrations, drawing timelapses, films, loops, explainers and interactive pieces in 32 code-drawn styles (engraving-like ballpoint and scratchboard, woodcut, sumi-e, cyanotype blueprint, chalkboard, ink and line-wash, charcoal erasure, embroidery, cut paper, riso, pixel art, low-poly 3D and more); a drawing can build itself on screen stroke by stroke; music written in code; backends for Playwright, Remotion and HyperFrames; PNG, MP4, GIF, WebM/APNG with alpha and one offline HTML file; a gate for determinism and dead air. Overlaps Animate: show Raul both when a hand-drawn look is wanted.
+
+1. **Get it.** In Claude Code: `/plugin marketplace add alexgreensh/anidoodle`, then `/plugin install anidoodle@alexgreensh-anidoodle`; or clone to `/c/Users/hp/Videos/studio/_anidoodle` and read `skills/anidoodle/SKILL.md`. Node 20+, FFmpeg; `scaffold.mjs` a project, `npm install`, `npx playwright-core install chromium` once.
+2. **Render.** `node tools/still.mjs`, `node tools/render.mjs <name> --out out/x.mp4 --poster-frame N`, `node tools/gate.mjs <name>`.
+3. **Its demos are its own** (pocket watch, heron, cheetah, owl, mascots): study them, make new pieces. Its optional sound pack: CC0 instruments plus CC BY 4.0 room recordings that need credit (OpenAIR, University of York).
+4. **Raul's defaults on top:** facts sourced, -14 LUFS, QA pass 4g.
+
+Tested in the cloud 2026-11-21 (a still and two drawing demos rendered); not yet on the laptop.
+
+### Animate (hand-drawn procedural styles)
+The toolkit is github.com/cth9191/animate (MIT). Fetch it and follow its own instructions.
+
+1. **Get it.** `git clone --depth 1 https://github.com/cth9191/animate ~/animate` (or `git -C ~/animate pull`). Its skill folder is `~/animate/plugins/animate/skills/animate/`; all paths in its SKILL.md are relative to that folder.
+2. **Requirements.** Node 18+, ffmpeg, `npm i -g playwright && npx playwright install chromium`. Optional `pip install faster-whisper` for voice timing.
+3. **Follow it.** Read `~/animate/plugins/animate/skills/animate/SKILL.md` and do what it says: intake, story check, look check, storyboard, build, review. Pieces go in `<project>/pieces/<name>/`.
+4. **Voice.** Qwen3-TTS or Raul's recording, timed with faster-whisper; or Kokoro sentence by sentence.
+5. **Raul's defaults on top:** Spanish or English as asked; fluid, natural narration; master to -14 LUFS; QA pass 4g.
+
+Tested 2026-11-02 in the cloud (gallery and a demo export); not yet on Windows.
+
+### CLIdeo (talking-head to reel)
+The editor is github.com/matheusbgodoi/clideo (MIT): a skill plus a CLI and a Remotion engine. It transcribes with faster-whisper and cleans audio with DeepFilterNet.
+
+1. **Install once** (tell Raul first): `npx github:matheusbgodoi/CLIdeo-AI install`, then `node ~/.agents/skills/clideo/scripts/clideo.mjs setup` (Remotion engine, Python venv, fonts). Requirements: ffmpeg, Node 18+, Python 3.10+, Chrome.
+2. **Follow it.** Read `~/.agents/skills/clideo/SKILL.md` and its `references/workflow.md`; every command is `node ~/.agents/skills/clideo/scripts/clideo.mjs <command>`. Respect its two gates (edit plan before render, finished reel with QA numbers) unless Raul says to go end to end.
+3. **Language.** Set the spoken language explicitly (`es` for Raul in Spanish). Captions are what was said, not a script.
+4. **Footage** lives in `C:\Users\hp\Videos` (OBS, Captures). Work on copies; never alter the originals.
+5. **Raul's defaults on top:** -14 LUFS, platform safe zones, and the QA pass 4g.
+
+Not tested yet. Verify on first use and update this skill with what differs.
+
+### Claude Animated Shorts (2D characters in an inked 3D world)
+The toolkit is github.com/mromidev/claude-animated-shorts (MIT, by Mr omi): a skill plus the full source of one 67 s short, "The Bridge That Fell for a Song", built with three.js inside Remotion (toon characters drawn on Canvas2D cards, painted town, ink outline pass, lens blur, grade, camera rules), synthesized SFX and march score with ducking, and frame-by-frame QA scripts. Use it only when Raul asks for that kind of Short.
+
+1. **Get it.** `git clone --depth 1 https://github.com/mromidev/claude-animated-shorts /c/Users/hp/Videos/studio/_animated-shorts`. Read its `SKILL.md` (the pipeline, look values and gotchas) and start each new short from `templates/bridge/` copied into `src/videos/<name>/` of a Remotion project; sound from `templates/audio/`, QA from `templates/scripts/`.
+2. **Dependencies.** Remotion with `@remotion/three`, `@react-three/fiber`, `three`, `postprocessing`, `@react-three/postprocessing` (`--legacy-peer-deps`), Node, Python 3, ffmpeg. The 3D props come from Kenney's CC0 kits (nature kit and similar, kenney.nl), which are NOT in the repo: download the `.glb` files named in `world.ts` (`KENNEY` list) into `public/bridge/kenney/`. Without them only the sky renders (tested 2026-11-03 in the cloud: blank sky frames). It needs the RTX; don't attempt it in a cloud session.
+3. **Disk.** Every Remotion bundle copies `public/` (~1.3 GB) into the temp folder and never deletes it; the author filled 110 GB in four look rounds. Before the first render, point `TEMP`/`TMP` at a folder on the drive with the most free space, check `df -h`, and when a project is finished ask Raul before deleting its `remotion-webpack-bundle-*` folders.
+4. **Override its rules with Raul's.** Its SKILL.md hard-codes the author's preferences (English only, no captions, its mix levels, "just do it" after the script). For Raul: Spanish or English as he asks; captions only if he wants them; mix to -14 LUFS with 4d; fluid, natural narration, no clipped AI rhythm; facts sourced; checkpoints from `narrated-explainer` (length, script, voice, first 20-30 s).
+5. **Never use its reference material for the look.** `references/frames` and `references/sheets` are frames from another creator's channel, included "for style study only". Don't compare against them, don't put them in any output, and don't chase that channel's look or script formula: NNHC is monetized and must not read as an imitation. Keep the engine and the craft (camera rules, ink and lens values, QA loop), and give each short its own palette, characters and world.
+6. **Voice and timing.** Its story timing runs on a `words.json` of word times: generate the voice sentence by sentence (Qwen3-TTS or Kokoro) and build word times with faster-whisper on the laptop, then hand-check them.
+
+Not rendered end to end yet; the first real short will be the test. Update this section with what differs.
+
+### video-shotcraft (shot-card library and product promos)
+github.com/Vincentwei1021/video-shotcraft (Apache-2.0, actively maintained): 124 tuned motion recipe cards with Remotion source, a finished promo template (Ink Press), beat sync and sound design. Its own README says the cards are general motion vocabulary, usable for single shots in any video. Gallery to browse with Raul: https://vincentwei1021.github.io/video-shotcraft/
+
+1. **Get it.** `git clone --depth 1 https://github.com/Vincentwei1021/video-shotcraft /c/Users/hp/Videos/studio/_shotcraft` (or `git -C /c/Users/hp/Videos/studio/_shotcraft pull`).
+2. **Cards for any Remotion shot.** `demos/<category>/<card>/`: typography 22, transition 15, effects 15, interaction 11, camera 10, opening 10, rhythm 8, outro 6, data 5. Each card is a Remotion component whose header documents the timing table, hierarchy and easing; shared helpers are in `demos/_fixtures/`. To use one: copy the card folder plus `_fixtures` into the project, read the header, keep its timing and motion logic, re-skin it to the project's theme (colours, fonts, copy), and remove the shotcraft wordmark and sample text. Tested 2026-11-03 in the cloud: `typography/blur-slide` rendered 120 frames at 1080p in ~1 min with no extra setup.
+3. **Product promos** (Raul's apps, demos for CQ Fluency's SIT): follow its `SKILL.md` (in Chinese). It offers three modes (use its template, autonomous, co-creation); default to co-creation so Raul approves the brief, look and storyboard. Real page captures go through Playwright. For a launch clip that feels like one continuous take: each beat grows out of the previous one instead of replacing it, a cursor or hand causes every change, and hard cuts appear only where they mean something.
+4. **Sound.** Its SFX come from Freesound (`python assets/scripts/sfx-source.py search "paper slide" --max-duration 1`) and its BGM options from Mixkit (free for commercial use). Prefer CC0 or CC-BY sounds, never NC, and keep the credits file it writes.
+5. **Licence.** Apache-2.0 allows commercial use. Keep the licence header in any source file copied into a project; nothing is needed in the video itself.
+
+### video-agent (edit real footage to a treatment)
+github.com/agamm/video-agent (MIT): a Python CLI of frame-accurate ffmpeg commands plus 12 craft skills in `.claude/skills/`, with `editor` as the director. It reads the footage (metadata, transcript, frame grids), picks a treatment (documentary, montage, trailer, tutorial, news, workshop, vlog, explainer-short) and composes the rest: filler removal, cutting rhythm (J/L cuts via `audio_lead`, silence collapse, shot-length variation, beat snapping), transitions, overlays, reframe, grade, captions. The cut lives in an `edit.json` EDL with a written reason per cut, so it can be reviewed and re-rendered. Use it for Raul's own footage (interviews, OBS recordings, Carina's sessions, travel clips); CLIdeo stays the tool for vertical talking-head reels.
+
+1. **Get it.** `git clone --depth 1 https://github.com/agamm/video-agent /c/Users/hp/Videos/studio/_video-agent`. Copy `video_agent.py` into the project instead of editing the clone, then patch two Mac-only defaults: (a) `VCODEC = "h264_videotoolbox"` → `VCODEC = "h264_nvenc"`; (b) transcription uses `mlx-whisper` (Apple Silicon only). Replace the body of `whisper_segments()` with faster-whisper (`WhisperModel('large-v3', device='cuda', compute_type='int8_float16').transcribe(src, word_timestamps=True)`, mapped to the same `{start, end, text, words}` shape), or with Raul's existing Whisper. Its EDL renderer uses FFmpeg 7 syntax: check `ffmpeg -version` is 7 or newer. In the cloud, `info`, `tighten`, `edl` (with `--report`) and `reframe` were tested 2026-11-03.
+2. **Run it** as `python video_agent.py <command>` (their docs say `uv run video-agent`); deps `pip install av pillow python-dotenv`. Read `.claude/skills/editor/SKILL.md` first, then only the craft skills the treatment calls for (`cutting-rhythm`, `filler-removal`, `edl-edit`, `video-transitions`, `video-overlay`, `captions`, `reframe-social`, `color-grade`, `audio-edit`).
+3. **Keep its order of operations**: content cuts → rhythm → transitions → reframe → audio → overlays and captions last → one final encode. Confirm the treatment with Raul before a long render.
+4. **Skip** `grok-video-edit` (paid xAI cloud VFX) and `yt-dl` for anything Raul doesn't own.
+5. **Several takes of the same line** (Raul re-recording a sentence): transcribe every take, line them up against the script, keep the cleanest take of each line, and cut with zero dead air between sections; say which take was kept.
+6. **Raul's defaults on top:** -14 LUFS via our mastering step, safe zones for vertical, QA pass on the final file.
+
+### Vox-style paper collage and long-to-Shorts clips (from Melvynx/video-agent-skills)
+github.com/Melvynx/video-agent-skills (MIT), skill `skills/vox/`: one photo and an idea become a 6-15 s paper-collage animation (halftone cut-outs with a white scissor rim, torn-paper title strip, aged grain, 12 fps stop-motion moves, slow push-in with parallax). Strong fit for NNHC history, philosophy and esoteric segments: an engraving of a philosopher, a map, a manuscript page. Never put Vox's name or logo on screen; the look is generic, the brand is theirs.
+
+1. **Get it.** `git clone --depth 1 https://github.com/Melvynx/video-agent-skills /c/Users/hp/Videos/studio/_melvynx-skills`; read `skills/vox/SKILL.md`, `references/animation.md` (the tested page with `window.setT(t)`) and `references/look.md`.
+2. **Layers.** The skill generates plates and cut-outs with Codex's image tool (Raul's ChatGPT plan). Alternatives that avoid that: public-domain engravings, paintings and maps (download them from Wikimedia Commons), Raul's own photos, or ComfyUI on the laptop. Cut people out with `rembg` (its model downloads from GitHub); the halftone is done by the page, so a real photo is never redrawn. Only photos of people who agreed, or public domain.
+3. **Capture.** Use its `capture.mjs` as written (`npm i puppeteer@24` in the project folder). Check 3 frames before delivering.
+4. **Use in longer videos:** render each collage as its own clip at the project's size and fps and drop it into a `narrated-explainer` shot or an FFmpeg edit; match its paper palette to the video's theme.
+5. **`clips` (long video into Shorts).** It reads one of Raul's long videos (an NNHC episode, a Carina session, a livestream), finds the passages that stand alone (one complete idea in 20-60 s), scores each on five points and keeps those at 7/10 or more, then cuts and edits them with its `short-editing` engine (captions, cuts, hook, 1080x1920) and turns the ideas too spread out to clip into new Short scripts. It needs `studio-setup` once (Node 20+, ffmpeg, yt-dlp, its engine, his style) and only Raul's own videos. On the laptop it transcribes local files with whisper.cpp (free, offline); its face tracking uses MediaPipe off the Mac. For an animated NNHC explainer, use its selection and scoring only, then re-render the chosen passages vertically from our own project files instead of cropping the 16:9 video.
+6. **The rest of that repo:** `short-editing` on its own duplicates CLIdeo; `broll` (a searchable library of Raul's own clips, tagged once from contact sheets) is worth borrowing when he has a footage folder to index; `codex-images` makes thumbnails and stills through Codex on his ChatGPT plan (laptop, when he wants it); `short-translate` dubs a take into another language in his own cloned voice through ElevenLabs Dubbing, paid per minute, so estimate the minutes and ask first. Skip `steal` (copying another creator's edit style), `editing` (its own router), `studio-script` (its hooks and humanize pass are English and French only; our script skills cover it), and `insta-audit`, `outliers` and `publish`, which depend on the paid Treg service.
+
+### Talking-head reel styles (artemnovitckii/claude-editing-skills)
+github.com/artemnovitckii/claude-editing-skills (MIT): 11 vertical reel formats around a speaker. Six edit a talking-head take around the words (`trial-reels` makes 3 different looks of one clip to A/B test, `behind-the-person` puts graphics behind a cut-out speaker, `explainer`, `split-screen`, `ranking-list`, `storytelling`); five are photographic templates (`shape-shift`, `picture-stack`, `scene-switch`, `visual-notes`, `orbit-reel`) built from 4.2 s silent templates. Use it when Raul wants a specific reel format the CLIdeo preset doesn't give.
+
+1. **Get it.** `git clone --depth 1 https://github.com/artemnovitckii/claude-editing-skills /c/Users/hp/Videos/studio/_reel-styles`; read the chosen `skills/<name>/SKILL.md`.
+2. **Requirements.** ffmpeg, Node 22+, Python 3.9+, macOS or Linux (on Windows use WSL). The six word-driven skills transcribe through Groq's Whisper API: Raul needs a free `GROQ_API_KEY` and his audio goes to Groq; ask before sending anything. The five photographic templates need no key. Not tested yet.
+3. **Raul's defaults on top:** Spanish captions when he speaks Spanish, his colours and fonts, -14 LUFS, safe zones, QA pass.
+
+### cinecode (films made in code: shorts, ads, music videos, documentaries)
+github.com/sarpstar/cinecode (MIT, by Sarp Yıldız, actively maintained): a complete Claude Code skill that makes a film with the user and ends in a -14 LUFS MP4. It has two modes: **Quick** (one `film.html` with Canvas 2D or three.js and Web Audio sound, up to about 3 min, two scenes shown as stills before the rest, then a draft and up to two revision rounds) and **Film** (six gated steps: interview, roadmap, script, style frame, animatic, three.js render). It has two purposes: cinematic film, or ad and product. Its strengths are a named camera vocabulary, 8 look presets plus 58 style recipes (51 of them from Lemo-Opuscar), licence-clean typography, sound designed from version 1 with a voice treatment per film, and a strict QC that measures the hook, darkness, colour use, harshness and sound density. Long YouTube documentaries are in scope: researched script with a source per claim, chapters, archive material. Use it when Raul wants a cinematic or 3D film, an ad, a music video on his song, or a documentary with that finish. `narrated-explainer` stays the default for NNHC explainers in the house look; when in doubt, ask him which.
+
+1. **Get it.** `git clone --depth 1 https://github.com/sarpstar/cinecode /c/Users/hp/Videos/studio/_cinecode` (or `git -C /c/Users/hp/Videos/studio/_cinecode pull`). Read `/c/Users/hp/Videos/studio/_cinecode/SKILL.md` and follow it, opening a reference only when a step names it. Set a film up with `python /c/Users/hp/Videos/studio/_cinecode/scripts/init_film.py <name> --title "<Title>" --quick` (drop `--quick` for Film mode); renders go through `python tools/make.py stills|draft|final` in the film folder.
+2. **Its guard hooks** only load when it is installed as a Claude Code skill, so it prints GUARD OFF here. Tell Raul in one line and follow its rules by hand: show before asking, nothing silent over 30 s, approved gate starts the next step.
+3. **Voice.** Its narrator is Gemini TTS (Raul's key; his text goes to Google, so ask first), ElevenLabs, or a Turkish engine. For Spanish without a key, generate each line with Kokoro or Qwen3-TTS (4e), one WAV per line in `audio/vo/` as its quick-mode.md describes, then let its `voice_treat.py` give the film its voice. Narration style is Raul's: fluid, natural, no clipped AI rhythm; it has its own banned-cliché list in English and Turkish only, so watch the Spanish yourself.
+4. **Music** is always Raul's pick in its flow (a recording, his own track, code, or none): offer Suno or his tracks; only CC0 or CC BY recordings, never NC. Keep the `<title>-credits.txt` it writes and paste it in the video description.
+5. **Raul's defaults on top:** Spanish or English as asked, facts sourced, -14 LUFS (it masters there already), QA pass 4g. Its direction board uses real film stills for mood only; never put them in a frame.
+6. **Laptop.** It runs on Windows natively (its own PowerShell route, no WSL) and uses the RTX through Chrome; its author hasn't made a whole film on Windows yet, so check the first one closely. Requirements: Node 22+, Python 3.9+, ffmpeg, Chrome. Its archive and stock search (Wikimedia Commons, Internet Archive, NASA, Pixabay with Raul's free key, Freesound) works here, each item logged in `LICENSES.csv`. Tested in the cloud 2026-11-04 (Quick draft, and the three.js scene with local libraries); not yet on the laptop.
+
+### Motion principles (LottieFiles motion-design skill)
+github.com/LottieFiles/motion-design-skill (MIT): one SKILL.md of motion principles (timing, easing, choreography, Disney's principles adapted to screen work). Not a renderer: read `skills/motion-design/SKILL.md` once before designing the motion of an important piece, whatever tool builds it. `git clone --depth 1 https://github.com/LottieFiles/motion-design-skill /c/Users/hp/Videos/studio/_motion-design`.
+
+Second reference, read on demand only: github.com/dylantarre/animation-principles (MIT; 144 short skills applying the 12 principles by domain, mood, role). Never install it as a plugin. Clone to `/c/Users/hp/Videos/studio/_animation-principles` and read only `skills/01-by-domain/video-motion-graphics`, `skills/06-by-emotional-outcome/calm-relaxation` and `skills/03-by-role-persona/educator-teacher` when needed; translate its After Effects numbers to frame-driven easing.
+
+When reviewing motion on a contact sheet, also check (from Impeccable's motion reviewer, Apache-2.0): duration fits distance and weight (quick feedback 100-150 ms, routine change 150-300 ms, big entrance 500-800 ms); exits faster than entrances; arrivals decelerate, bounce only with a reason; one focal moment per scene, the rest quiet; no cross-fade that dips in brightness; nothing lingering after the motion around it has settled.
+
+### mg-styles-15 (15 motion-design styles with prompts and source)
+github.com/Vincentwei1021/mg-styles-15 (MIT; samples, HDRI and textures CC0, glyph outlines OFL). Fifteen 10 s films (flat vector, line art, isometric, 3D render, cel boil, collage, liquid, morph, Bauhaus, synthwave, aurora glass, paper, pixel, HUD...), each with style notes, prompt and code. Pages draw the frame for any `t` (`window.renderAt(t)`); `harness/render.mjs` renders deterministically; `lib/audio` synthesises the soundtrack on the same cues.
+
+1. **Style catalogue and prompt reference.** Learn a style from `prompts/<style>.md` and its demo, then build our own piece. Never re-render one of its films as ours.
+2. **Get it.** `git clone --depth 1 https://github.com/Vincentwei1021/mg-styles-15 /c/Users/hp/Videos/studio/_mg-styles`, `npm install`. Fonts are not included: a page never becomes ready until the font it asks for exists in `assets/fonts/` (get OFL fonts from github.com/google/fonts). Set `MG_CHROME` to Chrome's path (its default is the Mac one).
+3. **Render** `node harness/render.mjs demos/<slug>`; tested in the cloud with stills only (2026-11-26), full renders belong here.
+
+### Kubai Icons (one consistent icon style)
+github.com/kubai087/kubai-icons. Icons and packages MIT; the skill is source-available (use it for any work including commercial, drawn icons are ours, never redistribute the skill or ship drawn icons as a standalone pack); website all rights reserved. Three looks: layered animated, two-tone solid, line. For icons in explainer cards; animate by frame. Clone to `/c/Users/hp/Videos/studio/_kubai-icons`.
+
+### video-explainer (Peter Yang)
+github.com/petergyang/video-explainer (MIT). Topic to 1-minute explainer on HyperFrames in three looks (Motion, Illustrated, 3D), local Kokoro voice plus Parakeet alignment, synthesised sound, 10 QA checks, a browser review page. Overlaps narrated-explainer: use narrated-explainer by default; borrow this one's second-agent frame review that sends back anything that looks like a slide deck or clip art. Skip its optional Gemini TTS and Lyria (paid; ask Raul first).
+
+### motion-prompt (numbered library of moves)
+github.com/showheyohtaki/motion-prompt (MIT, by Shohei Ohtaki): 192 named, numbered elements (motion-graphics moves, camera moves and transitions, UI pieces, web effects, photo looks), each a pure Canvas 2D function of time with its timing and easing spec. The same job as video-shotcraft's cards, but Canvas instead of Remotion and searchable by number; use whichever has the closer move.
+
+1. **Get it.** `git clone --depth 1 https://github.com/showheyohtaki/motion-prompt /c/Users/hp/Videos/studio/_motion-prompt`; read `skills/motion-prompt/SKILL.md`. Commands: `node skills/motion-prompt/scripts/motion-prompt.mjs search|list|get|kit|prompt ... --local` (`--local` reads the clone). Its checker passed all 192 elements in the cloud on 2026-11-04.
+2. **Let Raul pick.** `pick --local` opens the gallery in his browser and waits for his picks; or he gives numbers like #012.
+3. **Licence.** Commercial use allowed; keep the first-line comment of every element's code (`// Motion Prompt #ID · MIT License ...`) in the project.
+
+### Anatomy (isometric machine figures)
+github.com/wheresryan22/anatomy (MIT): detailed interactive isometric SVG figures that explain an idea as a real physical object, with many small solid parts, four-tone shading, correct depth order, an explode that takes it apart, optional WebGL fire, water and light, and an audit that proves nothing passes through anything. 8 examples (rocket engine, ripple tank, arcade cabinet, dial gauge...). Fits NNHC science and technology segments, and prints A4 posters.
+
+1. **Get it.** `git clone --depth 1 https://github.com/wheresryan22/anatomy /c/Users/hp/Videos/studio/_anatomy`; read `SKILL.md` and open the closest example first. Node 20.10+ and Chrome. Build with `node examples/<name>/build.mjs`; capture with `node scripts/capture.mjs <page.html> --out x.png`. Tested 2026-11-04 in the cloud: the rocket engine built in 1 min 45 s and captured clean.
+2. **For video.** Its motion runs on real-time springs, not on a frame clock, so it doesn't render frame by frame by itself. Either record the page with Playwright's `recordVideo` while `scripts/drive.mjs` plays the sequence (its `["slow", factor]` action slows the clock for smoother capture), or add a time parameter to the figure so each frame can be seeked. Untested for video; check the first clip frame by frame.
+3. **Skip** its `publish` step to the community gallery unless Raul asks.
+4. **Frame-exact capture of any spring-driven page** (Anatomy, hairline, other web figures on real-time clocks): install Playwright's fake clock before loading, then advance it one frame at a time and screenshot. Tested 2026-11-26 on hairline: 240 frames, clean and repeatable.
+   ```js
+   await page.clock.install({ time: 0 }); await page.goto(url); /* start the sequence */
+   for (let i = 0; i < N; i++) { await page.clock.runFor(1000 / 30); await el.screenshot({ path: `f/${String(i).padStart(4,'0')}.png` }); }
+   ```
+
+### anatomy-reveal (one object as a dissection page and a finished film)
+github.com/annnguyentt/anatomy-reveal-skill (MIT; ships Anatomy's kit with credit in THIRD_PARTY_NOTICES.md). Builds one physical object from its real dimensions as convex parts, then outputs the interactive page and a silent H.264 film (3 to 60 s; 9:16, 4:5, 1:1 or 16:9; 30 fps; motion blur sized per frame). Paper look by default.
+
+1. **Get it.** `git clone --depth 1 https://github.com/annnguyentt/anatomy-reveal-skill /c/Users/hp/Videos/studio/_anatomy-reveal`, read `SKILL.md` and its `references/`. Needs Node 20+, Chrome or Edge (`CHROME_PATH` if not found), ffmpeg, ImageMagick 7. Scaffold with `node <skill>/scripts/new-project.mjs <dir>`. Tested 2026-11-26 in the cloud: the 82-part espresso example built and rendered clean stills.
+2. **Budget.** Hours of geometry per object; the final blur render takes about 2 minutes per second of film. Run it in the background.
+3. **Fit.** Science and history objects (an astrolabe, a printing press, an orrery, a clock). Geometry only, no images or logos; never a branded product as the subject.
+4. **Sound.** The film is silent; cut it to our narration and music afterwards.
+
+### hairline (isometric line figures)
+github.com/lucasmarkes/hairline (MIT, npm `@lucasmarkes/hairline`). 33 isometric line figures in one stroke, light and dark themes (`?theme=dark`), and a `hairline-create` skill that writes a new figure in the same style as one HTML file. For video, use its play `tour` and the fake-clock capture above.
+
+1. **Get it.** `git clone --depth 1 https://github.com/lucasmarkes/hairline /c/Users/hp/Videos/studio/_hairline`. Node 22+. `node <repo>/skills/hairline-create/build.mjs <figure>.js`, click `#play`, capture. Tested 2026-11-26 in the cloud: 30 fps, clean.
+2. **New figures.** Follow `skills/hairline-create/SKILL.md`; skip its wait for a concept pick when Raul already said what he wants.
+3. **Fit.** Minimal B-roll and section cards for NNHC.
+
+### Every Frame is Code (motion-kit)
+github.com/kiselas/every-frame-is-code (MIT; skill for Claude, Codex and ChatGPT). One HTML page draws every frame (Canvas, WebGL, Three.js, GLSL); `runtime/film.js` for long films in shots; 18 guides from pipeline to demoscene; `render/analyze.mjs` breaks down a reference video (inspiration only). Clone to `/c/Users/hp/Videos/studio/_motion-kit`, `cd render && npm install`, `node render.mjs film.html out.mp4 [--draft] [--voice v.wav]`. Tested in the cloud 2026-11-26 (fast). Read `00-agent-brief.md` first. Use it over Remotion for shader, particle, pixel-art and long code-drawn explainers.
+
+### cinematic-video-skill (fact-checked documentary-style films with an original score)
+github.com/mylxsw/cinematic-video-skill (MIT). Brief, verified research, act structure with chapter cards, pacing rules (text shown by 40-60% of a scene, then a 3-5 s hold; cuts on bars), Remotion scenes, a numpy score from the same `timeline.json`, a layout probe, delivery with sources. Use its `references/research.md` and `story-and-pacing.md` for any NNHC documentary on a person or a history; narration and visual rules still come from narrated-explainer. Its default score is upbeat corporate: rewrite slower and darker for NNHC.
+
+### video-motion-craft (motion case law)
+github.com/vibegameengine/video-motion-craft (MIT plus Apache-2.0 parts from video-shotcraft). Mostly overlaps shotcraft; its `references/motion-laws.md` and `review-checklist.md` are worth a read before a review pass.
+
+### Tegaki (handwritten titles)
+github.com/gkurt/tegaki (MIT, OFL fonts). Text in a real font drawn as handwriting. CLI: `npx -y tegaki "<text>" -f parisienne -m once --size 160 --plugins "taper glow" -o title.svg`, then film with the fake clock. In Remotion: `TegakiRenderer` with `time={{ mode: 'controlled', value: progress, unit: 'progress' }}`. Tested in the cloud 2026-11-27. For NNHC titles, quotes and chapter names.
+
+### animated-diagrams-skill (self-drawing diagrams)
+github.com/omkamal/animated-diagrams-skill (Apache-2.0). Self-building diagrams on HyperFrames with 12 styles, camera moves and SRT-synced beats; deterministic. Check each Iconify icon set's licence. Untested.
+
+### Papermorph (documentaries from public-domain pictures, Shorts, paper-puppet films)
+github.com/DozenTwelve/Papermorph (code MIT; `site/` books keep their own licences and are examples only). Script, storyboard, Kokoro narration with word times, public-domain pictures animated to the voice, self-checks, and `scripts/export.py <chapter> --url http://localhost:8765/<book>/` to a 1080p or upright MP4 plus SRT. Clone to `/c/Users/hp/Videos/studio/_papermorph`; needs uv, ffmpeg, Playwright Chromium (and Firefox for live sound previews). Tested in the cloud 2026-11-28: a 1.6 min Short exported clean in about 7 minutes. Use Spanish Kokoro, free-licence pictures via its `commons.py`, no paid steps (ElevenLabs, OpenAI painting) without Raul's costed yes. First choice for a documentary on a person or period.
+
+### world-taste (3D worlds with taste)
+github.com/StarKnightt/world-taste (MIT). Process for three.js worlds: declare world and hero shot, one of 20 art directions with numbers, reference photos per camera, build system by system, check each with `scripts/world-check.mjs --url <page>` (contact sheet, must-fix flags; run `--headed` here so it uses the RTX). Clone to `/c/Users/hp/Videos/studio/_world-taste`. Its art directions and slop list also guide light, fog and palette for Blender scenes. Tested in the cloud 2026-11-29. References stay out of the video.
+
+### vibe-knowledge-film (wordless knowledge shorts)
+github.com/HeyChengC/vibe-knowledge-film (MIT; docs in Chinese): 2-5 min 16:9 knowledge films with no narrator; the viewer reads one subtitle line while the picture acts the sentence out. Its core is the explanation design: find an image a layperson recognises for each concept, draw it as itself (not dots and circles), make the verb actually happen on screen. Two looks (night and fable), a storyboard format, a Canvas engine with `seek(t)`, synthesized score and effects. Good for NNHC psychology and behaviour topics, and a strong lesson for our explainers too.
+
+1. **Get it.** `git clone --depth 1 https://github.com/HeyChengC/vibe-knowledge-film /c/Users/hp/Videos/studio/_vibe-knowledge-film`; `pip install playwright numpy scipy Pillow`, then `python engine/get_fonts.py` once. New film: `python scripts/new_film.py`. Review with `python engine/render.py <project> --sheet 16` before rendering the whole film with `python engine/render.py <project>`. Tested 2026-11-04 in the cloud: fonts downloaded from GitHub and the pigeon example rendered its contact sheet.
+2. **Its four example films are for learning only**; never publish them or pieces of them as Raul's.
+3. **Raul's defaults on top:** Spanish subtitles (check accents render in the chosen font), facts sourced, -14 LUFS with our mastering, QA pass 4g. It is 16:9 only.
+
+### huashu-art-motion (art styles and explainer grammars)
+github.com/alchaincyf/huashu-art-motion (MIT, by Huashu; skill and references in Chinese, README in English): 36 art styles drawn and animated in code (cave painting to Gothic illumination to flat vector, with paintings redrawn from the Met's CC0 originals using each painter's brushwork), 9 explainer grammars (whiteboard, chalk maths, flat-vector science, keynote UI, finance charts, kinetic type, storytime...) and 8 parameterised clip types driven by narration. Very good fit for NNHC history, art and esoteric topics.
+
+1. **Get it.** `git clone --depth 1 https://github.com/alchaincyf/huashu-art-motion /c/Users/hp/Videos/studio/_huashu-art-motion` (144 MB); read `SKILL.md`, then only the references a step names. Render: `python scripts/engine/render.py --out <file.mp4>`, `--stills 5,30` for check frames, `--spec clip.json` for a parameterised clip (`--audit` checks text layout). Tested 2026-11-04 in the cloud: stills of its era film rendered correctly.
+2. **Not under MIT, never use:** Huashu's cartoon likeness and character frames (`scripts/engine/demos/_shared/hero/`, `long_scroll/frames/`, `assets/角色/`) and the Clawd demo. Some demos are named after famous channels (`y1_kurzgesagt`, `y2_vox`): learn the grammar, never their names, characters or identity on screen.
+3. **Voice.** Its voice setup (`scripts/capabilities.py`) asks for a recording, a system voice or a cloned voice: give it Qwen3-TTS or Kokoro (4e) lines or Raul's recording. Skip its AI-generated character frames unless Raul asks; on the laptop ComfyUI can make them.
+4. **Raul's defaults on top:** Spanish, fluid narration, facts sourced, -14 LUFS, QA pass 4g.
+
+### pixelfx (pixel-art effects)
+github.com/patch-gg/pixelfx (MIT, parts adapted from MIT projects listed in its NOTICE): 244 pixel effects as code (fire, explosions, water, ice, lightning, magic, weather, impacts, pickups, transitions), each acted out by a character, recolourable and exportable as sprite sheets. `git clone --depth 1 https://github.com/patch-gg/pixelfx /c/Users/hp/Videos/studio/_pixelfx`, `npm i`, then `node tools/list.mjs <words>` to search and `node tools/render.mjs fire/torch` to render (tested in the cloud 2026-11-04: 60 frames and a contact sheet). Composite the frames or sheets in Remotion or FFmpeg.
+
+### perspective-illusion (flat-to-3D dolly-zoom loops, from simcraft)
+The skill is `skills/video/perspective-illusion/` in github.com/dotslashsimran/simcraft (by dotslashsimran; the repo states no license, only that it is written from scratch). Prompt-driven: Raul describes a scene, you build it in three.js from the skill's templates, choreograph the camera, review stills with him, then render. The scene needs a long axis; open landscapes or close-ups of a person don't work.
+
+1. **Get it.** Clone the whole repo, because the skill uses `motion_check.py` from its sibling `vox-explainer`: `git clone --depth 1 https://github.com/dotslashsimran/simcraft /c/Users/hp/Videos/studio/_simcraft` (or `git -C ... pull`), then `npm i` in the repo. Each project gets `three@0.170.0` and `playwright@1.60.0` plus the copied templates.
+2. **Follow it.** Read `skills/video/perspective-illusion/SKILL.md` and do what it says. Start new scenes from `scramble_night.html` (it has the fast-renderer hooks) and replace only the scene section, keeping the camera rig, timeline and post pass.
+3. **Render.** `render_fast.mjs` on the RTX (GPU jittered sub-renders with motion blur). Order: stills at every key time, then the half-size preview (about 1.5 min), then the final (about 30 min per 10 s). Run its motion and blink checks on the final. Set `$FFMPEG` if ffmpeg isn't on PATH. Its scripts assume a Unix shell; check paths in Git Bash the first time.
+4. **Checkpoints with Raul.** The back-and-forth happens on stills (objects, accent colour, people, signage); render the final only once he approves the scene.
+5. **Raul's defaults on top:** original characters and invented brands only (copy the technique, never a reference's artwork); one accent colour; QA pass 4g on the final file.
+6. **License.** No license is stated. Before using output in a monetized NNHC video, tell Raul it's a grey area and let him decide.
+
+Not tested yet, on Windows or in the cloud. Update this section with what differs on first use.
+
+### raea (experimental: GPU renderer with a Remotion-like API)
+github.com/shinyobjectz/raea ("Render Anything Engine", by Shane Murphy; licence FSL-1.1-ALv2: any use except a product that competes with raea, so NNHC videos are fine; each version turns Apache-2.0 two years after release). A Rust engine on Bevy that renders React/TypeScript compositions on the GPU. Its API mirrors Remotion's names (`Composition`, `useCurrentFrame`, `interpolate`, `AbsoluteFill`, `registerRoot`), so Remotion-style code should port with small changes. Extras: `raea check` (clipped text, contrast, safe areas, freezes, loudness on a finished MP4), `raea cut` (cut a take by its lines), `raea song` (beats, sections, drops), `raea splat train` (footage to Gaussian splat), `raea sao` / `raea tokensynth` (local foley and instrument notes), Bevy 3D and glTF.
+
+Status as of 2026-11-08: canary, changes daily, one maintainer, Windows support is the newest and least tested. Not a replacement for Remotion until the trial passes.
+
+1. **Ask first and read the installer.** The Windows install is `irm https://raea.io/install.ps1 | iex`; it installs under `~\.raea`, adds raea to PATH and writes skills (and, via `raea skills install`, a check hook) into `~/.claude/skills`. Download the script, show Raul what it does, and run it only with his yes. Needs a DX12 or Vulkan driver and the VC++ x64 redistributable.
+2. **Trial before any real use.** Take a short piece he already rendered in Remotion, port it to raea, and render it with `raea render FILE.tsx -o out.mp4`. Compare render time, visual match (frame by frame at a few timestamps) and any breakage. Report the numbers to Raul and record them here.
+3. **Follow its own skill** (`raea skill`, or `sdk/skills/raea/SKILL.md` and `raea-bevy` for 3D) for project layout, `raea guide craft` and `raea check`. Skip its workspace ceremony (`raea workspace`, brief gates) unless it helps; Raul's checkpoints from `narrated-explainer` still apply.
+4. **Network.** The engine sends nothing on its own. `raea gen` calls paid providers (fal, Replicate, OpenRouter, Modal) with Raul's keys: never use it unasked. Set `RAEA_OFFLINE=1` when the job needs no network.
+5. **Raul's defaults on top:** Spanish or English as asked; -14 LUFS with 4d; QA pass 4g even when `raea check` passes.
+
+Not used in the cloud version: without a GPU its advantage disappears. Not tested yet.
+
+### OpenMontage (agentic production pipelines)
+github.com/calesthio/OpenMontage (AGPL-3.0: the videos made with it are Raul's; the licence only matters if he modifies it and offers it as a service). A full pipeline-driven studio with ~12 pipelines and 140 skills. Use it for its pipelines, not as a second router: Video Studio still decides.
+
+1. **Get it.** `git clone --depth 1 https://github.com/calesthio/OpenMontage /c/Users/hp/Videos/studio/_openmontage`, then follow its Windows PowerShell setup in the README (venv, `requirements.txt`, `npm install` in `remotion-composer`). Read its `AGENT_GUIDE.md` and the chosen pipeline's manifest in `pipeline_defs/` and stage skills in `skills/pipelines/` before running anything.
+2. **The two pipelines worth it for NNHC.** Documentary Montage (prompt "documentary montage ... use real footage only"): builds a CLIP-searchable corpus from Archive.org, NASA and Wikimedia Commons (optionally Pexels/Pixabay/Unsplash with free keys) and cuts real clips into a timeline. Reference video: give it a YouTube link or local clip; it analyses pacing and structure and returns 2-3 concepts with a cost estimate before generating anything.
+3. **Money.** It defaults to paid providers when keys exist (fal, Kling, Veo, Google TTS). Keep it on free paths unless Raul approves a cost: Piper or our Kokoro/Qwen3 for narration, open archives for footage. Show its cost estimate to Raul before any paid step. Local video generation (`VIDEO_GEN_LOCAL_ENABLED`, Wan 2.x, LTX) only if the GPU's VRAM fits; check first.
+4. **Archive licences.** Archival clips carry their own licences (public domain, CC BY, CC BY-SA). Keep its source list and put the credits in the video description.
+5. **Raul's defaults on top:** narration fluid and natural; -14 LUFS with 4d; QA pass 4g.
+
+Not tested yet.
+
+### gsap-skills (official GSAP guidance)
+github.com/greensock/gsap-skills (MIT, by GreenSock; GSAP and all its plugins, SplitText and MorphSVG included, are free for commercial use). Eight short skills on the core API, timelines, plugins, React and performance. Clone once to `/c/Users/hp/Videos/studio/_gsap-skills` and read the relevant `skills/*/SKILL.md` before writing GSAP: in HyperFrames (video-director, OpenMontage), in hand-built pages, or inside Remotion. In Remotion, build the timeline paused and drive it from `useCurrentFrame()` (`tl.progress(frame / total)`), never from wall-clock time; ignore its ScrollTrigger advice for video.
+
+### motionmaxxing (polish pass for motion graphics)
+github.com/Tejashmakwana/motionmaxxing (Apache-2.0; early release). A skill that pushes motion graphics from "slide deck that moves" to designed: one idea per film, eases measured from 53 professional motion moments, cuts on motion, and scripted gates (G0-G5, `lint.mjs`) that fail corner labels, counters, held left headlines and fades everywhere. Its own runtime renders HTML with Chrome and ffmpeg (Node 22+).
+
+1. Clone to `/c/Users/hp/Videos/studio/_motionmaxxing` and read its `SKILL.md` and `docs/KNOWN-LIMITS.md`.
+2. Use it as a final polish pass or as a critic on a motion-graphics piece built elsewhere (Remotion, HyperFrames): apply its eases and run its gates, then fix in the original tool. Use it as the main builder only for launch films, brand stings or kinetic type when Raul asks.
+3. Its "capture the brand from a website" step is for Raul's own brands only (NNHC, his apps); never imitate a third party's brand.
+
+Not tested yet.
+
+### remotion-clone-video (rebuild a video as Remotion code)
+github.com/crafter-station/remotion-clone-video (by Crafter Station; the repo states no licence). One small skill: probe the source, extract frames at 10 fps, storyboard every scene, sample exact colours, crop only what can't be code (logos, photos) with real alpha via its `scripts/alpha_floodfill.js`, build one Remotion component per scene from its 15 recipes (`references/animation-recipes.md`), then compare stills against source frames until they match.
+
+1. Clone to `/c/Users/hp/Videos/studio/_remotion-clone-video` and follow its `SKILL.md`. Its loops assume zsh (`${=var}`); in Git Bash use plain `$var` word-splitting.
+2. Best uses: making Raul's own existing intros, stings and separators editable as code, and studying a piece's craft before making an original one.
+3. A clone of someone else's piece stays a study: never publish another creator's logo, music or identity. Credit the source in the report.
+4. Not for live-action footage: that's style-clone.
+
+No licence is stated: tell Raul before using it in a monetized NNHC video. Not tested yet.
+
+### blender-skills (Blender craft depth)
+github.com/arjun988/blender-skills (MIT). 94 skills (modeling, materials, lighting, rigging, art styles, worlds, moods, engine export) routed by a `blender-director` skill and executed through blender-mcp. Clone to `/c/Users/hp/Videos/studio/_blender-skills`; for a Blender job, read `blender-director` first and the specialist skills it names (they live in `.claude/skills/`). Execute through blender-mcp when Raul watches, or translate the steps into a headless `bpy` script for renders (4h). Don't copy its 94 skills into `~/.claude/skills`: read them from the clone. Quality not yet checked: judge the first job's result before relying on it.
+
+### video-director (direct a short with option rounds and a storyboard page)
+github.com/SallyRS/video-director (MIT, by Sally Slater; very new, first public version 2026-11): a Claude Code skill that directs 6 s to 3 min films from brief to render, built with HyperFrames (HeyGen's HTML-to-video engine, Apache-2.0, `npx hyperframes`). It covers 8 film types, each with its own defaults, films to study and a "default versus better" table. It has 57 animation styles and rules for text size, position, reading time and motion that it measured from real films. Nothing is animated before Raul approves it as stills, and every visual decision is a pick from 2-3 real options. Its strongest pieces are:
+- a single HTML storyboard page where Raul flips frames, zooms and pins numbered notes, then copies them back;
+- a motion spec with a named move, timing and easing for every change;
+- music fitted to the cut on bar lines;
+- render checks for both sides of every cut, choppy motion, text size and reading time by role, and continuity.
+Use it when Raul wants to direct the film himself, decision by decision. cinecode is the alternative for a cinematic finish, and `narrated-explainer` stays the default for NNHC explainers.
+
+1. **Get it.** `git clone --depth 1 https://github.com/SallyRS/video-director /c/Users/hp/Videos/studio/_video-director`; read `/c/Users/hp/Videos/studio/_video-director/skills/video-director/SKILL.md` and the references each stage names. Its scripts are in `skills/video-director/scripts/` (`build_storyboard.py`, `check_render.py`, `fit_music.py`, `check_sources.py`...). `npx hyperframes init` installs HyperFrames' own skills (hyperframes, hyperframes-cli, hyperframes-registry, media-use); read them before writing composition HTML.
+2. **Send the review pages as files.** Its storyboard and options pages are single HTML files that keep Raul's notes in his browser. Send them with SendUserFile and ask him to paste back the notes he copies.
+3. **Skip or ask first.** Its live-action story ads rely on paid generated footage (Higgsfield); offer the `ai-video` briefs instead unless Raul has it. The motion watch (`watch_cut.py`) sends the cut to Google's Gemini with Raul's key, so ask before using it. HyperFrames' MusicGen music fallback is non-commercial: never use it. Its paid extras (Pro templates, cloud render, HeyGen credits) are only used if Raul asks.
+4. **Voice and music.** Narration: Qwen3-TTS or Kokoro (4e) lines, or Raul's recording. Music: Suno (his paid plan) or his own tracks, fitted with its `fit_music.py`. Effects: real-sfx with sounds he owns or CC0 and CC BY, logged in its sources list.
+5. **Raul's defaults on top:** Spanish or English as asked, fluid narration, facts sourced, -14 LUFS with our mastering, QA pass 4g.
+6. **Laptop.** Requirements: Node, Python 3, ffmpeg (real-sfx needs the `drawtext` and `rubberband` filters, which the Gyan full build has), Chrome. HyperFrames uses the GPU through Chrome here. Tested in the cloud 2026-11-06 (HyperFrames example render, storyboard page); not yet on the laptop.
+
+### motionforge (100 styles, 3D templates and faceless presenters)
+github.com/aykutucesai/motionforge (MIT, by Aykut Üçeş; first public version 2026-11; bundles no third-party code, fonts or models): a set of agent skills (`motion-director` leads, plus `script-and-hooks`, `voice-and-timing`, `style-library`, `brand-kit`, `faceless-ugc`, `qa-review`) that turns a request into a checked MP4 through fixed stages: brief, hook and script, voice, word timing, style and brand, scenes, QA, delivery. Scenes run on HyperFrames by default (Remotion or a canvas engine when they fit better). Its pieces worth having:
+- 100 styles in 20 categories, each a full spec (palette, type, layout, motion, edit rhythm, sound, signature scenes). For NNHC the documentary ones fit best: `archival-newsreel`, `history-map-campaign`, `cosmos-scale`, `true-crime-board`, `interview-doc`.
+- 3D templates in three.js, all frame = f(time): globe with arcs, product turntable, city pin, house build, tactics pitch, 3D bars.
+- Faceless routes made in code and free: a 3D presenter (`character-3d`, five presets) or Raul's own photo or illustration as a talking puppet (`photo-avatar`), mouths driven by the voice-over, with a lip-sync offset check. Paid AI avatars (fal.ai, Wiro) only after its cost estimate and Raul's yes. Avatars of real people need their consent.
+- Script rules in 10 languages, Spanish included (pacing, numbers read aloud, hook patterns, banned phrases), and a QA stage with an independent critic.
+Use it for a Short in one of its ready styles or a faceless video with a presenter. cinecode and video-director cover similar ground; when two fit, show Raul the style previews and let him choose.
+
+1. **Get it.** `git clone --depth 1 https://github.com/aykutucesai/motionforge /c/Users/hp/Videos/studio/_motionforge`; read `AGENTS.md`, then `skills/motion-director/SKILL.md`, and the other skills as its stages name them. Style previews: `skills/style-library/styles/README.md`.
+2. **Spanish.** Its Spanish file (`skills/script-and-hooks/i18n/es.md`) defaults to "tú", writes "vídeo" and reads prices in euros: switch to the register Raul chose for NNHC and to Argentine usage, and keep his rule against clipped, repetitive AI rhythm.
+3. **Voice.** Qwen3-TTS or Kokoro (4e); or Raul's recording. Paid TTS (ElevenLabs, OpenAI) only after its cost gate and his yes. Word timings with faster-whisper (`tools/word_timings.py`, `medium` model or larger for names).
+4. **Licences it flags.** GSAP is installed from npm (its own free licence). Remotion is free for individuals and companies up to 3 people. Piper voices each carry their own licence: read the model card before using one on the monetized channel.
+5. **Raul's defaults on top:** facts sourced (it lists the claims to verify; check them), -14 LUFS with our mastering, QA pass 4g.
+6. **Laptop.** Node 18+ (22 recommended), ffmpeg, Python 3.10+ with numpy; optional faster-whisper, rembg, fonttools, mediapipe. It can also be installed as a Claude Code plugin (`/plugin marketplace add aykutucesai/motionforge`, then `/plugin install motionforge@motionforge`). Tested in the cloud 2026-11-08 (two styles rendered); not yet on the laptop.
+
+### sweety-handdraw-video (whiteboard videos drawn by hand while narrated)
+github.com/threerocks/sweety-handdraw-video (MIT, by threerocks / LeiLiu, v3.0.2, very active; docs and skill in Chinese). A topic, article or story becomes a narrated video where an on-screen hand (six arm presets or pen only) sketches each illustration, traces its line art stroke by stroke, erases the sketch, colours it light to dark with a marker, and handwrites titles. It plans the storyboard from the real voice timing (strokes per second per image), rejects images too complex for their window, checks subtitles against the voice, and has 22 transitions, named camera moves, charts, maps and formulas as overlays. It vendors huashu-art-motion (already ours) and an MIT director method. Different from Animate and huashu: those draw procedurally; this one draws a given illustration the way a person would. Good for NNHC fables, psychology and "why we do X" explainers.
+
+1. **Get it.** `git clone --depth 1 https://github.com/threerocks/sweety-handdraw-video /c/Users/hp/Videos/studio/_sweety`; the skill is `skills/sweety-handdraw-video/`. It supports macOS and Linux only: run it in WSL (its `scripts/setup.sh` installs FFmpeg, Noto CJK and a venv there), or in a cloud session. Read its `SKILL.md`, `references/runtime-contract.md` and `references/production-kit.md`; commands are `scripts/handdraw_video.py doctor|build|render|verify|finalize JOB`.
+2. **Spanish.** Set `"language": "es"` in `job.json`; Latin text is handwritten by tracing the font's glyphs. Its defaults are Simplified Chinese and 1280x1920 (2:3); set Spanish, the size Raul wants and his register.
+3. **Images.** It needs an illustration per shot (line art first, then a coloured edit registered to it with `line_first.py`). Make them with ComfyUI (4f) or its `codex_image.py`, which drives Codex on Raul's ChatGPT plan. Follow its art-direction records and image gates; they block the build if skipped.
+4. **Voice.** Its engines (VoxCPM2 on MLX, VoiceStudio) are Apple-only or local services, and `align.py` transcribes with mlx-whisper. Here: one Qwen3-TTS or Kokoro WAV per beat (4e, 48 kHz), and for a beat with several sentences generate them separately and write `caption_cues` from their lengths, or word times from faster-whisper. Master the final mix (4d).
+5. **Skip:** the `waner-brush` hand (inspired by a game character, third-party rights) and its two "realistic" voices (their references aren't distributed). Never clone a public figure's voice.
+6. **Raul's defaults on top:** facts sourced, -14 LUFS, QA pass 4g. It writes an AI-generated mark into the file; label the video as AI-assisted on YouTube when required.
+
+Tested in the cloud 2026-11-08 (smoke test and a 13 s Spanish clip); not yet on the laptop or in WSL.
+
+### line-art-animation (ink figures and living scenes in SVG)
+github.com/JDhruv14/line-art-animation (MIT, by JDhruv14; first public version 2026-11-10, v0.1, one author). A skill plus four dependency-free TypeScript modules: `ink.ts` (pen strokes, limbs drawn as two open strokes, the style's signature), `gait.ts` (walk, shuffle and run solved from the legs, so feet stay planted and the hip rises over each step), `motion.ts` (springs, pendulums, pointer wind, keyed sequences) and `daynight.ts` (a palette for any time of day: dark ink on warm paper by day, pale ink on indigo with glowing windows at night). Two examples: a walker in about 150 lines and a full village street. It only makes the picture: no voice, captions or story. Use it for loops, channel intros, ambient backgrounds under narration and small living scenes for history or culture segments; composite it in Remotion or FFmpeg. Animate and sweety draw in other ways; this is the one for characters that move.
+
+1. **Get it.** `git clone --depth 1 https://github.com/JDhruv14/line-art-animation /c/Users/hp/Videos/studio/_line-art`, `npm i` (Node 22.18+). Read `SKILL.md`, then the reference each step names (`style`, `motion`, `scenes`, `verify`, `video`). Copy `lib/` into the project; Vite + TypeScript, no framework.
+2. **Follow its workflow.** Show one figure or one corner to Raul and get a yes before building the rest; it says a whole set built at once comes back generic.
+3. **Render.** `npm run dev`, then `node scripts/capture.ts "http://localhost:5173/<page>/?debug&capture" out 900 30 1920 1080` (it finds the local Chrome, or set `CHROME`) and `ffmpeg -framerate 30 -i out/f%04d.png ...`. Capture advances exactly one frame per screenshot, so the result doesn't depend on machine speed; the GPU makes heavy scenes much faster than in the cloud.
+4. **New means new.** Its village is a Japanese street with its own characters: study it, don't publish it. Its `clip.ts` and `frames.sh` measure a reference clip's timing and poses; use them only to learn how a movement works, never to copy another creator's characters or scene.
+5. **Raul's defaults on top:** his palette and accent colours, safe zones for vertical, QA pass 4g.
+
+Tested in the cloud 2026-11-10 (walker and village rendered); not yet on the laptop.
+
+### video-editor-architect (Spanish reel editor trained on Raul's own style)
+github.com/Hainrixz/video-editor-architect (MIT, by Enrique Rocha, written in Spanish first; keep its NOTICE and credit if redistributed). Claude directs, deterministic scripts do the maths, Remotion renders. From a raw take it transcribes locally (whisper.cpp large-v3 with a second opinion on doubtful words), proposes the text without silences or repeated takes for Raul to approve, frames the face as in his reels, builds 2-3 word subtitles, keyword cards (prompt cards that type themselves), stickers, inserts and SFX from his own library, validates the edit against fixed rules ("passes X of Y"), renders at 1440x2560 (4K if the take is 4K) to -14 LUFS / -1.5 dBTP, and runs QA with contact sheets. A style is a profile (`estilo/estilos/<id>/`) with every number's n and source, and `/ajustar` saves his corrections, dated and in his words, so the next reel starts with them. Use it as the first choice for Raul speaking on camera; CLIdeo stays for split screen and b-roll formats it doesn't cover. On the first real take, compare both and record which wins.
+
+1. **Get it.** `git clone --depth 1 https://github.com/Hainrixz/video-editor-architect /c/Users/hp/Videos/studio/_vea`, `npm ci`, then `npm run instalar` (shows the plan: ffmpeg, whisper.cpp and its ~3 GB of models, uv and the `.venv`, yt-dlp, Chromium, fonts) and `npm run instalar -- --si` only with Raul's yes. It runs on Windows natively (face and OCR with MediaPipe and RapidOCR in Python); Claude Code's sandbox doesn't exist there, so follow its CLAUDE.md rules by hand and stay inside the project. Node 24+. Then `claude` in that folder and `/empezar`; read its `CLAUDE.md` first.
+2. **Style only from Raul's own reels** (`/aprender-estilo`) or `base-neutra`. Skip `/entrenar-estilo` from other creators and `estilo/referencia.ts` on someone else's video: never imitate another creator. yt-dlp only for his own published reels.
+3. **Spanish.** Its rule 1 says neutral Mexican Spanish with "tú": for Raul use his register and Argentine usage, in chat and on screen.
+4. **Money.** Apify and Gemini are paid and optional; ask before any `--si-gasto`. Stickers, SFX, memes and fonts only with a clear licence (his own, CC0, OFL), each one in `biblioteca/LICENCIAS.md`.
+5. **Skip unless asked:** the plugins its `docs/habilidades.es.md` recommends (UI UX Pro Max, Emil Kowalski, BRAG, Motion Architect); not evaluated.
+6. **Raul's defaults on top:** safe zones, QA pass 4g plus its own `qa.ts`. Remotion is free for him as an individual.
+
+Tested in the cloud 2026-11-13 (tests, validator and a 5 s Spanish render from a hand-made edit); the full pipeline from a raw take is untested until the laptop.
+
+### OpenFilm (film as one HTML file, with a real editor)
+github.com/openfilm/openfilm (MIT code; the OpenFilm name and logo are trademarks, so don't name a fork or product after it; v0.3, launched 2026-11, very active). A film is a folder with `film.html`: tracks (`<section>`) of clips (pages, video, stills, sound) styled with CSS. Each page is a web page with `window.film = { frame(t), duration, ready }`; the one rule is that the same `t` always draws the same picture. No framework, so three.js, canvas, SVG, CSS and GSAP all work. Studio is a local editor in the browser: move, scale and restyle anything inside a page, trim and cut on the timeline, edit subtitles, save named versions; it exports MP4, GIF, stems, subtitles, transparent video and the timeline for Final Cut, Premiere and DaVinci. Its library (music, SFX, transitions, effects, filters, text, stickers, templates) is CC0, free for commercial use with no credit, so it suits the monetized channel. `look` draws every frame twice in shuffled order and flags any that differ, plus page errors, missing fonts or sounds and text cut off by the frame. Overlaps HyperFrames; pick OpenFilm when Raul wants to edit the result himself, HyperFrames when it stays in code.
+
+1. **Get it.** The desktop app for Windows (openfilm.dev or GitHub Releases) is Studio with a chat beside it for Claude Code and Codex, and ships ffmpeg and the browser. Or `npx skills add openfilm/openfilm`, then `npx -y openfilm@latest open` (Node 22.2+, ffmpeg, git; downloads a ~100 MB headless Chromium once). Read what `openfilm` prints, then `openfilm skill edit`, `media`, `canvas` as needed.
+2. **Work loop.** Make the film, `openfilm open` so Raul watches it in Studio, he edits by hand or asks; his edits are saved as `overrides` in the film's files: keep them when editing pages. `openfilm look` before `openfilm render --loudness=-14` (`--4k`, `--blur` for motion blur). The GPU makes looks and renders much faster than in the cloud.
+3. **Library.** `openfilm get music-search|sfx-search|transition|effect|filter|sticker|template --prompt ...`, then `--take <id>`. Generated voice, music, images and video need Raul's own keys (ElevenLabs, OpenAI, fal...) or an OpenFilm sign-in: cost and his yes first; video clips are confirmed in Studio. Voice stays Qwen3-TTS or Kokoro (4e) unless he asks.
+4. **Skip** `openfilm/skill-replicate` on another creator's video: never imitate another creator. On Raul's own videos it's fine.
+5. **Raul's defaults on top:** facts sourced, -14 LUFS, QA pass 4g.
+
+Tested in the cloud 2026-11-13 (a 6 s Spanish title page rendered and passed `look`); Studio and the desktop app not yet on the laptop.
+
+### AI Video Factory (topic to a narrated YouTube episode)
+github.com/ersinkoc/ai-video-factory (MIT, by Ersin Koç, v0.6, one author, very active; part of the docs in Turkish). A pipeline from a topic to a finished horizontal episode: style, story, script (approval), cast, concept (approval), voice, shots, keyframes, clips, timeline, render, publishing package (SRT, title, description, chapters, tags, thumbnail), a vertical Short and a review. A web Studio (English or Turkish) shows each stage and holds the approvals; every stage resumes where it stopped. Four motion modes: `vector` (Claude-drawn SVG characters on a rig, the cheapest), `still` (Ken Burns), `mixed` and `animated` (AI video clips, expensive). 64 style packs, among them Ottoman miniature, Byzantine mosaic, Egyptian wall painting, Greek black-figure, ink wash, ukiyo-e, chalkboard, film noir and stained glass, which suit NNHC history. The pieces worth most: drawings are checked by a blind reviewer and a gate agent and redrawn or dropped if they fail; real subjects are drawn from Wikipedia and Commons references; historical maps use that year's borders (Cliopatria, CC BY 4.0, credit added to the description automatically); claims carry sources.
+
+Use it only for a long-form episode when Raul accepts its costs; narrated-explainer stays the default (our own voice, no paid calls).
+
+1. **Costs.** Voice needs ElevenLabs or Gemini TTS (paid): it has no local voice and no way to bring our Qwen3 or Kokoro file. Images and clips go through fal or Gemini (paid) or the local ComfyUI (4f, free). Claude agents run on Raul's own Claude login or an API key, and their usage is not capped by the episode budget. Before the first episode, run `pnpm ys plan` and `pnpm ys episode new ... --budget <usd> --manual`, show Raul the estimate and wait for his yes.
+2. **Get it.** `git clone --depth 1 https://github.com/ersinkoc/ai-video-factory /c/Users/hp/Videos/studio/_avf`, Node 24+, pnpm 11 (`npx -y pnpm@11.25.0 install`), FFmpeg; Docker is optional (`STORE=fs`, `LEDGER=jsonl`). Copy `.env.example` to `.env`; Raul writes his own keys there, never read them. `pnpm ys doctor`, then `pnpm studio` (http://localhost:3100, no login: keep it on 127.0.0.1). Set `COMFYUI_URL` for local images.
+3. **Spanish.** `--lang es`; voice works in any language its provider speaks, but its number and abbreviation reading rules exist only for Turkish: check how numbers, dates and names are read and write respellings in its pronunciation list. Use Raul's register; an Argentine voice from ElevenLabs if he picks that provider.
+4. **Real people.** It builds a likeness sheet from photos of a real person; use it only for historical figures in an educational episode, never for a living creator or a public figure saying things they didn't say.
+5. **Raul's defaults on top:** facts sourced (check its claim sources), -14 LUFS, QA pass 4g.
+
+Tested in the cloud 2026-11-13 (free demo render only); no real episode yet.
+
+### rea-video (how a video was made, shot by shot)
+github.com/JuneYaooo/rea-video (Apache-2.0, by JuneYaooo, very active; skill and CLI messages in Chinese, reports in English with `--lang en`). `rea-video decompose` cuts a video into shots and judges each one: filmed (setups, framing, camera moves, lighting), AI-generated, avatar, 3D, code or template, screen recording. It also logs every subtitle and styled text line with times (exports SRT/ASS), stickers, cut rhythm, voice versus music, music BPM, where each sound effect lands, and separates stems. Output: `report.html`/`report.md` for Raul, `VIDEO.md` for an agent, `storyboard.jpg`, stems. Use it next to `style-clone`: style-clone measures the editing and look; rea-video says how each shot was produced.
+
+1. **Get it.** `git clone --depth 1 https://github.com/JuneYaooo/rea-video /c/Users/hp/Videos/studio/_rea-video`, a Python 3.10+ venv, `pip install -e ".[ocr]"`; or its `scripts/install_skill.sh` in Git Bash or WSL. Read `skills/rea-video/SKILL.md`.
+2. **Run.** `rea-video decompose <video> -o <dir> --lang en --no-asr` (its local speech recognition doesn't do Spanish; use Raul's Whisper SRT instead).
+3. **Be its eyes.** Without a vision model its shot calls come from pixel statistics (confidence about 0.55): run `rea-video review`, look at the flagged shots yourself, and merge with `apply-review`. Its VLM option (Gemini, Doubao, GPT-4o) uses Raul's key and sends frames out: ask first.
+4. **Never remake another creator's video.** Skip `remake`, `code-remake`, `remake-plan`, `remake-run` (paid, through capsule-cinema), `drive` and `capsule-*` on someone else's video; take the lesson and make an original piece. On Raul's own videos, everything is fine.
+
+Tested in the cloud 2026-11-17 (a 67 s sample analysed in 5.6 min on 2 CPUs); not yet on the laptop.
+
+## 5. Output defaults
+
+- YouTube (NNHC): 1920×1080, 30 fps. Shorts/Reels/TikTok: 1080×1920, 30 fps, text inside the central safe area (avoid top 250 px and bottom 400 px).
+- Encode: H.264 `-crf 18 -preset veryfast -pix_fmt yuv420p`, AAC 192k, `-movflags +faststart`; for long footage `-c:v h264_nvenc -cq 21 -preset p5` is much faster.
+- Default length unless told: Shorts 30-45 s.
+- Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
+- Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Save the final MP4 in the project folder and tell Raul the path.
+
+## 6. Handoffs to existing skills
+
+Script/hook: `short-form-video-script`, `hook-writer`, `youtube-shorts`. Thumbnails: `thumbnail-design`. Captions craft: `captions-and-clipping`. Voice direction: `ai-voiceover`. Music: `suno-v6`. Publishing metadata: `youtube-publishing-and-metadata`. Use them for the words and strategy; this skill owns the building and rendering.

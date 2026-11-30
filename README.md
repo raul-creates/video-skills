@@ -1,0 +1,32 @@
+# video-skills
+
+Las skills de video de Raul (NNHC) para Claude. Son 8 y trabajan juntas: conviene tenerlas todas.
+
+| Skill | Para qué |
+|---|---|
+| video-studio-cloud | Router de video para sesiones en la nube (sin GPU) |
+| video-studio | Router de video para la laptop con GPU (escrito para la máquina de Raul) |
+| narrated-explainer | Videos ensayo narrados estilo NNHC |
+| style-clone | Aprender un estilo de edición, gráficos e intros como inspiración |
+| webgl-film | Tomas cinematográficas 3D hechas en código |
+| crt-vector-video | Look de pantalla CRT de fósforo |
+| ink-cel-cartoon | Cortos verticales en estilo de dibujo animado antiguo entintado |
+| blender-forge | Todo lo que se hace en Blender |
+
+## Instalar o actualizar en Claude (claude.ai o la app)
+
+1. Andá a **Releases** (columna derecha de esta página) y abrí el último.
+2. Bajá los `.zip` de cada skill (o `video-skills-todas.zip`, que trae los 8 zips adentro: descomprimí ese, no los de adentro).
+3. En Claude: **Settings → Capabilities**. Activá "Code execution and file creation" si no está.
+4. En **Skills**, subí cada zip. Si ya tenías una con el mismo nombre, borrala antes de subir la nueva (o reemplazala si Claude te lo ofrece).
+
+## En Claude Code o Codex
+
+Cloná el repo y copiá las carpetas de `skills/` a tu carpeta de skills (`~/.claude/skills/` en Claude Code, `~/.agents/skills/` en Codex). Para actualizar: `git pull` y volvé a copiar.
+
+## Notas
+
+- `video-studio` está escrita para la laptop de Raul (rutas `C:/Users/hp`, RTX 3050 de 4 GB). La primera vez, pedile a tu Claude que adapte rutas y hardware a tu máquina.
+- Las skills hablan de NNHC y de su estilo. Si las usás para otro canal, pedile a Claude que cambie esa parte por la tuya.
+- Mapa visual de todo lo que hacen: https://claude.ai/artifact/71pKodJ1s26MFuGZEdCwvC
+- Los cambios de cada versión están en `CHANGELOG.md`.
