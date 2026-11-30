@@ -15,8 +15,8 @@ Las skills de video de Raul (NNHC) para Claude. Son 8 y trabajan juntas: convien
 
 ## Instalar o actualizar en Claude (claude.ai o la app)
 
-1. Andá a **Releases** (columna derecha de esta página) y abrí el último.
-2. Bajá los `.zip` de cada skill (o `video-skills-todas.zip`, que trae los 8 zips adentro: descomprimí ese, no los de adentro).
+1. Entrá a la carpeta **`descargas/`** de este repo. Siempre tiene la última versión.
+2. Abrí cada `.zip` y tocá el botón de descarga (la flecha, "Download raw file"). O bajá `video-skills-todas.zip`, que trae los 8 zips adentro: descomprimí ese, no los de adentro.
 3. En Claude: **Settings → Capabilities**. Activá "Code execution and file creation" si no está.
 4. En **Skills**, subí cada zip. Si ya tenías una con el mismo nombre, borrala antes de subir la nueva (o reemplazala si Claude te lo ofrece).
 
