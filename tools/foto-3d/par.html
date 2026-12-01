@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+const Q=new URLSearchParams(location.search); const W=+Q.get('w')||1080, H=+Q.get('h')||1920;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.setPixelRatio(1); r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(40,W/H,.01,100);
+const L=new THREE.TextureLoader(); const [col,dep]=await Promise.all([L.loadAsync(Q.get('img')), L.loadAsync(Q.get('depth'))]);
+col.colorSpace=THREE.SRGBColorSpace;
+const aspect=col.image.width/col.image.height, ph=2, pw=ph*aspect;
+const g=new THREE.PlaneGeometry(pw,ph,400,Math.round(400/aspect));
+const m=new THREE.ShaderMaterial({uniforms:{col:{value:col},dep:{value:dep},amt:{value:+Q.get('amt')||.55}},
+ vertexShader:`uniform sampler2D dep; uniform float amt; varying vec2 vUv; void main(){ vUv=uv; float d=texture2D(dep,uv).r; vec3 p=position; p.z+= (d-.5)*amt; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+ fragmentShader:`uniform sampler2D col; varying vec2 vUv; void main(){ gl_FragColor=texture2D(col,vUv);
+#include <colorspace_fragment>
+}`});
+scene.add(new THREE.Mesh(g,m));
+const fitDist = (ph/2)/Math.tan(THREE.MathUtils.degToRad(cam.fov/2)) * Math.max(1, (ph*W/H)/pw > 1 ? 1 : 1);
+const e=k=>k*k*(3-2*k);
+window.renderAt=t=>{ const D=+Q.get('dur')||8, k=e(Math.min(1,t/D));
+  const z=fitDist*(.84-.12*k), x=Math.sin(k*Math.PI)*.10-.05+ .1*k, y=.03-.06*k;
+  cam.position.set(x,y,z); cam.lookAt(x*.35,y*.35,0); r.render(scene,cam); };
+window.renderAt(0); window.__ready=true;
+</script></body></html>
