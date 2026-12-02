@@ -32,6 +32,8 @@ Claude lee el repo y te muestra una tarjeta con cada skill actualizada; tocás g
 
 Cloná el repo y copiá las carpetas de `skills/` a tu carpeta de skills (`~/.claude/skills/` en Claude Code, `~/.agents/skills/` en Codex). Para actualizar: `git pull` y volvé a copiar.
 
+Para ChatGPT o Codex hay una copia adaptada en `gpt/` (instrucciones en `gpt/README.md`).
+
 ## Notas
 
 - `video-studio` está escrita para la laptop de Raul (rutas `C:/Users/hp`, RTX 3050 de 4 GB). La primera vez, pedile a tu Claude que adapte rutas y hardware a tu máquina.

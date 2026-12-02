@@ -72,8 +72,9 @@ If Raul says "just do it", skip the stops but still do the work behind each one 
 2. **Voice and timeline**: `python voice.py script/narration.txt public <voice> <lang> <speed> <model_dir>` writes `public/voice.wav` and `public/timeline.json` (chapters, shots, lines, blocks with frame numbers). Gaps: 8 frames between sentences, 30 at shot end, 45 at chapter end.
    - Other TTS (laptop): keep `voice.py` and swap only the `k.create(...)` call; the timeline logic doesn't change.
    - Raul's own recording: needs word timing (faster-whisper on the laptop) to build `timeline.json`; easier is to record sentence by sentence and feed the files in order.
-3. **Storyboard** in `script/storyboard.md`: one row per shot with its blocks, the hero, what changes on each block, the camera (push or none), the hold, plus the global lists (effects whitelist, facts list, chapter hooks). Show it to Raul with checkpoint 4 if time allows.
+3. **Storyboard** in `script/storyboard.md`: one row per shot with its blocks, the hero, what changes on each block, the camera (push or none), the hold, plus the global lists (effects whitelist, facts list, chapter hooks). A shot that needs generated footage gets `gen:` in its row with the model, duration and a one-line prompt; total the estimated credits for all `gen:` shots and show them to Raul with the storyboard. Show it to Raul with checkpoint 4 if time allows.
 4. **Build shots**: one file per shot in `src/shots/Sxx.tsx`, registered in `src/shots/index.ts`. Use `useBeats()` (`b(i)` = frame of block i relative to the shot), `enter(f, at, dur)` for 0→1 entrances, `usePush()` for the slow push. Draw everything in SVG/CSS/Three.js; no stock footage unless Raul supplies it.
+   - `gen:` shots (laptop only): generate through the router skill's Higgsfield step (`video-studio` 4s), with its cost check and Raul's ok per shot. Put the clip in `public/gen/Sxx.mp4` and play it with `<OffthreadVideo src={staticFile('gen/Sxx.mp4')} />` under the shot's text layer; subtitles and the chapter bar stay on top. If the clip is shorter than the shot, hold the last frame or slow it with a push, never loop visibly. In cloud sessions, draw the shot in code instead and leave its `gen:` prompt in the storyboard for later.
    - Before inventing a move, look for a matching card in video-shotcraft's library (word entrances, transitions, data reveals, camera moves; see the router skill's "Outside toolkits"). Adapt it: keep its timing and easing logic, re-skin it to `theme.ts`, start its entrances on the shot's beats (`b(i)`), and keep its licence header in the copied file.
    - Render 2-3 stills per shot at its beats (`npx remotion still ... --frame=N`) and look at them before moving on.
    - Long videos: build in groups of 5-7 shots; if subagents are available, one group per agent with the storyboard and one finished shot as the style reference.
@@ -81,7 +82,7 @@ If Raul says "just do it", skip the stops but still do the work behind each one 
 6. **Render**: `npx remotion render src/index.ts Main out/vN.tmp.mp4 --concurrency=2` (cloud: add `--browser-executable=/usr/bin/google-chrome`), rename when it exits 0. Keep every version.
 7. **Check**: `python shot_check.py out/vN.mp4 public/timeline.json` (longest still per shot ≤ 3 s, hold before exit ≥ 15 frames), the general QA pass from the router skill (contact sheet, black/frozen runs), audio duration = video duration, loudness -14 ±1 LUFS. Fix, re-render, re-check.
 8. **Review round** for important videos: run the jury review below (an independent subagent if available, otherwise yourself, strictly), apply the fixes, render the next version.
-9. **Deliver**: final MP4, `research.md` with sources, the script, and a short note of what was checked.
+9. **Deliver** (add `assets/gen/log.md` with credits spent if any shot was generated): final MP4, `research.md` with sources, the script, and a short note of what was checked.
 
 ## Jury review
 

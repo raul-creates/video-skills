@@ -1,0 +1,558 @@
+---
+name: "blender-forge"
+description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, measured image-to-sculpt, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
+---
+
+# Blender Forge
+
+> **Portability.** Written for Claude; this copy is adapted for ChatGPT and Codex. Where the text still names a Claude tool, translate it:
+> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex);
+> an "artifact" = one self-contained HTML page: hand over the .html file (claude.ai artifact links open only for Raul);
+> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
+> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
+> a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
+> Licences, the channel rules and the no-likeness rules are the same on every platform.
+
+One pipeline that chains seven open-source pieces. Each piece does one job; this skill decides which ones a request needs, in what order, and where each one runs.
+
+| Piece | Job here | Runs where | Needed? |
+|---|---|---|---|
+| **blender-mcp** (ahujasid) | Live link to the open Blender: `execute_blender_code`, `look`, `get_scene_info`, `generate_3d`, `search_assets`/`import_asset` (Poly Haven, Poly Pizza, Sketchfab), `generate_gaussian_world` | Local Blender addon + MCP server | Strongly preferred. Without it, run Blender headless |
+| **blender-skills** (EL4CTEO, 28 skills) | The craft: modeling, UV, PBR, baking, rigging, animation, lighting, render, export, QA. Tested scripts with `run(**kw)` | Local Blender 5.2+ (best 5.3) | Required for anything beyond a quick blockout |
+| **TRELLIS.2** (Microsoft, MIT) | Image to 3D with PBR, best general quality | Cloud (needs 24 GB VRAM locally) | For generated assets |
+| **Hunyuan3D 2.1** (Tencent) | Image to 3D with PBR textures; v3.x is the hosted successor | Cloud (10 GB shape, 29 GB shape+texture locally) | Alternative generator |
+| **UniRig** (VAST) | Predicts skeleton + skin weights for any mesh (animals, creatures, props) | Cloud GPU (8 GB+), or ONNX skeleton-only on CPU | Non-humanoid rigs |
+| **dream-loop** (achimala) | Target image first, build, critic compares render vs target, repeat | Pattern, run by you + a critic subagent | Hero shots and scenes |
+| **Graphify** | Turns past projects into a queryable knowledge graph | Local CLI (`graphify`) | Recall of past work |
+| **Tripo Python SDK** (`tripo3d>=1.0`) | Text/image/multiview to 3D, plus auto-rig (bipeds and quadrupeds), retarget, smart low-poly, smart UV | Cloud API, `TRIPO_API_KEY` | Generation and rigging without a GPU |
+| **PyMeshLab + xatlas** | Mesh cleanup, repair, decimate, remesh, UV unwrap outside Blender (`mesh_fix.py`) | Local Python, CPU | Every generated or scanned mesh |
+| **AutoRemesher** | Clean quad remesh of dense organic meshes (CLI mode) | Local binary, CPU | Character/creature retopo |
+| **build123d** | Exact CAD-style props in Python (booleans, fillets, holes), STEP/STL/glTF | Local Python | Mechanical props, 3D print parts |
+| **glTF-Transform / gltfpack** (meshoptimizer) | Final GLB optimization: meshopt, KTX2/WebP, simplify, LOD | `npx`, local | Web/game delivery |
+| **Material Maker** | Procedural PBR maps from `.ptex` graphs, CLI export | Local app | Optional texture source |
+| **image-to-sculpt** (gokayfem, MIT, separate skill) | One image to a watertight sculpt fitted and measured against that image (normals, outline, metric depth), generated side views registered and screened, every step recorded and replayed in Blender as a timelapse | Local CPU (numpy/scipy) + fal for maps and views (~$2/case) | Figurines, busts, characters for print, when fidelity must be proven |
+
+Not in the automated pipeline (GUI tools an agent cannot drive): RetopoFlow (manual hero retopo), ArmorPaint (hand texture painting), the Tripo Blender add-on (blender-mcp `generate_3d` and the SDK cover it). Building Tools (building generator add-on) targets Blender 4.0; test it on 5.x before relying on it, otherwise use geometry nodes + `blender-environment-kits` modular kits.
+
+## Hardware reality (default machine)
+
+The default workstation is a laptop with an **RTX 3050, 4 GB VRAM, 64 GB RAM**. That rules out running TRELLIS.2, Hunyuan3D 2.1 or UniRig locally. Never try to install them on this machine; route them to the cloud (Step 4, Step 6). Blender itself, Cycles/EEVEE previews, and every blender-skills script run fine locally. Keep Cycles previews at 64-128 samples with denoise; full renders can go long and overnight.
+If `env_report` shows a GPU with 24 GB or more, local TRELLIS.2/Hunyuan becomes an option (see Setup).
+
+## Step 0: Preflight (first call of a session)
+
+1. Live? Call `get_addon_status`. If it fails, the addon is not connected: tell the user to open Blender, N sidebar, "MCP for Blender", Connect. Meanwhile you can work headless.
+2. Run blender-core `env_report.py` (live: import + `run()`; headless: `run_in_blender.py`). Record Blender version, GPU, engines.
+3. Check the skills: `blender-core` must be installed (`~/.claude/skills/blender-core`). If missing, say so and give the install line from Setup. Never re-invent its scripts.
+4. Check keys only when a step needs them: `FAL_KEY` (generation), image-gen access (targets). Missing key = say which step it blocks, continue with the next rung of the ladder.
+
+## Step 1: Recall (Graphify)
+
+If a projects root exists (default `~/Blender/projects`, or what the user names) and has `graphify-out/`:
+```
+graphify query "<the asset or look being requested>"     # e.g. "wet cobblestone material", "rigged quadruped"
+```
+Reuse what it finds: materials, node setups, scale decisions, generator settings that worked, licences already cleared. If there is no graph yet, skip silently; Step 9 builds it.
+
+## Step 2: Brief and mode
+
+Pin down five things before touching Blender (ask only for what you cannot infer; one question max):
+**What** (object/scene), **For what** (still render, turntable, animation, game engine X, web/AR, 3D print), **Look** (realistic, stylized, low-poly, toon), **Budget** (tris/texture size if real-time; resolution and samples if render), **Deadline/time box**.
+
+Pick a mode. It decides which steps run:
+
+| Mode | When | Steps |
+|---|---|---|
+| **Quick** | Blockout, simple object, "make a sphere above the cube" | 5, 8 |
+| **Asset** | One prop or object to a quality bar or engine | 4, 5, 8, 9 |
+| **Character** | Anything that must move | 4, 5, 6, 8, 9 |
+| **Scene** | Environment, mood shot, product shot | 3, 4, 5, 7, 8, 9 |
+| **Hero** | "Make it look amazing", key art, references to beat | 3 to 9 with full critic loop |
+
+For multi-stage work, follow the matching playbook in `blender-workflow-recipes` (game prop, high-to-low bake, game character, Roblox, AI asset cleanup, procedural environment, web/AR, product turntable, mood/weather) and use this skill for the parts it lacks: generation, auto-rig, critic, memory.
+
+## Step 3: Target image (dream-loop rule)
+
+For Scene and Hero modes, lock a target picture before building. Order of preference:
+1. The user's reference image or a frame they point to.
+2. An image model: fal (`fal-ai/nano-banana`, `fal-ai/flux` family) with `FAL_KEY`, or the user's local ComfyUI.
+3. No image tool: ask the user for a reference. Do not proceed on vibes for Hero mode.
+
+Prompt it as **"a final rendered frame from Blender"** (or "in-engine screenshot" for game targets), at the final aspect ratio and camera angle. Never "concept art", "painting" or "illustration": the target is something to match pixel by pixel, not an artist's interpretation. If a scene already exists, render it and feed that as the base image so the target refines instead of diverging.
+Save as `<project>/.forge/target.png`. The target is locked once building starts; changing it restarts the loop.
+
+## Step 4: Source assets (ladder, top to bottom)
+
+Go down the ladder per asset. Do not jump to modeling by hand to save time, and do not skip generation because it feels like overkill for important assets.
+
+1. **Library asset** via blender-mcp `search_assets`/`import_asset`:
+   - Poly Haven: HDRIs, PBR textures, models. CC0, no key. First stop for HDRIs and surfaces, always.
+   - Poly Pizza: low-poly models (needs key). About 69% are CC-BY: filter `licence="CC0"` or keep the `polypizza_attribution` property and credit it.
+   - Sketchfab: check licence per model.
+2. **Image to 3D** (cloud). Make the input image first: one clean object, centred, plain or transparent background, 3/4 view, even light. When working from a target, crop or regenerate just that object from the target so it matches.
+   | Need | Endpoint | Start with |
+   |---|---|---|
+   | Best overall, hero props, architecture | `fal-ai/trellis-2` (TRELLIS.2) | `{"resolution":"1024","texture_size":"2048","decimation_target":200000,"remesh":true}` |
+   | Cheap small props, set dressing | `fal-ai/trellis` (v1) | `{"mesh_simplify":0.95,"texture_size":1024}` |
+   | Characters, strong PBR | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` (or `/rapid/` for speed) | image only, then check schema |
+   | Characters in A/T-pose ready to rig | Meshy or Tripo through blender-mcp `generate_3d` | ask for "A-pose" in the prompt |
+   | Whole explorable environment | blender-mcp `generate_gaussian_world` (World Labs, Blender 5.3+) | text or panorama |
+   | Generate + rig + low-poly in one provider | Tripo SDK: `image_to_model` / `multiview_to_model`, then `smart_lowpoly(face_limit=..., smart_uv=True)` | async client, `wait_for_task`, `download_task_models` |
+   | Sculpt that must match the image and prove it (figurine, bust, creature, toy, statue; 3D print) | **image-to-sculpt** skill: `i2s.py new CASE --input IMG --subject "..."` then `i2s.py run CASE` | read its SKILL.md first; it posts a check sheet per stage |
+   - image-to-sculpt vs TRELLIS/Hunyuan/Tripo: those give a textured mesh fast and nobody can say how well it matches; image-to-sculpt gives an **untextured**, watertight sculpt with per-view metrics (silhouette IoU, outline distance, normal angle, held-out view) and a build timelapse. It runs on CPU, so it suits the 4 GB machine. Use it when shape fidelity matters more than texture, when the output goes to the printer (STL comes out closed), or to **audit** any other generator's mesh against the reference image (its `check` stage). Out of its scope: scenes and rooms, hair-thin parts, glass/mirror materials, hard-surface CAD parts (use build123d), PBR texturing, rigging.
+   - After it: the GLB is a dense sculpt. Run it through the cleanup chain below (`mesh_fix.py`/AutoRemesher, re-UV), then texture: project the reference image from its camera (the `.blend` it writes already has the photo camera) or generate textures. For rigging, hand the cleaned mesh to Step 6.
+   - Its budget guard and request-id logging stay on; do not bypass them from this skill. It needs `blender` on PATH or `$BLENDER` for the replay, plus `ffmpeg` for the films; `i2s.py doctor` checks all of it.
+   - Tripo SDK must be `tripo3d>=1.0.0` (apiv3). The v2 API shut down on 2026-10-31; 0.x releases fail. `refine_model`/`stylize_model` no longer exist. Multiview input (front/side/back images) beats single image for characters.
+   - `fal-ai/hunyuan3d-v21` is deprecated on fal. Hunyuan 2.1 open weights still work on a rented GPU or the official Hugging Face Space.
+   - Free path (no fal credits): the official Hugging Face Spaces for TRELLIS.2 and Hunyuan3D-2.1 through `gradio_client`. ZeroGPU quotas apply. Always call `Client(space).view_api()` first: do not guess endpoint names or argument order.
+   - Schemas change. Before a first call to any endpoint in a session, read `https://fal.ai/models/<endpoint>/llms.txt`. Inputs differ per model; never copy one model's parameters to another.
+   - Jobs are async: submit all assets in parallel, poll, keep job IDs in `<project>/.forge/jobs.json`. "Completed" is not "good": every GLB gets imported and looked at.
+   - Licences: TRELLIS.2 is MIT. Hunyuan3D 2.1's licence excludes the EU, UK and South Korea (fine from Argentina; flag it if the client or deliverable is EU/UK/KR). Record generator + prompt on the object (`generator`, `generator_prompt` custom properties) so the manifest captures it.
+3. **Procedural or modeled in Blender** with blender-skills: hard-surface (`blender-hardsurface-modeling`), geometry nodes (`blender-geometry-nodes`), terrain/scatter (`blender-environment-kits`), sculpt. Right call for architecture blockouts, modular kits, anything that must be exact (dimensions, mechanical fit, 3D print tolerances) and anything stylized-simple.
+   - **build123d** for parametric, exact parts (crates, brackets, enclosures, anything for the 3D printer): Python CAD with real booleans and fillets, exports STEP (for CAD) and STL/glTF. Model in **millimetres** (its convention): `export_gltf` converts mm to metres by default, so a part modeled in metres arrives 1000x too small. Import the GLB with `normalize_import.py` (no `height`, scale is already right), then bevel/material in Blender.
+
+**Cleanup chain for every generated, scanned or downloaded mesh** (generated meshes are never shipped unreviewed):
+1. Keep the original GLB untouched as `<name>_src.glb`: it is the bake source for textures.
+2. Geometry outside Blender: `python mesh_fix.py <name>_src.glb <name>_clean.glb --faces <budget> [--unwrap]` (PyMeshLab: debris, duplicates, degenerate faces, non-manifold, decimate; xatlas: UVs). For characters and organic shapes that need clean quads instead of triangles, use AutoRemesher CLI instead of `--faces`: `autoremesher --input in.obj --output out.obj --target-quads 8000 --sharp-edge 90 --adaptivity 1.0` (Windows release zip ships the exe), then `mesh_fix.py --unwrap` on its output. Tripo's `smart_lowpoly` is the cloud alternative when the asset came from Tripo.
+3. `normalize_import.py` both the clean mesh and the source (scale to real size, fix up-axis, ground at z=0, origin at the base, transforms applied).
+4. In Blender: `scene_audit.py --fix purge scale`, `qa_check.py`, then bake the source's look onto the clean mesh: `bake_maps.py --low <name> --high <name>_src --maps basecolor normal ao` (basecolor via emission override). Remeshing, decimating or re-unwrapping always destroys the original texture; skipping the bake gives a grey model.
+5. If `mesh_fix` reports `non_manifold_edges > 0` or `watertight: false` and the asset is for 3D printing or physics, fix before continuing.
+
+Textures: Poly Haven first, then image-generated textures/normal maps over flat colours or plain procedural noise. Build materials with `blender-pbr-materials` (`build_pbr_material.py`), wear and grime with `blender-texturing`.
+
+## Step 5: Build in Blender
+
+Live session (blender-mcp): small steps, print only what you need, re-import modules every call (fresh namespace each call). Headless: `run_in_blender.py --blend in.blend script.py -- args --save out.blend`.
+
+Route each subtask to its blender-skill (full table in `blender-core`). The ones used most here:
+`blender-scene-setup` (units, collections, naming) · `blender-hardsurface-modeling` · `blender-retopology-uv` · `blender-pbr-materials` · `blender-texture-baking` · `blender-lighting-lookdev` (HDRI, studio, turntable) · `blender-time-of-day` / `blender-weather-fx` (mood) · `blender-stylized-npr` (toon) · `blender-rendering` · `blender-export-pipelines` · `blender-asset-qa` (always).
+
+Rules that matter most (from blender-core; it has the full list):
+- 1 unit = 1 m. Apply rotation/scale before bevels, physics, rigging, baking, export.
+- Data API (`bpy.data`, `bmesh`, numpy `foreach_get/set`) over `bpy.ops`. If an operator is unavoidable, use `temp_override` and check `{'FINISHED'}`.
+- Find nodes by `type`, never by name (names are localized). Never trust default names like `Cube.001`; rename explicitly.
+- Blender 5.x broke old tutorials: `scene.node_tree` is `scene.compositing_node_group`, `BLENDER_EEVEE_NEXT` is `BLENDER_EEVEE`, fcurves live in channelbags, bone layers are bone collections. On AttributeError, read `blender-core/references/api-changes-5x.md` before guessing.
+- The open file is the user's work: never `read_factory_settings`, never delete what you did not create, `save_as_mainfile(copy=True)` backup before destructive batches.
+- Save to `<project>/<name>.blend` after every stage.
+
+## Step 6: Rig (Character mode)
+
+Pick by body type:
+- **Humanoid, needs to animate well**: `blender-character-rigging` Rigify flow (`rigify_build.py --add basic_human --fit Body`, place joints, generate, `bind_mesh.py`, `stress_poses.py`). Retarget mocap with `blender-animation` `retarget.py`. Mixamo is an acceptable shortcut for humanoids if the user prefers it.
+- **Fastest cloud path, any body type: Tripo SDK.** `rig(task_id, model=..., rig_type=..., spec=...)` then `retarget(rig_task_id, animations=["preset:walk", "preset:run"])` (max 5 per task). Version matters: `v3.0-20260909` rigs everything and has humanoid + serpentine/aquatic presets but no quadruped presets; `v2.5-20260210` has quadruped/hexapod/octopod presets but no humanoid ones; `v1.0` is biped only. `spec`: `tripo`, `mixamo`, `actorcore` work on all versions; `unity`, `unreal`, `vrm` need v2.5 or v3.0. External meshes enter with `import_model("file.glb")` first. Check `check_riggable` before paying for a rig.
+- **Anything else, or when you want it free and editable** (quadrupeds, creatures, tails, wings, stylized mascots, mechanical props): **UniRig**, on a cloud GPU (Colab, RunPod, Lightning; needs 8 GB+ VRAM and Python 3.11):
+  ```
+  git clone https://github.com/VAST-AI-Research/UniRig && cd UniRig
+  conda create -n UniRig python=3.11 -y && conda activate UniRig
+  pip install torch torchvision && pip install -r requirements.txt
+  pip install spconv-cu1XX            # match the CUDA version
+  pip install torch_scatter torch_cluster -f https://data.pyg.org/whl/torch-<ver>+<cuda>.html
+  pip install numpy==1.26.4
+  bash launch/inference/generate_skeleton.sh --input in.glb --output out/skel.fbx [--seed 42]
+  # inspect skeleton, fix missing tail/wing bones in Blender, re-export as skel.fbx
+  bash launch/inference/generate_skin.sh   --input out/skel.fbx --output out/skin.fbx
+  bash launch/inference/merge.sh --source out/skin.fbx --target in.glb --output out/rigged.glb
+  ```
+  Merging the skeleton file gives no weights: always merge the **skin** output. Skinning quality depends on the skeleton, so fix the skeleton before skinning. Try 2-3 seeds when the skeleton is wrong.
+  Local fallback for this 4 GB machine: the ONNX export of the UniRig skeleton stage (`fernandotonon/QtMeshEditor-unirig-onnx` on Hugging Face) runs on CPU, skeleton only; then weight with `bind_mesh.py` (automatic weights) and fix by hand.
+- After any rig: import into Blender, `rig_check.py`, `stress_poses.py`, `look(mode="frames")`. Gate: no collapse at elbows/knees/shoulders/neck; fix weights before animating. Game export: `rigify_build.py --game-skeleton` then `export_asset.py --preset unity_skeletal|unreal_skeletal`.
+
+## Step 7: Critic loop (dream-loop, adapted to Blender)
+
+Runs in Scene and Hero modes, after a first full build.
+
+1. Render the current state from the target's camera at the target's aspect ratio (`render_batch.py --preset preview`, or `look(mode="camera", shading="rendered")` for quick rounds) to `<project>/.forge/round_N.png`.
+2. `python critic_sheet.py target.png round_N.png sheet_N.png --label "round N"`.
+3. Spawn a **fresh critic subagent** (no shared context; it must not see your reasoning or code). Give it only: the sheet, the brief, this prompt:
+   > You are an art director. Left is the TARGET, right is the CURRENT Blender render. Score 0-10 each: composition/camera, silhouette and proportions, materials, lighting and value structure, colour, detail density. Then list at most 3 changes, ordered by visual impact, each concrete enough to execute ("key light is 40° too high; shadows under the eaves are missing", not "improve lighting"). End with VERDICT: PASS or ITERATE. PASS only if a viewer would accept the right image as the left one.
+4. Apply the fixes yourself (or hand them to a worker subagent with the target, the sheet and the brief; tell it it is the worker and must not run this loop). Fix bugs you notice even if the critic missed them: wrong orientation of generated assets is the usual one.
+5. Repeat. Stop on PASS, after **3 rounds** (then show the user the sheets and offer more rounds), or when two consecutive rounds do not raise the total score. Do not lower fidelity to finish faster.
+6. Optional: once PASS, regenerate a better target from the current render (Step 3, refine mode) and run another set of rounds, only if the user wants to push further.
+
+## Step 8: QA and deliver
+
+Required before saying "done" (blender-core verify rule):
+1. Numbers: tris, objects, materials, `ob.dimensions`, output files written with non-zero size.
+2. `qa_check.py --profile game|render|roblox` passes (z-fighting, floating parts, non-manifold, flipped normals, scale).
+3. Look at it: `look(mode="angles")` with material and wireframe shading; headless `review_shots.py` contact sheet.
+4. Exports: `export_asset.py --preset <target>`, then re-import or GLB summary to confirm dimensions, skins and clips.
+4b. Final GLB pass for web/game (outside Blender, run from a neutral folder):
+   - `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp` (add `ktx2` for GPU textures; needs `toktx` installed). `npx @gltf-transform/cli inspect out.glb` prints the size, draw calls and texture memory report.
+   - LOD chain: `npx gltfpack -i in.glb -o lod1.glb -si 0.5 -cc` (`-si` = keep ratio; repeat 0.25, 0.1). Or keep `make_lods.py` in Blender when the engine wants LODs in one FBX.
+   - Gate: re-open the optimized file (Blender import or `inspect`) and check it still looks right; meshopt and simplify can break skinned meshes, so test skins and morph targets after optimizing.
+5. Deliver: the `.blend`, the export, the final render or turntable, and the critic sheets for Hero work. Credit CC-BY assets.
+
+## Step 9: Remember (Graphify)
+
+1. Write the manifest: `scene_manifest.py` with `out=<project>/PROJECT.md`, the brief, tags, and notes with lessons ("Trellis output came in lying on its side, up=Y fixed it", "Hunyuan PBR roughness too low, multiplied by 1.6"). The manifest is what Graphify reads; `.blend` files are opaque to it.
+2. Keep useful scripts you wrote in `<project>/scripts/`. Graphify parses code locally for free.
+3. Update the graph: `graphify update <projects-root>` (or `graphify <projects-root>` the first time). Docs and images need a model pass; code is offline.
+
+## Project layout
+
+```
+~/Blender/projects/<project>/
+  <project>.blend        PROJECT.md (manifest)      scripts/
+  textures/              exports/                   renders/
+  .forge/  target.png  round_N.png  sheet_N.png  jobs.json  inputs/ (image-to-3D source images)
+```
+
+## Setup (once, on the user's machine)
+
+- Blender 5.3 (5.2 LTS minimum).
+- blender-mcp: `uvx blender-mcp` as an MCP server in Claude Desktop/Code; install `addon.py` in Blender (Preferences, Add-ons, Install from disk), N sidebar, "MCP for Blender", tick Poly Haven, Connect. Windows: the repo ships `install.ps1`.
+- blender-skills: in Claude Code `/plugin marketplace add EL4CTEO/blender-skills` then `/plugin install blender-agent-skills@blender-agent-skills`; or clone and run `install\install.ps1` (Windows) / `install/install.sh`. Windows + Git Bash: prefix headless runs with `MSYS_NO_PATHCONV=1`.
+- Generation: a fal.ai key in `FAL_KEY`, or a Hugging Face token for Spaces via `pip install gradio_client`. blender-mcp's own generators (Tripo, Meshy, Hunyuan on Tencent Cloud) take keys in its addon preferences.
+- Graphify: `uv tool install graphifyy` then `graphify install`.
+- image-to-sculpt: in Claude Code `claude plugin marketplace add gokayfem/image-to-sculpt` then `claude plugin install image-to-sculpt@image-to-sculpt`; `pip install numpy scipy scikit-image Pillow fal-client matplotlib`; `ffmpeg` on PATH.
+- Mesh tools: `pip install pymeshlab xatlas trimesh build123d "tripo3d>=1.0.0,<2.0.0"`. AutoRemesher: Windows zip from its GitHub releases. glTF tools run through `npx` (Node 18+). Material Maker (optional): CLI export is `material_maker --export -t <target> -o <dir> --size <px> file.ptex`; check `--help` on the installed version first.
+- Local TRELLIS.2/Hunyuan only on a 24 GB+ NVIDIA GPU on Linux (TRELLIS.2 `setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm`; Hunyuan `gradio_app.py --low_vram_mode`).
+
+## Gotchas
+
+- Generated GLBs arrive with random scale and often Y-up or lying down. Always `normalize_import.py`, then look.
+- TRELLIS.2 exports alpha in the texture but the material is OPAQUE: connect alpha by hand for glass, leaves, hair cards.
+- Image-to-3D quality is decided by the input image. A cluttered or cropped input wastes the call; regenerate the input instead of re-running the model.
+- UniRig weights depend on the skeleton; a missing tail bone ruins the whole skin pass.
+- Poly Pizza CC-BY needs visible credit. The importer stores it; the manifest lists it; the deliverable must show it.
+- The critic sees pictures, not code. If it keeps asking for the same thing, the fix is not landing: check the render settings and camera before changing materials again.
+- image-to-sculpt's generated side views are invented. The held-out view measures consistency, not truth: say so when presenting its numbers, and treat the back of a front-only subject as a guess.
+- Tools that look like a pipeline step but need a human (RetopoFlow, ArmorPaint) are not automation. Offer them for hero work the user wants to do by hand; never plan an unattended step around them.
+- build123d exports are in mm by default; Blender works in metres. Model in mm, export with the default unit.
+- `mesh_fix --unwrap` splits vertices at UV seams; the JSON reports watertightness before the split, which is the number that matters.
+- Do not narrate the pipeline to the user. Report the mode chosen, what was generated vs sourced vs built, the numbers, and the files.
+
+## Appendix: bundled scripts
+
+If `scripts/` does not exist next to this file, write these four files there on first use. The Blender scripts are tested on Blender 5.3; `mesh_fix.py` and `critic_sheet.py` run in plain Python.
+
+### scripts/normalize_import.py
+```python
+"""Import a generated/downloaded model and make it scene-ready.
+
+Fixes what AI image-to-3D outputs (TRELLIS.2, Hunyuan3D, Tripo, Meshy) usually get wrong:
+arbitrary scale, wrong up/forward axis, origin off the base, floating above or sunk below z=0.
+
+Run live (blender-mcp execute_blender_code):
+    import sys; sys.path.insert(0, r"<forge>/scripts"); import normalize_import as n
+    print(n.run(path=r"C:/assets/chair.glb", name="SM_Chair", height=0.9))
+Run headless:
+    blender -b --factory-startup -P normalize_import.py -- --path chair.glb --name SM_Chair --height 0.9 --save out.blend
+"""
+import bpy, json, math, os, sys
+from mathutils import Vector, Matrix
+
+IMPORTERS = {
+    ".glb": lambda p: bpy.ops.import_scene.gltf(filepath=p),
+    ".gltf": lambda p: bpy.ops.import_scene.gltf(filepath=p),
+    ".fbx": lambda p: bpy.ops.import_scene.fbx(filepath=p),
+    ".obj": lambda p: bpy.ops.wm.obj_import(filepath=p),
+    ".ply": lambda p: bpy.ops.wm.ply_import(filepath=p),
+    ".stl": lambda p: bpy.ops.wm.stl_import(filepath=p),
+}
+
+def _world_bbox(objs):
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo = Vector((math.inf,) * 3); hi = Vector((-math.inf,) * 3)
+    for ob in objs:
+        if ob.type != "MESH":
+            continue
+        ev = ob.evaluated_get(dg)
+        for c in ev.bound_box:
+            w = ob.matrix_world @ Vector(c)
+            lo = Vector(map(min, lo, w)); hi = Vector(map(max, hi, w))
+    return lo, hi
+
+def run(path, name=None, height=None, longest=None, up="Z", rotate_z=0.0,
+        collection="Imported", apply=True):
+    """height: target Z size in metres. longest: target longest side (use one or neither).
+    up: which source axis is really 'up' (Z, Y, -Y, X, -X). rotate_z: degrees to spin after."""
+    path = bpy.path.abspath(path)
+    ext = os.path.splitext(path)[1].lower()
+    if ext not in IMPORTERS:
+        return {"ok": False, "error": f"unsupported {ext}", "supported": sorted(IMPORTERS)}
+    before = set(bpy.data.objects)
+    res = IMPORTERS[ext](path)
+    if "FINISHED" not in res:
+        return {"ok": False, "error": f"import returned {res}"}
+    new = [o for o in bpy.data.objects if o not in before]
+    if not new:
+        return {"ok": False, "error": "nothing imported"}
+
+    coll = bpy.data.collections.get(collection) or bpy.data.collections.new(collection)
+    if coll.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(coll)
+    for ob in new:
+        for c in list(ob.users_collection):
+            c.objects.unlink(ob)
+        coll.objects.link(ob)
+
+    roots = [o for o in new if o.parent is None]
+    base = name or os.path.splitext(os.path.basename(path))[0]
+    pivot = bpy.data.objects.new(base, None)
+    pivot.empty_display_type = "CUBE"; pivot.empty_display_size = 0.25
+    coll.objects.link(pivot)
+    for r in roots:
+        r.parent = pivot
+    bpy.context.view_layer.update()
+
+    fix = {"Z": Matrix.Identity(4),
+           "Y": Matrix.Rotation(math.radians(90), 4, "X"),
+           "-Y": Matrix.Rotation(math.radians(-90), 4, "X"),
+           "X": Matrix.Rotation(math.radians(-90), 4, "Y"),
+           "-X": Matrix.Rotation(math.radians(90), 4, "Y")}[up]
+    pivot.matrix_world = Matrix.Rotation(math.radians(rotate_z), 4, "Z") @ fix @ pivot.matrix_world
+    bpy.context.view_layer.update()
+
+    meshes = [o for o in new if o.type == "MESH"]
+    lo, hi = _world_bbox(meshes)
+    size = hi - lo
+    s = 1.0
+    if height:
+        s = height / max(size.z, 1e-9)
+    elif longest:
+        s = longest / max(max(size), 1e-9)
+    pivot.scale = Vector(pivot.scale) * s
+    bpy.context.view_layer.update()
+    lo, hi = _world_bbox(meshes)
+    centre = (lo + hi) / 2
+    pivot.location -= Vector((centre.x, centre.y, lo.z))
+    bpy.context.view_layer.update()
+
+    if apply:
+        # bake the pivot transform into the meshes, keep the empty as a clean root
+        for ob in meshes:
+            mw = ob.matrix_world.copy()
+            ob.parent = None
+            ob.matrix_world = mw
+        for ob in meshes:
+            if ob.data.users > 1:
+                ob.data = ob.data.copy()
+            ob.data.transform(ob.matrix_world)
+            ob.matrix_world = Matrix.Identity(4)
+        for ob in meshes:
+            ob.parent = pivot
+        pivot.matrix_world = Matrix.Identity(4)
+        for o in new:
+            if o.type == "EMPTY" and o is not pivot and not o.children:
+                bpy.data.objects.remove(o)
+        pivot.name = f"{base}_ROOT"
+        for i, ob in enumerate(meshes):
+            ob.name = base if len(meshes) == 1 else f"{base}_{i:02d}"
+
+    pivot["source_file"] = os.path.basename(path)
+    bpy.context.view_layer.update()
+    lo, hi = _world_bbox(meshes)
+    tris = sum(sum(len(p.vertices) - 2 for p in m.data.polygons) for m in meshes)
+    return {"ok": True, "root": pivot.name, "meshes": [m.name for m in meshes],
+            "dimensions_m": [round(v, 4) for v in (hi - lo)],
+            "min_z": round(lo.z, 5), "scale_applied": round(s, 5), "tris": tris,
+            "materials": sorted({s.material.name for m in meshes for s in m.material_slots if s.material})}
+
+if __name__ == "__main__":
+    import argparse
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--path", required=True); ap.add_argument("--name")
+    ap.add_argument("--height", type=float); ap.add_argument("--longest", type=float)
+    ap.add_argument("--up", default="Z"); ap.add_argument("--rotate-z", type=float, default=0.0)
+    ap.add_argument("--save")
+    a = ap.parse_args(argv)
+    out = run(a.path, a.name, a.height, a.longest, a.up, a.rotate_z)
+    if a.save and out.get("ok"):
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.save))
+    print("@@JSON@@" + json.dumps(out))
+```
+
+### scripts/scene_manifest.py
+```python
+"""Write a Markdown manifest of the current scene next to the .blend (or to --out).
+
+Graphify can't read .blend files. This manifest is what makes a project searchable later:
+objects, tris, materials, textures, asset sources + licences/attribution, camera, render setup,
+plus the brief and decisions you pass in.
+
+Live:  import scene_manifest as m; print(m.run(out=r"C:/proj/castle/PROJECT.md", brief="...", notes=["..."]))
+"""
+import bpy, json, os, sys, datetime
+
+LICENCE_KEYS = ("polyhaven_licence", "polypizza_licence", "polypizza_attribution",
+                "source_file", "generator", "generator_prompt", "licence", "attribution")
+
+def _tris(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons) if ob.type == "MESH" else 0
+
+def run(out=None, brief="", notes=None, tags=None):
+    sc = bpy.context.scene
+    blend = bpy.data.filepath
+    if not out:
+        out = os.path.join(os.path.dirname(blend) if blend else os.getcwd(), "PROJECT.md")
+    meshes = [o for o in sc.objects if o.type == "MESH"]
+    total = sum(_tris(o) for o in meshes)
+    L = [f"# {os.path.splitext(os.path.basename(blend))[0] if blend else 'Untitled scene'}", "",
+         f"- Updated: {datetime.date.today().isoformat()}",
+         f"- Blender: {bpy.app.version_string}",
+         f"- File: `{blend or 'unsaved'}`",
+         f"- Engine: {sc.render.engine}, {sc.render.resolution_x}x{sc.render.resolution_y}, "
+         f"frames {sc.frame_start}-{sc.frame_end} @ {sc.render.fps}fps",
+         f"- Camera: {sc.camera.name if sc.camera else 'none'}"
+         + (f" ({sc.camera.data.lens:.0f}mm)" if sc.camera and sc.camera.type == 'CAMERA' else ""),
+         f"- Totals: {len(meshes)} meshes, {total:,} tris, {len(bpy.data.materials)} materials",
+         f"- Tags: {', '.join(tags or [])}", ""]
+    if brief:
+        L += ["## Brief", brief, ""]
+    L += ["## Objects", "| Object | Type | Tris | Dimensions (m) | Materials | Collection |",
+          "|---|---|---|---|---|---|"]
+    for o in sorted(sc.objects, key=lambda o: o.name):
+        mats = ", ".join(s.material.name for s in o.material_slots if s.material)
+        dims = " x ".join(f"{d:.2f}" for d in o.dimensions)
+        L.append(f"| {o.name} | {o.type} | {_tris(o):,} | {dims} | {mats} | "
+                 f"{o.users_collection[0].name if o.users_collection else ''} |")
+    L += ["", "## Materials"]
+    for m in bpy.data.materials:
+        if not m.users:
+            continue
+        imgs = sorted({n.image.name for n in (m.node_tree.nodes if m.node_tree else [])
+                       if n.type == "TEX_IMAGE" and n.image})
+        L.append(f"- **{m.name}**: {', '.join(imgs) if imgs else 'procedural/flat'}")
+    L += ["", "## Sources and licences"]
+    seen = False
+    for idb in list(bpy.data.objects) + list(bpy.data.materials) + list(bpy.data.images) + list(bpy.data.worlds):
+        props = {k: idb[k] for k in LICENCE_KEYS if k in idb.keys()}
+        if props:
+            seen = True
+            L.append(f"- {type(idb).__name__} `{idb.name}`: " + "; ".join(f"{k}={v}" for k, v in props.items()))
+    if not seen:
+        L.append("- none recorded")
+    if sc.world:
+        L += ["", f"World: `{sc.world.name}`"]
+    if notes:
+        L += ["", "## Decisions and lessons"] + [f"- {n}" for n in notes]
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(L) + "\n")
+    return {"ok": True, "out": os.path.abspath(out), "meshes": len(meshes), "tris": total}
+
+if __name__ == "__main__":
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument("--out"); ap.add_argument("--brief", default="")
+    ap.add_argument("--note", action="append"); ap.add_argument("--tag", action="append")
+    a = ap.parse_args(argv)
+    print("@@JSON@@" + json.dumps(run(a.out, a.brief, a.note, a.tag)))
+```
+
+### scripts/critic_sheet.py
+```python
+"""Build a side-by-side comparison sheet (TARGET | CURRENT) for the critic subagent.
+
+Plain Python + Pillow, no Blender needed.
+    python critic_sheet.py target.png render_r2.png sheet_r2.png --label "round 2"
+Prints JSON with the sheet path and a coarse colour-distance score (0 = identical palette/value
+layout). The score is a sanity signal only; the critic's written verdict decides.
+"""
+import json, sys
+from PIL import Image, ImageDraw, ImageStat, ImageChops
+
+def run(target, current, out, label="", height=720):
+    a = Image.open(target).convert("RGB"); b = Image.open(current).convert("RGB")
+    def fit(im):
+        return im.resize((round(im.width * height / im.height), height), Image.LANCZOS)
+    a, b = fit(a), fit(b)
+    bar = 36
+    sheet = Image.new("RGB", (a.width + b.width + 12, height + bar), (24, 24, 24))
+    sheet.paste(a, (0, bar)); sheet.paste(b, (a.width + 12, bar))
+    d = ImageDraw.Draw(sheet)
+    d.text((10, 10), "TARGET", fill=(240, 240, 240))
+    d.text((a.width + 22, 10), f"CURRENT {label}".strip(), fill=(240, 240, 240))
+    sheet.save(out)
+    # coarse layout/colour distance on 32x32 thumbnails
+    ta = a.resize((32, 32)); tb = b.resize((32, 32))
+    diff = ImageStat.Stat(ImageChops.difference(ta, tb)).mean
+    score = round(sum(diff) / (3 * 255), 4)
+    return {"ok": True, "sheet": out, "coarse_distance": score}
+
+if __name__ == "__main__":
+    args = [x for x in sys.argv[1:] if not x.startswith("--")]
+    label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else ""
+    if label in args:
+        args.remove(label)
+    print(json.dumps(run(args[0], args[1], args[2], label)))
+```
+
+### scripts/mesh_fix.py
+```python
+"""Clean, decimate and UV-unwrap a mesh OUTSIDE Blender (PyMeshLab + xatlas + trimesh).
+
+For AI-generated or scanned meshes before they enter the scene: removes debris, duplicate and
+degenerate geometry, fixes non-manifold edges, optionally remeshes or decimates to a face
+budget, optionally re-unwraps with xatlas. Geometry path only: any remesh/decimate/unwrap
+invalidates the original texture, so re-bake from the original in Blender afterwards
+(blender-texture-baking bake_maps.py --high <original>).
+
+    pip install pymeshlab xatlas trimesh      (Linux also needs libopengl0)
+    python mesh_fix.py in.glb out.glb --faces 20000 --unwrap
+    python mesh_fix.py scan.obj clean.obj --remesh 0.01        # isotropic remesh, edge 1 cm
+Prints JSON: before/after counts, debris removed, non-manifold edges left, watertight.
+"""
+import argparse, json, os, sys, tempfile
+
+def stats(ms):
+    m = ms.current_mesh()
+    t = ms.get_topological_measures()
+    return {"verts": m.vertex_number(), "faces": m.face_number(),
+            "components": t.get("connected_components_number"),
+            "non_manifold_edges": t.get("non_two_manifold_edges"),
+            "boundary_edges": t.get("boundary_edges")}
+
+def run(src, dst, faces=None, remesh=None, keep_ratio=0.02, unwrap=False):
+    import trimesh, pymeshlab
+    tmp = tempfile.mkdtemp()
+    ply_in = os.path.join(tmp, "in.ply")
+    scene = trimesh.load(src, force="scene")
+    mesh = scene.to_geometry() if hasattr(scene, "to_geometry") else scene.dump(concatenate=True)
+    trimesh.Trimesh(mesh.vertices, mesh.faces, process=False).export(ply_in)
+
+    ms = pymeshlab.MeshSet(); ms.load_new_mesh(ply_in)
+    before = stats(ms)
+    ms.meshing_remove_duplicate_vertices()
+    ms.meshing_remove_duplicate_faces()
+    ms.meshing_remove_null_faces()
+    ms.meshing_remove_unreferenced_vertices()
+    # floating debris: drop components smaller than keep_ratio of the bbox diagonal
+    ms.meshing_remove_connected_component_by_diameter(
+        mincomponentdiag=pymeshlab.PercentageValue(keep_ratio * 100))
+    ms.meshing_repair_non_manifold_edges()
+    ms.meshing_repair_non_manifold_vertices()
+    if remesh:
+        ms.meshing_isotropic_explicit_remeshing(targetlen=pymeshlab.PureValue(remesh))
+    if faces and ms.current_mesh().face_number() > faces:
+        ms.meshing_decimation_quadric_edge_collapse(targetfacenum=int(faces), preservenormal=True,
+                                                    preserveboundary=True, planarquadric=True)
+    ms.meshing_re_orient_faces_coherently()
+    ms.meshing_remove_unreferenced_vertices()
+    after = stats(ms)
+    ply_out = os.path.join(tmp, "out.ply"); ms.save_current_mesh(ply_out)
+
+    out = trimesh.load(ply_out, process=False)
+    watertight = bool(out.is_watertight)  # check before UV seams split vertices
+    if unwrap:
+        import xatlas
+        vmap, idx, uvs = xatlas.parametrize(out.vertices, out.faces)
+        out = trimesh.Trimesh(out.vertices[vmap], idx, process=False,
+                              visual=trimesh.visual.TextureVisuals(uv=uvs))
+    out.export(dst)
+    return {"ok": True, "out": os.path.abspath(dst), "before": before, "after": after,
+            "debris_removed": (before["components"] or 0) - (after["components"] or 0),
+            "watertight": watertight, "uv": bool(unwrap)}
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src"); ap.add_argument("dst")
+    ap.add_argument("--faces", type=int); ap.add_argument("--remesh", type=float)
+    ap.add_argument("--keep-ratio", type=float, default=0.02)
+    ap.add_argument("--unwrap", action="store_true")
+    a = ap.parse_args()
+    print(json.dumps(run(a.src, a.dst, a.faces, a.remesh, a.keep_ratio, a.unwrap)))
+```

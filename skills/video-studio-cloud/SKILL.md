@@ -40,7 +40,7 @@ If the request says what the video is about but not how it should look (no style
 | Family | Styles to offer (tool) |
 |---|---|
 | Dibujado a mano | grabado, tinta, lápiz o acuarela que se dibuja sola (anidoodle); papel recortado, trama, riso, cuaderno (Animate); pizarra con una mano que dibuja al ritmo de la voz (sweety); personajes de tinta que caminan (line-art-animation); 2D detallado con biblia de estilo (claude-animation); boceto a lápiz sobre formas (Rough.js); títulos manuscritos (Tegaki) |
-| Papel, collage y archivo | collage Vox (Vox-style collage); grabados, pinturas y mapas de dominio público animados con la voz (Papermorph); 99 estilos con nombre: ukiyo-e, acuarela, noticiero antiguo, plano técnico (Lemo-Opuscar); papel y collage de mg-styles-15 |
+| Papel, collage y archivo | diórama pop-up de cartulina en 3D con lente tilt-shift (papercraft); collage Vox (Vox-style collage); grabados, pinturas y mapas de dominio público animados con la voz (Papermorph); 99 estilos con nombre: ukiyo-e, acuarela, noticiero antiguo, plano técnico (Lemo-Opuscar); papel y collage de mg-styles-15 |
 | Motion graphics y tipografía | tipografía cinética (Remotion + GSAP); 15 estilos: vector plano, line art, Bauhaus, papel, aurora (mg-styles-15); figuras isométricas de línea (hairline); film corregible tocando el cuadro (huashu-motion); un movimiento por toma (video-shotcraft) |
 | Explicativo y diagramas | ensayo narrado NNHC (narrated-explainer); matemática y física (Manim); diagramas que se dibujan solos (animated-diagrams); datos y mapas (D3); máquinas en corte (Anatomy, anatomy-reveal); explicador dibujado en código (Every Frame is Code); fábula sin narrador (vibe-knowledge-film); documental investigado (cinematic-video-skill) |
 | 3D y cine en código | escena 3D iluminada (Three.js); toma héroe de luz y materia (webgl-film); mundos en miniatura (diorama); máquinas funcionando (teardown); estudios 3D de anatomía y cosmos (3dviz-pro-max); cine en código con cámara y sonido (cinecode); fotorrealismo en Blender (laptop) |
@@ -48,6 +48,16 @@ If the request says what the video is about but not how it should look (no style
 | Retro y pantalla | vector en pantalla CRT de fósforo (crt-vector-video); pixel art y efectos (pixelfx, sprite-stacking); synthwave y HUD (mg-styles-15) |
 
 When useful, point him to the "Mapa de Video Studio" artifact (https://claude.ai/artifact/71pKodJ1s26MFuGZEdCwvC), which shows these with examples. If two styles are still close after round 2 and the piece is longer than a minute, render 3 stills of each (start, middle, end) before building the whole thing. Mark anything that runs only on the laptop as such.
+
+## 1c. How to work on any film made in code
+
+Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-the-film, Apache-2.0). Applies whatever tool builds it.
+
+1. **Say what happens.** Before building, put the piece in two sentences: "this happens, so that happens", where each moment causes the next. A thing that only turns under nice light isn't a film. Open a first picture from the real tool within minutes.
+2. **Test the biggest doubt first.** The riskiest part (often where one thing becomes or meets another: a transition, a contact, the logo landing) gets the smallest test that can settle it, before the rest.
+3. **Workprint early.** The whole piece end to end, with its sound on the same clock, at whatever quality gets there soonest (stills on a timeline count). Keep it as the baseline to judge later passes.
+4. **Look where films break.** First frame, last frame, both sides of every join, the fastest motion at full size, anything small that must be read. Name what a viewer would miss there, fix the cause, look again.
+5. **Check the delivered file, not the source.** It decodes cleanly (`ffmpeg -v error -xerror -i out.mp4 -f null -`), the length is right, sound lines up with picture, and loudness and true peak are measured on the MP4 (AAC can peak higher than the WAV). Decode frames from the MP4 at the places of step 4. Say what was checked and that the sound was measured, not heard.
 
 ## 2. Routing table
 
@@ -96,7 +106,7 @@ When useful, point him to the "Mapa de Video Studio" artifact (https://claude.ai
 | Custom shader looks on lit 3D (iridescent, dissolve, noise) | three-custom-shader-material + drei helpers in Remotion | |
 | Abstract/generative visuals: flow fields, fractals, sacred geometry, interference patterns | NumPy + Numba, frames piped to FFmpeg (3a) | Remotion for text on top |
 | Particle/physics simulations (sand, fluids-lite, cloth, n-body) | Taichi (CPU here; run scripts from a file, not stdin) | |
-| Gaussian-splat scenes (photogrammetry captures) | Spark in Three.js; untested on software GL, expect slow renders | |
+| Gaussian-splat scenes (photogrammetry captures) | Spark in Three.js; untested on software GL, expect slow renders | Training a splat from our own footage: Brush on the laptop (Apache-2.0); never the original graphdeco-inria code (research-only licence) |
 | Music visualizer, beat-synced cuts | Essentia for tempo, beats and key (3e); librosa for onsets and RMS envelopes; both feeding Remotion, Manim or NumPy frames | FFmpeg for final mux |
 | Captions from a supplied SRT | Remotion captions (animated) or FFmpeg `subtitles=` burn-in (plain) | |
 | Trim, cut, join, convert, resize, reframe 9:16 | FFmpeg | |
@@ -320,6 +330,47 @@ github.com/StarKnightt/world-taste (MIT; Markdown plus two small scripts, no key
 2. **Check.** `NODE_PATH=$(npm root -g) node ~/world-taste/skills/world-taste/scripts/world-check.mjs --url http://localhost:<port>/<page> --out <dir> --wait 5000` writes a contact sheet and a report with must-fix flags. Add its `window.__worldTaste` hook for fixed cameras. Tested 2026-11-29 on our Babel labyrinth page: runs here on SwiftShader (ignore its FPS).
 3. **Use** for every Three.js or webgl-film world (cities, libraries, landscapes, rides) before capture. Reference photos stay in `refs/` for comparison only, never in the video.
 
+### 3f8. Pop-up papercraft worlds (papercraft)
+github.com/xikhar/papercraft (MIT). A skill and three.js kit for games, scenes, pages, animations and videos in one handcrafted pop-up papercraft style: printed cardstock pieces with thin cut edges that fold up on hinges from a printed ground, layered prints, soft shadows tinted by the world, a tilt-shift macro lens, calm hinge motion and paper sounds. Every frame size (16:9, 9:16, 4:5, 4K) from the same world.
+
+1. **Get it.** `git clone --depth 1 https://github.com/xikhar/papercraft ~/papercraft`; read `skills/papercraft/SKILL.md` and only the references the job needs. Its gallery and the countryside example are a quality bar and plumbing: design our own subject, never reuse its worlds.
+2. **Cloud setup.** The template loads three.js 0.187 from jsDelivr (blocked): `npm i three@0.187.0`, copy `three.module.js` and `three.core.js` into the project, map `"three": "./three.module.js"` and `"papercraft/": "./pk/"` (a copy of `assets/lib`, `assets/examples`, `lights.json`). Its `capture.py` launches Chrome with GPU flags and the build never finishes here; capture with our own Playwright loop on SwiftShader instead: open `index.html?res=0.75`, wait for `window.__papercraft.ready`, `restart()`, then `step(1/24)` and screenshot the canvas per frame. Tested 2026-11-30: build in 12 s, a 6 s 720p clip in about 4 minutes, clean. On the laptop its own `capture.py` (GPU, WebCodecs, `--audio`) is the way.
+3. **Fit.** A gentle, storybook register: myths and parables as paper dioramas, a city or a temple folding up from a page, intros and Shorts. For NNHC, set the palette from the brand kit (ink, ivory, paper grey, a little yellow) instead of its warm defaults.
+4. **With real illustrations: papercraft-scrollytelling** (github.com/Raymondbuilt/papercraft-scrollytelling, code MIT). Turns transparent PNG cutouts into thick cardstock pieces (face, pale cut rim, kraft core, back, shadow) and adds pop-up mechanisms (a spring hinge wave, gate folds, a sky wheel, a pull-tab rail, a hopping walker), tilt-shift, a scroll or auto-play camera through acts, and paper foley. Its `scripts/process_cutouts.py` keys out a `#FF00FF` background and slices sprite sheets. Its example is fan art of a licensed film: never show or reuse it. Our cutouts come from public-domain engravings and paintings (cut out by hand or with openvector), our own drawings, or images Raul generates and approves; its asset guide is written for Nano Banana (paid: ask first). **Capture:** it uses `Math.random` and real-time springs, so seed `Math.random` in `page.addInitScript`, install the Playwright fake clock, press `h` (hide HUD) and `Space` (auto-play), then advance the clock one frame at a time; three.js 0.160 from unpkg must be swapped for a local copy. Tested 2026-12-01: runs here on SwiftShader, slow (several seconds per frame); full renders on the laptop.
+
+### 3f9. A still photo with a camera move in depth (foto-3d)
+For when there is no footage, only an image (a public-domain painting, an archive photo, a free-licence photo, our own render): estimate its depth, displace it on a mesh and move a camera through it, so it reads as 2.5D instead of a flat Ken Burns. The kit lives in the repo raul-creates/video-skills under `tools/foto-3d/` (`depth.py`, `par.html`, `rec.cjs`, README).
+
+1. **Depth.** The model is Depth Anything V2 Small (Apache-2.0; only Small is free, Base and Large are CC-BY-NC), shipped inside the npm package img-auto-parallax (antfu, MIT): `npm i img-auto-parallax three@0.170.0`, `pip install --break-system-packages onnxruntime`, then `python depth.py photo.jpg node_modules/img-auto-parallax/models/depth-anything-v2-small-q4f16.onnx photo.depth.png`. Runs on CPU here in seconds.
+2. **Move.** Serve the folder and `node rec.cjs "img=photo.jpg&depth=photo.depth.png&dur=8&amt=0.55" frames 8 30` (default 1080x1920; `w`, `h` for 16:9; `amt` sets the relief). A slow push-in with a small lateral drift; keep `amt` low (0.3 to 0.6) or edges stretch. Tested 2026-12-01: 8 s at 1080x1920 in about 2 minutes, clean.
+3. **Watch for** stretched edges at strong depth jumps (a figure against sky): lower `amt` or shorten the move. Credit the photo as its licence requires.
+4. **The img-auto-parallax web component itself** (WebGPU, pointer or gyro driven) is for pages and artifacts, not for capture: in headless SwiftShader its canvas reads back black and its default model is fetched from Hugging Face. On a page, pass `src-depth` with a precomputed map.
+
+### 3f10. Raster to vector (openvector)
+github.com/Microck/openvector (AGPL-3.0: running it to convert our own images is fine and the SVGs are ours; never host it for others or ship a modified copy without its source). One Rust engine as CLI and Node library: PNG, JPEG, BMP, GIF or TIFF to layered vector shapes (SVG, PDF, EPS, AI, DXF, EMF), with palettes, background removal and batch mode. Tracing runs locally.
+
+1. **Get it.** `npm install openvector` (ships the native binary), then `npx openvector vectorize in.png -o out.svg -f`. Add `--shrink-source` above 1.6 megapixels; `--flatten` only for non-PNG bitmap output.
+2. **Speed here.** A 1280x720 thumbnail with text took about 95 s; a 1600x2400 photo with `--shrink-source` about 5 s. Tested 2026-12-01: text and logos come out clean; photos become a posterized, illustrated look.
+3. **Use it to make pictures animatable:** a public-domain engraving, map or drawing, our logo, or a free-licence photo turned into separate shapes that then draw on, morph or move by layer in Remotion, HyperFrames, crt-vector-video or a papercraft piece. A photo posterized this way is also a look of its own for a segment. Credit the source image as its licence requires.
+
+### 3f11. One object from a reference image, as code-only Three.js (img2threejs)
+github.com/img2threejs/img2threejs (Apache-2.0; skill plus Python stdlib scripts; Node 18+, Python 3.10+). From one reference image it rebuilds the object as a `THREE.Group` factory in TypeScript made of primitives, procedural shaders and generated geometry, with pivots and named parts ready to animate. Staged passes (blockout, structure, form, material, surface, light), each rendered and reviewed by the agent against the reference, with gates that stop a shallow spec before code.
+
+1. **Get it.** `npx --yes img2threejs@latest install`, then `doctor`. Skip the plugin harness and its paid sponsor services unless Raul approves a cost.
+2. **Cost.** Many rendered review passes per object: plan it for one hero object, not a whole scene. Untested here yet.
+3. **References allowed:** a public-domain object (an astrolabe in a museum photo, a period lamp, an old book), our own photo or render. **Never** a licensed character, a branded product or game asset, or a real person: its showcase rebuilds film and game characters and weapon skins, and it has an opt-in likeness path; we use neither.
+4. **Fit:** a hero object for a Three.js, webgl-film or papercraft scene, or to animate in Remotion (parts open, rotate, glow). For a mechanism that comes apart, Anatomy or anatomy-reveal are cheaper.
+
+### 3f12. A free After Effects for agents (EffectCraft)
+github.com/storytold/effectcraft (MIT or Apache-2.0). A native compositor: compositions, layers, keyframes, 308 effects, layer styles, expressions, 3D cameras and lights, text with real shaping, a render queue, Lottie export, roto (optional MobileSAM). Agents drive it headless through `effectcraft-cli` (commands, property tree, keyframes, render-frame, render) or its MCP server (`effectcraft-cli mcp`).
+
+1. **Get it here.** `curl -sSL -o ec.deb https://github.com/storytold/effectcraft/releases/download/v0.26.0/effectcraft-0.26.0-linux-x86_64.deb && dpkg-deb -x ec.deb ec` (check the latest version in its Releases), then `ec/usr/bin/effectcraft-cli`.
+2. **Render.** `effectcraft-cli render --comp Main --out out.mp4 project.ecproj` (`--quality draft`, `--resolution half` for previews; `render-frame --time S --out f.png` for stills). Tested 2026-12-01: its 10 s demo rendered headless in 6 s on CPU, clean.
+3. **Use** for classic motion design done layer by layer (titles, lower thirds, glows, masks, 3D layers, roto over footage) when a Remotion or HyperFrames page would be awkward, and to export Lottie. Build by `run --commands` JSON steps so a project is reproducible; check with `render-frame` before the full render. Young project: read `docs/agents.md` first.
+
+### 3f13. 792 Remotion components (remocn)
+github.com/Remocn/remocn (MIT, components MIT). A Claude Code plugin, skill and MCP server with a storyboard-first flow (`/remocn:video`: brief, storyboard, install, compose, visual check) and 792 Remotion components (text reveals, charts, counters, transitions, ASCII, flares, UI scenes). Its registry and MCP live at remocn.dev, unreachable here: copy components straight from the repo's `registry/remocn/<name>/` into our Remotion project instead. Use it to speed up narrated-explainer and Remotion pieces; pick components that fit the NNHC brief and restyle them to the brand kit. Untested here.
+
 ### 3g. Small drawing libraries for pages
 All MIT; install from npm and copy the built file next to the page (nothing from a CDN here). Each must draw from `t` alone.
 - **Rough.js** (`roughjs@4.6.6`, `bundled/rough.js`): hand-drawn rectangles, circles, paths, hachure and cross-hatch fills, on SVG or canvas. Always pass `seed`: without it the lines jitter randomly every frame. For a deliberate "boiling line" look, use `seed: Math.floor(t * 8)` (changes 8 times a second).
@@ -332,6 +383,16 @@ Tested 2026-11-18: Rough.js (seeded), Flubber and Zdog together in one OpenFilm 
 Looked at on 2026-11-27 for 3D cartoons and not used: TripoSG and UniRig (MIT, sketch or image to 3D and auto-rigging, but need 8 GB VRAM and a GPU), Hunyuan3D 2.1 (Tencent community licence, 10-29 GB VRAM), MoMask, 4D-Humans and SMPL-X (code MIT but all depend on the SMPL body models, licensed non-commercial), MMAudio (code MIT, weights CC-BY-NC 4.0), NVIDIA Audio2Face-3D (lip sync for 3D faces; NVIDIA's own licences, Maya and Unreal plugins; see the laptop router). FLUX, Blender, Blender MCP, RIFE, Real-ESRGAN and auto-editor were already covered.
 
 Looked at on 2026-11-27 among HyperFrames kits, kept as reading only: design-engineering by AgentsORG (MIT; its `sound` skill picks one sound family and maps it to motion contact frames, worth reading with Lumina SFX before scoring a piece), saas-motion-kit (MIT; its variety audit catches repeated effects and transitions in a storyboard before building), huashu-design (MIT; same author as huashu-motion; launch animations, prototypes, infographics, a 92-style library). Not used: ReelForge (Apache-2.0, Korean, overlaps cinecode and motionmaxxing), hyperframes-student-kit (MIT, 822 MB; dead-air cuts and cards we already do), hyperframes-motion-library (MIT, 23 Chinese templates; the HyperFrames registry covers more), product-launch-motion (MIT, website-to-launch-film; not NNHC). The official HyperFrames skills are already here.
+
+Looked at on 2026-11-29, laptop only: OpenChatCut (AGPL-3.0 AI timeline editor driven by Claude Code through MCP; Electron, Node 24, local Whisper models from Hugging Face; see the laptop router).
+
+Looked at on 2026-11-30, laptop only: VoxCPM2 (Apache-2.0 TTS with Spanish, voice design and cloning; its weights come from Hugging Face or ModelScope, both unreachable here; see the laptop router, 4e2).
+
+Looked at on 2026-11-30, laptop only: vork (source-available GPU path tracer for agents, free during its preview, commercial use allowed). Here it runs on CPU after `apt-get update && apt-get install -y mesa-vulkan-drivers` and the install script with `VORK_GPU=cpu`, but one draft still takes about 2 minutes: stills only, video on the laptop (see the laptop router).
+
+Looked at on 2026-12-01 from a 50-repo list (most already covered above), not used: onetake (PolyForm Noncommercial), story-studio (CC BY-NC-SA), HunyuanVideo (Tencent licence excludes the EU, UK and South Korea; far over 4 GB), YuE (music, about 24 GB VRAM), Amphion (toolkit MIT, several models non-commercial), ShortGPT, short-video-maker (archived) and MoneyPrinterTurbo (stock-footage faceless Shorts, below our bar), VideoSOS (paid model APIs), Kimu video editor (AGPL; OpenChatCut covers it), Magic UI, ui-ux-pro-max and OpenDesign (web and UI design, not video), opus-video-prompts (no licence; prompt ideas only), cinetic (MIT launch films; cinecode and huashu-motion cover it), Excalidraw (MIT; Rough.js already gives its look), agent-video-toolkit (MIT; runs its models on a paid cloud GPU account: ask Raul with a cost first), video-podcast-maker (MIT; online Edge TTS, Chinese platforms; narrated-explainer covers it). Reference list: zhuyansen/awesome-claude-video-skills (CC0, 582 repos, 16 tested end to end) for future searches.
+
+Looked at on 2026-11-29 and not used: ComfyReel (MIT canvas inside ComfyUI; needs big GPUs for MiniMax H3 and Qwen Image 2.1, and H3's licence excludes the US, EU, UK and South Korea).
 
 Looked at on 2026-11-28 and not used: OmniVoice (TTS; model weights CC-BY-NC, so out for the monetized channel; also downloads from Hugging Face, blocked here).
 

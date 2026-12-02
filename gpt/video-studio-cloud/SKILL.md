@@ -1,0 +1,173 @@
+---
+name: "video-studio-cloud"
+description: "Raul's on-the-go video production router for cloud sessions without his laptop. Use when he describes a video to make or edit (explainer, Short/Reel, motion graphics, 3D, generative visual, music visual, cut/trim) and the session is not running on his Windows laptop."
+---
+
+# Video Studio (cloud)
+
+> **Portability.** Written for Claude; this copy is adapted for ChatGPT and Codex. Where the text still names a Claude tool, translate it:
+> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex);
+> an "artifact" = one self-contained HTML page: hand over the .html file (claude.ai artifact links open only for Raul);
+> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
+> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
+> a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
+> Licences, the channel rules and the no-likeness rules are the same on every platform.
+
+Raul describes a video; you pick the tools, build it, and send the MP4. This is the cloud-only version for when he's away from his laptop. Everything here runs on CPU in the cloud workspace. Render discipline: one source file and one render per scene, join scenes with `ffmpeg -f concat -c copy` (same codec, size and fps), look at 3-4 frames of each scene before the full render, and never re-encode a file twice.
+
+**Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead.
+
+## 0. Which sandbox you're in (ChatGPT, Codex cloud)
+
+Section 1 describes the Claude cloud sandbox this skill was tested in. ChatGPT's and Codex cloud's differ, so probe once before routing:
+
+```bash
+python3 -V; node -v; ffmpeg -version | head -1; which chromium chromium-browser google-chrome
+nproc; free -g; df -h . | tail -1
+pip download --no-deps -q -d /tmp/p pillow && echo PIP_OK
+npm view remotion version && echo NPM_OK
+git ls-remote https://github.com/remotion-dev/remotion HEAD >/dev/null && echo GITHUB_OK
+```
+
+- **npm, pip and GitHub work** (Codex cloud with internet access on in the environment settings, ChatGPT agent mode): the routes work as written; install as section 3 says.
+- **No package network** (ChatGPT's usual code tool): only what is preinstalled, usually Python with Pillow, NumPy, matplotlib, OpenCV and often ffmpeg. Routes that still work: frames drawn in Python (NumPy or Pillow, piped to ffmpeg), matplotlib animations, ffmpeg filters, cutting and mastering. Remotion, Playwright capture, Manim, Kokoro and anything cloned from GitHub wait for Codex on the laptop (`video-studio`). Tell Raul in one line which route can't run here and offer the closest one that can.
+- Keep test renders short (720p, a few seconds); downloads from ChatGPT have size limits.
+
+## 1. What this environment can and can't do
+
+Cloud workspace: 2 CPUs, ~7 GB RAM, no GPU. Network allows npm, PyPI, GitHub. Hugging Face, ModelScope, openaipublic.azureedge.net and dl.fbaipublicfiles.com (Demucs weights) are blocked, so no Whisper transcription and no image or video diffusion. **Voice does work**: Kokoro TTS downloads from GitHub (3d). Do not route around a block. If Raul wants Whisper in the cloud, he can add `huggingface.co` to the allowed domains in claude.ai Settings > Capabilities; until he says he did, assume it's blocked.
+
+Tested working (2026-10-31 to 11-03): FFmpeg, Remotion (incl. Three.js via @remotion/three on software GL), Manim with LaTeX, librosa, NumPy/Numba frame generation, Taichi (CPU), Pedalboard, pyloudnorm, OpenCV, Pillow, Kokoro TTS, Essentia, auto-editor, video-shotcraft cards, video-agent (EDL editing), cinecode (Quick mode, and its 3D scene with local libraries), Anatomy (build and capture), HyperFrames (example render, with local GSAP), motionforge (two styles), sweety-handdraw-video (Spanish test clip), line-art-animation (both examples), vibe-knowledge-film and huashu-art-motion (frames), pixelfx, the Vox-style collage page, the Animate toolkit (demo rendered) and Lemo-Opuscar (setup only). A 26 s 1080p narrated explainer renders in ~1.5 min.
+
+When a request needs something missing here, say so in one line and offer the fallback:
+- Captions: use an SRT Raul supplies (e.g. exported from CapCut), or, when you wrote the script, time the script lines against speech segments found with `ffmpeg -af silencedetect=n=-35dB:d=0.3`. Otherwise it waits for the laptop.
+- Voiceover: Kokoro (3d) for narration; Raul's own voice memo when it should be him (clean it with 3b); voice cloning waits for the laptop.
+- AI imagery/clips: write the brief with the `ai-video`, `flux`, `kling` or `veo-3` skills for him to generate elsewhere, or wait for the laptop.
+- Photoreal pathtracing, Blender scenes: wait for the laptop; offer a Three.js approximation now.
+
+## 1b. When the style isn't given: narrow it down with Raul
+
+If the request says what the video is about but not how it should look (no style, reference, look or tool named, and no fixed brief such as narrated-explainer's NNHC brief applies), don't pick a style yourself. Narrow it down with him in two short rounds, each one a short question with options. Skip this when he already gave a style, a reference video, or said "elegí vos"; and when working unattended, pick the family and style that fit the topic best and say which in one line.
+
+**Round 1, the family.** Show the families in one line each, then ask with the three that fit the topic best as options (he can type any other):
+
+1. **Dibujado a mano.** Ink, pencil, engraving, cut paper, riso, sketchbook, whiteboard with a hand drawing, characters in ink line.
+2. **Papel, collage y archivo de época.** Vox-style collage, public-domain engravings and paintings set in motion, period styles (ukiyo-e, watercolour, old newsreel).
+3. **Motion graphics y tipografía.** Kinetic type, clean vector, line-art isometric figures, icons, titles and transitions.
+4. **Explicativo y diagramas.** Narrated essay, math and physics, self-drawing diagrams, data and maps, machines that come apart.
+5. **3D y cine en código.** Lit 3D worlds, miniatures, machines at work, cinematic hero shots of fire, glass and light, camera journeys.
+6. **Generativo y abstracto.** Sacred geometry, fractals, particles and sand, shaders, music-driven visuals.
+7. **Retro y pantalla.** Pixel art, CRT phosphor vector, synthwave, HUD.
+
+**Round 2, the style inside the family.** Offer 3 or 4 concrete styles from that family, each with its tool and one line of what it looks like, best fit for the topic first:
+
+| Family | Styles to offer (tool) |
+|---|---|
+| Dibujado a mano | grabado, tinta, lápiz o acuarela que se dibuja sola (anidoodle); papel recortado, trama, riso, cuaderno (Animate); pizarra con una mano que dibuja al ritmo de la voz (sweety); personajes de tinta que caminan (line-art-animation); 2D detallado con biblia de estilo (claude-animation); boceto a lápiz sobre formas (Rough.js); títulos manuscritos (Tegaki) |
+| Papel, collage y archivo | diórama pop-up de cartulina en 3D con lente tilt-shift (papercraft); collage Vox (Vox-style collage); grabados, pinturas y mapas de dominio público animados con la voz (Papermorph); 99 estilos con nombre: ukiyo-e, acuarela, noticiero antiguo, plano técnico (Lemo-Opuscar); papel y collage de mg-styles-15 |
+| Motion graphics y tipografía | tipografía cinética (Remotion + GSAP); 15 estilos: vector plano, line art, Bauhaus, papel, aurora (mg-styles-15); figuras isométricas de línea (hairline); film corregible tocando el cuadro (huashu-motion); un movimiento por toma (video-shotcraft) |
+| Explicativo y diagramas | ensayo narrado NNHC (narrated-explainer); matemática y física (Manim); diagramas que se dibujan solos (animated-diagrams); datos y mapas (D3); máquinas en corte (Anatomy, anatomy-reveal); explicador dibujado en código (Every Frame is Code); fábula sin narrador (vibe-knowledge-film); documental investigado (cinematic-video-skill) |
+| 3D y cine en código | escena 3D iluminada (Three.js); toma héroe de luz y materia (webgl-film); mundos en miniatura (diorama); máquinas funcionando (teardown); estudios 3D de anatomía y cosmos (3dviz-pro-max); cine en código con cámara y sonido (cinecode); fotorrealismo en Blender (laptop) |
+| Generativo y abstracto | geometría sagrada y fractales (NumPy + Numba); arena y partículas (Taichi); shaders a medida; visualizador al beat (librosa) |
+| Retro y pantalla | vector en pantalla CRT de fósforo (crt-vector-video); pixel art y efectos (pixelfx, sprite-stacking); synthwave y HUD (mg-styles-15) |
+
+When useful, point him to the "Mapa de Video Studio" artifact (https://claude.ai/artifact/71pKodJ1s26MFuGZEdCwvC), which shows these with examples. If two styles are still close after round 2 and the piece is longer than a minute, render 3 stills of each (start, middle, end) before building the whole thing. Mark anything that runs only on the laptop as such.
+
+## 1c. How to work on any film made in code
+
+Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-the-film, Apache-2.0). Applies whatever tool builds it.
+
+1. **Say what happens.** Before building, put the piece in two sentences: "this happens, so that happens", where each moment causes the next. A thing that only turns under nice light isn't a film. Open a first picture from the real tool within minutes.
+2. **Test the biggest doubt first.** The riskiest part (often where one thing becomes or meets another: a transition, a contact, the logo landing) gets the smallest test that can settle it, before the rest.
+3. **Workprint early.** The whole piece end to end, with its sound on the same clock, at whatever quality gets there soonest (stills on a timeline count). Keep it as the baseline to judge later passes.
+4. **Look where films break.** First frame, last frame, both sides of every join, the fastest motion at full size, anything small that must be read. Name what a viewer would miss there, fix the cause, look again.
+5. **Check the delivered file, not the source.** It decodes cleanly (`ffmpeg -v error -xerror -i out.mp4 -f null -`), the length is right, sound lines up with picture, and loudness and true peak are measured on the MP4 (AAC can peak higher than the WAV). Decode frames from the MP4 at the places of step 4. Say what was checked and that the sound was measured, not heard.
+
+## 2. Routing table
+
+| He asks for | Tool | Add-ons |
+|---|---|---|
+| Narrated explainer or video essay (voice, subtitles, chapters) | `narrated-explainer` skill | |
+| A short film in a named look (ukiyo-e, watercolour, blueprint, newsreel, chalkboard, 99 styles) | Lemo-Opuscar (see "Outside toolkits") | |
+| An illustration that draws itself on screen, or a hand-drawn film, loop or explainer in one of 32 drawn styles (engraving, woodcut, sumi-e, blueprint, chalkboard, watercolour, scratchboard, embroidery, cut paper...) | anidoodle (see "Outside toolkits") | Animate |
+| A hand-drawn 2D film with detailed living creatures, cross-sections of whole worlds (a nest, a city underground, a body) and sound synthesised from the same timeline, with no browser | claude-animation (see "Outside toolkits") | anidoodle |
+| A short motion piece Raul wants to fix by pointing at the frame (whiteboard reasoning, kinetic type, data chart, 3D object, talking-head packaging), with a composed score, word-timed Kokoro voice and its own QA | huashu-motion (see "Outside toolkits") | HyperFrames, OpenFilm |
+| A long history sweep in one continuous camera move (from a cave wall to the whole Earth, monuments landing on a globe at night, an orchestral score in code) | study civilization-film (see "Outside toolkits") and build our own | 3dviz-pro-max, cinecode |
+| A subscriber or milestone reveal, an animated chart loop, a 3D title sequence, or a fixed motion brief for the channel | motion-graphics-skills (see "Outside toolkits") | |
+| Hand-drawn procedural story or explainer (cut paper, ink crosshatch, riso, sketchbook, math, pixel, isometric) | Animate (see "Outside toolkits") | |
+| Whiteboard or doodle video: a hand draws each illustration stroke by stroke, colours it with a marker and handwrites the key words while the narration plays (fable, concept explainer, "why we do X") | sweety-handdraw-video (see "Outside toolkits") | |
+| A living line-art scene: thin ink figures on paper that walk, ride and react, a street, shop or park with wind, lit windows and a day-to-night cycle (loops, intros, ambient backgrounds under narration) | line-art-animation (see "Outside toolkits") | |
+| A move for one shot (title or word entrance, transition, data reveal, camera move, opening, outro) | Adapt a card from video-shotcraft or an element from motion-prompt (see "Outside toolkits") | |
+| Product promo or app demo from a website or app screens | video-shotcraft (see "Outside toolkits") | |
+| Make his video like a reference ("edit mine like this", clone an editing style) or learn his house style from his finished videos | `style-clone` skill, then the builder it picks | |
+| How a video was made, shot by shot (filmed, AI-generated, 3D or code), with its subtitles, music BPM, SFX hits and stems: to learn from a reference or check one of his own | rea-video (see "Outside toolkits"), together with `style-clone` | |
+| Rebuild a motion-graphics video (intro, sting, promo, UI walkthrough) as editable Remotion code | remotion-clone-video (see "Outside toolkits") | |
+| A documentary or video essay cut from real archival footage (Archive.org, Wikimedia, NASA), or "something like this reference video" with a costed plan first | OpenMontage pipelines (see "Outside toolkits"); archive downloads likely need the laptop | narrated-explainer for a narration-led essay |
+| A history, philosophy or biography documentary built from public-domain engravings, paintings and maps moved in step with the voice, recut as upright Shorts; also a paper-puppet story or an explorable map | Papermorph (see "Outside toolkits") | narrated-explainer when the visuals are drawn in code |
+| Final polish on a motion-graphics piece that looks like a moving slide deck | motionmaxxing (see "Outside toolkits") | |
+| A cinematic short, an ad or product film, a music video on his own song, or a long documentary built entirely in code with real camera language, 3D light and designed sound | cinecode (see "Outside toolkits") | |
+| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture is slow here on SwiftShader, give a time estimate | narrated-explainer around it |
+| A short (6 s to 3 min) he wants to direct step by step: picking between 2-3 still options at each decision, a storyboard page he can pin notes on, then the animated film (launch, explainer, brand, demo, social, event or data video) | video-director (see "Outside toolkits") | |
+| Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
+| Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
+| A real machine running in 3D with live gauges and charts driven by its real numbers, cutaways and an auto tour, filmed frame-exact at 60 fps with a synced score ("how does X work": an engine, landing gear, gearbox, pump, linkage) | teardown (see "Outside toolkits") | |
+| A wordless knowledge short: no narrator, one subtitle line, the picture acts out each sentence (psychology, behaviour, an abstract idea as a fable) | vibe-knowledge-film (see "Outside toolkits") | |
+| A segment in the style of an art period or painter, a painting that moves, or an explainer in a named grammar (whiteboard, chalk maths, flat-vector science, kinetic type) | huashu-art-motion (see "Outside toolkits") | |
+| Pixel-art effects (fire, magic, lightning, explosions, weather) or a game-style Short | pixelfx (see "Outside toolkits") | |
+| A looping perspective-illusion clip: an illustrated line-drawing scene along a long axis (street, crossing, station, aisle, rooftop) that looks flat under a telephoto lens, then dolly-zooms and opens into 3D while objects swap depth | perspective-illusion from simcraft (see "Outside toolkits"); slow here, give Raul a time estimate first | |
+| A Short or reel in one of 100 ready styles (archival newsreel, history map campaign, cosmos scale, true-crime board, data, 3D globe, product turntable), or a faceless video fronted by a code-built 3D presenter or a talking photo avatar | motionforge (see "Outside toolkits") | |
+| A film Raul wants to open and change by hand afterwards (move text, recolour, trim and re-cut on a timeline, export to Premiere or Resolve), or commercial-safe CC0 music, sound effects, transitions and effects | OpenFilm (see "Outside toolkits"); here it renders, Studio is for the laptop | |
+| A whole long-form YouTube episode from a topic (history, culture), with drawn characters, maps with that year's borders and a publishing package | laptop only (AI Video Factory needs paid voice and many agent calls); here only its free demo render (see "Outside toolkits") | |
+| Edit Raul's own footage (interview, documentary, trailer, montage, tutorial, vlog) into a finished cut | video-agent (see "Outside toolkits") | |
+| Cut one of his long videos (NNHC episode, Carina session, livestream) into stand-alone vertical Shorts | `clips` from Melvynx (see "Outside toolkits", Vox-style collage section) | |
+| Paper-collage segment (halftone cut-out, torn paper, stop-motion) for history or philosophy | Vox-style collage (see "Outside toolkits") | |
+| A specific vertical reel format around Raul speaking (trial reels A/B, graphics behind him, tier list, orbiting photos) | Talking-head reel styles (see "Outside toolkits") | |
+| Kinetic text, titles, lower thirds, social promos, data/charts animating, templated series | Remotion | Anime.js, Motion or GSAP for easing, Lottie for prebuilt animations |
+| Math, science, physics, philosophy diagrams, equations building up | Manim | Remotion or FFmpeg to add titles/music |
+| 3D objects, product spins, abstract 3D, particles, space scenes | Three.js inside Remotion | postprocessing (bloom, DOF), three.quarks (particles) |
+| Data-driven charts, maps, networks | D3 for scales/shapes/layouts, drawn as SVG in Remotion | |
+| Bursts, confetti, shape explosions, vector scenes | mo.js or Two.js in Remotion, seeked to the frame | |
+| Custom shader looks on lit 3D (iridescent, dissolve, noise) | three-custom-shader-material + drei helpers in Remotion | |
+| Abstract/generative visuals: flow fields, fractals, sacred geometry, interference patterns | NumPy + Numba, frames piped to FFmpeg (3a) | Remotion for text on top |
+| Particle/physics simulations (sand, fluids-lite, cloth, n-body) | Taichi (CPU here; run scripts from a file, not stdin) | |
+| Gaussian-splat scenes (photogrammetry captures) | Spark in Three.js; untested on software GL, expect slow renders | Training a splat from our own footage: Brush on the laptop (Apache-2.0); never the original graphdeco-inria code (research-only licence) |
+| Music visualizer, beat-synced cuts | Essentia for tempo, beats and key (3e); librosa for onsets and RMS envelopes; both feeding Remotion, Manim or NumPy frames | FFmpeg for final mux |
+| Captions from a supplied SRT | Remotion captions (animated) or FFmpeg `subtitles=` burn-in (plain) | |
+| Trim, cut, join, convert, resize, reframe 9:16 | FFmpeg | |
+| Cut silences out of footage | auto-editor (`auto-editor in.mp4 --margin 0.1s --no-open -o out.mp4`) | |
+| Upscale old footage or stills, cut a person out without a green screen, mask and track an object | laptop only (`video-studio` 4q Real-ESRGAN, 4r RobustVideoMatting and SAM 2) | |
+| Inside a HyperFrames, OpenFilm or Remotion page: hand-drawn sketchy shapes, a smooth morph between two shapes, small flat illustrated 3D, or flowing ink and smoke | Rough.js, Flubber, Zdog, WebGL Fluid (3g) | |
+| A pixel-art object that turns in fake 3D (an idol, obelisk, temple, ship, lamp) for a retro segment | sprite-stacking (3g) | Three.js or Blender for real 3D |
+| A crafted 3D science or nature study (orrery with Kepler orbits, double pendulum, optics, Fourier, magnetic field, gears, anatomy) or a lit miniature (cottage, tower, village at blue hour) | 3dviz-pro-max (see "Outside toolkits") | cinecode |
+| A tiny staged world on a slab (a market, a temple, a battle, a workshop) in pixel or stroked-toon look, with toy-scale people that move | diorama (see "Outside toolkits") | line-art-animation |
+| Smooth slow motion | FFmpeg `minterpolate=fps=60:mi_mode=mci` (passable); RIFE on the laptop is much better | |
+| Talking-head take into a vertical reel | laptop only (video-editor-architect and CLIdeo need Whisper); here only the render of an edit already made (see "Outside toolkits") | |
+| Music bed | `suno` / `suno-v6` skills, or Raul's own tracks; free local generation (ACE-Step 1.5) only on the laptop | |
+| A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (3f), then master to target (3b) | |
+| A real recorded sound, ambience or music track under a free licence | Openverse on the laptop (`video-studio` 4p; its API is blocked here): ask Raul to attach CC0 or CC BY files, or use Suno | |
+| Any voice or final mix | Pedalboard chain + pyloudnorm (3b) | |
+| Every delivery | QA pass with OpenCV + Pillow (3c) | |
+
+Audio models not to use on the monetized channel: MusicGen/AudioGen (AudioCraft code is MIT but the weights are CC-BY-NC 4.0), XTTS-v2 from Coqui (weights under a non-commercial licence nobody can sell anymore), so-vits-svc (AGPL, archived since 2023). Bark is MIT but unmaintained since 2024 and weaker than Kokoro or Qwen3-TTS. Demucs, Whisper, RVC and Stable Audio need model downloads, so they live on the laptop. Not used: Theatre.js and cables.gl (visual editors for humans), Babylon.js (Three.js covers it), OpenToonz, Audacity and Subtitle Edit (desktop apps for Raul, not for agents), SPlisHSPlasH (C++ fluid solver, laptop-only and rarely worth it), OBS (Raul records, not you), LosslessCut (FFmpeg does it), Tweakpane (only for interactive previews he tweaks himself), Jolt Physics (only if a scene genuinely needs rigid-body physics; prefer Rapier then: `@dimforge/rapier3d-compat` or `@react-three/rapier`, MIT, deterministic with a fixed step. Simulate offline in Node at one step per frame, save positions per frame to JSON, and have Remotion read them; never let it run on its own loop inside the render. Untested here), Puppeteer (Remotion already drives Chrome; Playwright is preinstalled for anything else). GSAP is a valid alternative to Anime.js/Motion, same frame-seeking rule. Tone.js only for a one-off synthetic sound effect; music comes from Suno.
+
+When a request mixes several, build each part in its best tool, render each to MP4 at the same size/fps, and join with FFmpeg. Rendering is CPU-bound: budget ~18 s per 2 s of 1080p Remotion, and keep cloud videos short (under ~90 s) unless Raul accepts a long wait.
+
+## Moved to reference files
+
+- `references/setup.md`: 3. Setup (open it and read only the subsection the route needs).
+- `references/toolkits.md`: Outside toolkits (open it and read only the subsection the route needs).
+
+Section references such as 3b or 3g point into those files.
+
+## 4. Output defaults
+
+- YouTube (NNHC): 1920×1080, 30 fps. Shorts/Reels/TikTok: 1080×1920, 30 fps, text inside the central safe area (avoid top 250 px and bottom 400 px).
+- Default length unless told: Shorts 30-45 s.
+- Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
+- Check 3-4 key frames before every full render. Master audio per 3b before muxing; run 3c on the final file. Give him the MP4 as a file.
+- If the project should be finished later on the laptop (voice, captions, AI shots), say what's pending and keep the source files (Remotion project, scripts, stems) so they can be moved over.
+
+## 5. Handoffs to existing skills
+
+Script/hook: `short-form-video-script`, `hook-writer`, `youtube-shorts`. Thumbnails: `thumbnail-design`. Captions craft: `captions-and-clipping`. Voice direction: `ai-voiceover`. Music: `suno-v6`. Publishing metadata: `youtube-publishing-and-metadata`. Use them for the words and strategy; this skill owns the building and rendering.

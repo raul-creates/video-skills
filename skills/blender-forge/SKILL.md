@@ -1,6 +1,6 @@
 ---
 name: "blender-forge"
-description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
+description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, measured image-to-sculpt, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
 ---
 
 # Blender Forge
@@ -22,6 +22,7 @@ One pipeline that chains seven open-source pieces. Each piece does one job; this
 | **build123d** | Exact CAD-style props in Python (booleans, fillets, holes), STEP/STL/glTF | Local Python | Mechanical props, 3D print parts |
 | **glTF-Transform / gltfpack** (meshoptimizer) | Final GLB optimization: meshopt, KTX2/WebP, simplify, LOD | `npx`, local | Web/game delivery |
 | **Material Maker** | Procedural PBR maps from `.ptex` graphs, CLI export | Local app | Optional texture source |
+| **image-to-sculpt** (gokayfem, MIT, separate skill) | One image to a watertight sculpt fitted and measured against that image (normals, outline, metric depth), generated side views registered and screened, every step recorded and replayed in Blender as a timelapse | Local CPU (numpy/scipy) + fal for maps and views (~$2/case) | Figurines, busts, characters for print, when fidelity must be proven |
 
 Not in the automated pipeline (GUI tools an agent cannot drive): RetopoFlow (manual hero retopo), ArmorPaint (hand texture painting), the Tripo Blender add-on (blender-mcp `generate_3d` and the SDK cover it). Building Tools (building generator add-on) targets Blender 4.0; test it on 5.x before relying on it, otherwise use geometry nodes + `blender-environment-kits` modular kits.
 
@@ -89,6 +90,10 @@ Go down the ladder per asset. Do not jump to modeling by hand to save time, and 
    | Characters in A/T-pose ready to rig | Meshy or Tripo through blender-mcp `generate_3d` | ask for "A-pose" in the prompt |
    | Whole explorable environment | blender-mcp `generate_gaussian_world` (World Labs, Blender 5.3+) | text or panorama |
    | Generate + rig + low-poly in one provider | Tripo SDK: `image_to_model` / `multiview_to_model`, then `smart_lowpoly(face_limit=..., smart_uv=True)` | async client, `wait_for_task`, `download_task_models` |
+   | Sculpt that must match the image and prove it (figurine, bust, creature, toy, statue; 3D print) | **image-to-sculpt** skill: `i2s.py new CASE --input IMG --subject "..."` then `i2s.py run CASE` | read its SKILL.md first; it posts a check sheet per stage |
+   - image-to-sculpt vs TRELLIS/Hunyuan/Tripo: those give a textured mesh fast and nobody can say how well it matches; image-to-sculpt gives an **untextured**, watertight sculpt with per-view metrics (silhouette IoU, outline distance, normal angle, held-out view) and a build timelapse. It runs on CPU, so it suits the 4 GB machine. Use it when shape fidelity matters more than texture, when the output goes to the printer (STL comes out closed), or to **audit** any other generator's mesh against the reference image (its `check` stage). Out of its scope: scenes and rooms, hair-thin parts, glass/mirror materials, hard-surface CAD parts (use build123d), PBR texturing, rigging.
+   - After it: the GLB is a dense sculpt. Run it through the cleanup chain below (`mesh_fix.py`/AutoRemesher, re-UV), then texture: project the reference image from its camera (the `.blend` it writes already has the photo camera) or generate textures. For rigging, hand the cleaned mesh to Step 6.
+   - Its budget guard and request-id logging stay on; do not bypass them from this skill. It needs `blender` on PATH or `$BLENDER` for the replay, plus `ffmpeg` for the films; `i2s.py doctor` checks all of it.
    - Tripo SDK must be `tripo3d>=1.0.0` (apiv3). The v2 API shut down on 2026-10-31; 0.x releases fail. `refine_model`/`stylize_model` no longer exist. Multiview input (front/side/back images) beats single image for characters.
    - `fal-ai/hunyuan3d-v21` is deprecated on fal. Hunyuan 2.1 open weights still work on a rented GPU or the official Hugging Face Space.
    - Free path (no fal credits): the official Hugging Face Spaces for TRELLIS.2 and Hunyuan3D-2.1 through `gradio_client`. ZeroGPU quotas apply. Always call `Client(space).view_api()` first: do not guess endpoint names or argument order.
@@ -191,6 +196,7 @@ Required before saying "done" (blender-core verify rule):
 - blender-skills: in Claude Code `/plugin marketplace add EL4CTEO/blender-skills` then `/plugin install blender-agent-skills@blender-agent-skills`; or clone and run `install\install.ps1` (Windows) / `install/install.sh`. Windows + Git Bash: prefix headless runs with `MSYS_NO_PATHCONV=1`.
 - Generation: a fal.ai key in `FAL_KEY`, or a Hugging Face token for Spaces via `pip install gradio_client`. blender-mcp's own generators (Tripo, Meshy, Hunyuan on Tencent Cloud) take keys in its addon preferences.
 - Graphify: `uv tool install graphifyy` then `graphify install`.
+- image-to-sculpt: in Claude Code `claude plugin marketplace add gokayfem/image-to-sculpt` then `claude plugin install image-to-sculpt@image-to-sculpt`; `pip install numpy scipy scikit-image Pillow fal-client matplotlib`; `ffmpeg` on PATH.
 - Mesh tools: `pip install pymeshlab xatlas trimesh build123d "tripo3d>=1.0.0,<2.0.0"`. AutoRemesher: Windows zip from its GitHub releases. glTF tools run through `npx` (Node 18+). Material Maker (optional): CLI export is `material_maker --export -t <target> -o <dir> --size <px> file.ptex`; check `--help` on the installed version first.
 - Local TRELLIS.2/Hunyuan only on a 24 GB+ NVIDIA GPU on Linux (TRELLIS.2 `setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm`; Hunyuan `gradio_app.py --low_vram_mode`).
 
@@ -202,6 +208,7 @@ Required before saying "done" (blender-core verify rule):
 - UniRig weights depend on the skeleton; a missing tail bone ruins the whole skin pass.
 - Poly Pizza CC-BY needs visible credit. The importer stores it; the manifest lists it; the deliverable must show it.
 - The critic sees pictures, not code. If it keeps asking for the same thing, the fix is not landing: check the render settings and camera before changing materials again.
+- image-to-sculpt's generated side views are invented. The held-out view measures consistency, not truth: say so when presenting its numbers, and treat the back of a front-only subject as a guess.
 - Tools that look like a pipeline step but need a human (RetopoFlow, ArmorPaint) are not automation. Offer them for hero work the user wants to do by hand; never plan an unattended step around them.
 - build123d exports are in mm by default; Blender works in metres. Model in mm, export with the default unit.
 - `mesh_fix --unwrap` splits vertices at UV seams; the JSON reports watertightness before the split, which is the number that matters.

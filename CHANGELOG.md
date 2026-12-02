@@ -1,4 +1,13 @@
 # Cambios
 
+## 2026-12-02
+- Versión para ChatGPT y Codex en `gpt/` (zips en `descargas/gpt/`). Ver `gpt/README.md`.
+- Wan 2.2 TI2V-5B en la laptop: GGUF en ComfyUI, ajustes para 4 GB; los modelos A14B no entran.
+- Cómo trabajar cualquier película hecha en código (sección 1c, basada en make-the-film): qué pasa y por qué, probar primero la duda más grande, copia de trabajo temprana, revisar uniones y el archivo final.
+- Papercraft: dioramas pop-up de cartulina en 3D, y papercraft-scrollytelling para ilustraciones reales.
+- foto-3d: profundidad a partir de una foto para darle movimiento cuando no hay footage (`tools/foto-3d`).
+- blender-forge: image-to-sculpt, una imagen a escultura medida contra esa imagen.
+- narrated-explainer: storyboard por plano y planos generados con control de costo.
+
 ## 2026-11-29
 Primera versión en el repo. Incluye, entre lo último sumado: menú de estilos por familias cuando no se pide un estilo, Earshot y Lumina SFX para efectos de sonido, world-taste para mundos 3D, Papermorph para documentales con imágenes de época, Tegaki para títulos manuscritos, diagramas que se dibujan solos, colour para gradación con LUT, v2 para versiones y revisión.

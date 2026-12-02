@@ -1,0 +1,219 @@
+# video-studio: recipes
+
+Part of the `video-studio` skill; SKILL.md has the routing table.
+
+## 4. Recipes
+
+### 4a. Remotion
+```bash
+cd /c/Users/hp/Videos/studio/<project> && npm init -y >/dev/null
+npm i remotion @remotion/cli react react-dom
+npm i three @react-three/fiber @remotion/three                 # 3D
+npm i animejs @remotion/lottie lottie-web                      # as needed
+npm i postprocessing three.quarks --legacy-peer-deps
+npx remotion render src/index.ts <CompId> out.mp4 --gl=angle   # Remotion fetches its own headless Chrome here
+```
+Read the official Remotion skills before writing Remotion code: `git clone --depth 1 https://github.com/remotion-dev/skills /c/Users/hp/Videos/studio/_remotion-skills` (router: `skills/remotion-best-practices/SKILL.md`; effects/3D/audio: `skills/remotion-markup/`; captions: `skills/remotion-captions/`). Animation libraries must be driven by `useCurrentFrame()`, never wall-clock timers (mo.js: build the timeline paused and call `setProgress(frame / total)`). Preview stills with `npx remotion still ... --frame=N`.
+
+### 4b. Manim
+`manim -qh --disable_caching scene.py SceneName` (`-ql` drafts, `-r 1080,1920` vertical). Output in `media/videos/<file>/<quality>/`.
+
+### 4c. Generative visuals (NumPy + Numba)
+```python
+import numpy as np, subprocess, numba
+W,H,FPS,SECS=1080,1920,30,3
+@numba.njit(parallel=True, fastmath=True)
+def frame(t, out):
+    for j in numba.prange(H):
+        for i in range(W):
+            x=(i-W/2)/300; y=(j-H/2)/300; r=np.sqrt(x*x+y*y)
+            v=0.5+0.5*np.sin(10*r-t*3+np.sin(6*np.arctan2(y,x)))
+            out[j,i,0]=int(255*v*0.3); out[j,i,1]=int(255*v*0.6); out[j,i,2]=int(255*v)
+p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
+  '-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','gen.tmp.mp4'],stdin=subprocess.PIPE)
+buf=np.zeros((H,W,3),np.uint8)
+for k in range(FPS*SECS): frame(k/FPS,buf); p.stdin.write(buf.tobytes())
+p.stdin.close(); assert p.wait()==0   # then rename gen.tmp.mp4 -> gen.mp4
+```
+Swap the body of `frame` for the pattern; feed librosa arrays in for music-reactive visuals. For heavy fields, `numba.cuda` can move the kernel to the GPU. Prefer smooth fields and slow motion; fine detail turns to mush after YouTube compression.
+
+### 4d. Audio mastering (Pedalboard + pyloudnorm)
+```python
+import numpy as np, numba, soundfile as sf, pyloudnorm as pyln
+from scipy.ndimage import minimum_filter1d
+from pedalboard import Pedalboard, HighpassFilter, LowShelfFilter, Compressor
+@numba.njit(cache=True)
+def _release(g, a):
+    out = np.empty_like(g); s = g[0]
+    for i in range(g.size):
+        s = g[i] if g[i] < s else s + (1 - a) * (g[i] - s)
+        out[i] = s
+    return out
+def limit(x, sr, ceiling_db=-1.0, look_ms=5, release_ms=80):      # look-ahead peak limiter, x: (n, ch)
+    g = np.minimum(1.0, 10 ** (ceiling_db / 20) / np.maximum(np.abs(x).max(1), 1e-9))
+    g = minimum_filter1d(g, size=int(sr * look_ms / 1000) * 2 + 1)
+    return x * _release(g, np.exp(-1 / (sr * release_ms / 1000)))[:, None]
+def master(x, sr, target=-14.0, ceiling_db=-1.0):                 # 3 passes so limiting doesn't pull it off target
+    m = pyln.Meter(sr)
+    for _ in range(3): x = limit(x * 10 ** ((target - m.integrated_loudness(x)) / 20), sr, ceiling_db)
+    return x.astype(np.float32), round(m.integrated_loudness(x), 1)
+x, sr = sf.read('in.wav', always_2d=True, dtype='float32')
+voice = Pedalboard([HighpassFilter(80), LowShelfFilter(cutoff_frequency_hz=200, gain_db=-2),
+                    Compressor(threshold_db=-18, ratio=3, attack_ms=5, release_ms=120)])(x.T, sr).T
+if voice.shape[1] == 1: voice = np.repeat(voice, 2, 1)            # measure loudness in stereo, as delivered
+y, lufs = master(voice, sr, -14.0); print(lufs); sf.write('out.wav', y, sr)
+```
+TARGET -14 LUFS for YouTube/Shorts/Reels/TikTok, -16 for long narration. Music under voice: duck the bed ~12 dB under speech (the `mix.py` in `narrated-explainer` does it automatically), then master the sum. Add `Reverb(room_size=0.15, wet_level=0.05)` only if Raul wants a "space" feel; phone voice memos get `NoiseGate(threshold_db=-45)` before the compressor. Report the measured LUFS.
+Two traps found in testing: Pedalboard's `Limiter` adds make-up gain (it raised a test signal by about 5 dB), so don't use it as the final stage; and Pedalboard's `Resample` is a lo-fi effect, not a sample-rate converter (a 24 kHz voice written as 48 kHz played at double speed). Convert rates with `scipy.signal.resample_poly`, and assert the duration didn't change.
+
+### 4e. Voice (Qwen3-TTS first, CosyVoice only if needed)
+Qwen3-TTS (Apache-2.0, `pip install -U qwen-tts`, fresh Python 3.12 venv recommended) speaks Spanish and English and clones a voice from a ~3 s reference clip plus its transcript. Use the 0.6B models for 4 GB VRAM (fp16/bf16). Windows support isn't documented: try it natively first, then WSL2. The best NNHC setup: clone Raul's own voice from a clean recording he provides, then generate sentence by sentence inside `narrated-explainer`. Kokoro (`kokoro-onnx`, models from GitHub, see `video-studio-cloud` 3d) is the quick fallback. CosyVoice stays a last resort (native Windows installs often fail on `pynini`). Always master the output (4d).
+
+### 4f. ComfyUI
+Use the portable Windows build from the ComfyUI GitHub releases, unpacked to `C:\Users\hp\ComfyUI` (ask first), launched with `run_nvidia_gpu.bat` plus `--lowvram`. Drive it through its local API: export the workflow in API format, POST it to `http://127.0.0.1:8188/prompt`, poll `/history/<prompt_id>`, collect files from its `output` folder. Keep resolution modest (SDXL at 1024, video at 480p, 2-4 s) and upscale or reframe after.
+
+### 4f2. Colour grade with a LUT (colour-science)
+github.com/colour-science/colour (BSD-3-Clause; `pip install colour-science`). Build one 33-point `.cube` LUT in Python and apply it to every shot with FFmpeg `-vf lut3d=look.cube` (or load it in Resolve). Index the table `[r][g][b]` (`np.meshgrid(x,x,x, indexing='ij')` over r, g, b); keep the black lift near 0.01. Tested in the cloud 2026-11-27.
+
+### 4g. QA before delivery (OpenCV + Pillow)
+```python
+import cv2, sys, numpy as np
+from PIL import Image
+path=sys.argv[1]; cap=cv2.VideoCapture(path); n=int(cap.get(7)); fps=cap.get(5) or 30
+idx=set(np.linspace(0,n-1,12).astype(int)); thumbs=[]; flags=[]; prev=None; read=0
+for k in range(n):
+    ok,f=cap.read()
+    if not ok: break
+    read+=1; g=cv2.cvtColor(f,cv2.COLOR_BGR2GRAY)
+    flags.append('black' if np.percentile(g,99.5)<16 else 'frozen' if prev is not None and cv2.absdiff(g,prev).mean()<0.05 else '')
+    prev=g
+    if k in idx: thumbs.append(Image.fromarray(cv2.cvtColor(f,cv2.COLOR_BGR2RGB)).resize((216,round(216*f.shape[0]/f.shape[1]))))
+runs=[]; s=0
+for k in range(1,len(flags)+1):
+    if k==len(flags) or flags[k]!=flags[s]:
+        if flags[s] and (k-s)>=fps: runs.append(f"{flags[s]} {s/fps:.1f}s-{k/fps:.1f}s")
+        s=k
+w,h=thumbs[0].size; sheet=Image.new('RGB',(w*6,h*2))
+for i,t in enumerate(thumbs): sheet.paste(t,((i%6)*w,(i//6)*h))
+sheet.save(path.rsplit('.',1)[0]+'_sheet.jpg',quality=90)
+print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "| UNREADABLE" if read<n else "")
+```
+View the contact sheet before delivering; a frozen run may be an intentional hold. Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
+
+### 4h. Blender
+For renders, write a `bpy` script and run `blender -b -P scene.py -- <args>` (Cycles with `CUDA`/`OPTIX` device, or Eevee for speed). For building scenes interactively with Raul watching, use blender-mcp (`uvx blender-mcp` as the MCP server plus its addon installed in Blender); set it up only when he asks. For craft depth on any Blender job, use blender-skills (see "Outside toolkits").
+
+For a whole short film made in Blender, study ESCAPEMENT first (github.com/Leonxlnx/escapement, code MIT): a 36 s film made by Claude Code driving Blender 5.2 headless from Python on a Windows laptop with an integrated GPU. Models, materials, light and camera are all scripts in `shots/` and `lib/`; `shotlist.json` drives everything; `tools/render_queue.py`, `gpu_guard.py` and `stay_awake.ps1` keep long renders alive; `tools/edit.py` and `mix.py` do the conform, grade, grain, letterbox and mix in numpy and FFmpeg. Copy the workflow and tools, never its film, car design or shots. Its music and effects (Mixkit licence, Freesound CC0) are listed in `audio/manifest.json` and are not in the repo; pick our own. Our RTX 3050 renders faster than its 780M, but keep its GPU guard.
+
+### 4i. Slow motion (RIFE)
+Clone Practical-RIFE (github.com/hzwer/Practical-RIFE), download its model per the README, and run `python inference_video.py --multi=2 --video=in.mp4` (or `--multi=4`). Should work on 4 GB VRAM at 1080p, slowly; split long clips. Fallback: `ffmpeg -i in.mp4 -vf minterpolate=fps=60:mi_mode=mci out.mp4`.
+
+### 4j. Stems (Demucs)
+Maintained fork: github.com/adefossez/demucs (MIT); `pip install demucs`. Weights download on first run (blocked in the cloud).
+`python -m demucs --two-stems=vocals -n htdemucs -o stems in.wav` (voice vs everything else); drop `--two-stems` for drums/bass/other/vocals. On 4 GB VRAM add `--segment 7`; if it still runs out of memory, `-d cpu` (slow but fine with 64 GB RAM).
+Uses: isolate a Suno vocal to time lyrics word by word (Whisper on the vocal stem is far more accurate than on the mix) and for karaoke-style typography; pull Raul's voice out of footage with background music; remove a song from a clip before re-editing. Output is a separated estimate: listen before using a stem on its own.
+
+### 4k. Sound effects (Stable Audio 3.0 Small SFX)
+Stability AI's open-weights SFX model (459M parameters, released 2026-05, made for consumer laptops), weights on Hugging Face under the Stability AI Community License: free commercial use while annual revenue is under USD 1M, output owned by Raul. Run it with stable-audio-tools (github.com/Stability-AI/stable-audio-tools, MIT) or the instructions on its model page; untested here, verify the setup on first use. Prompt short and physical ("deep sub boom with long tail", "paper page turn, close mic"), generate 3-4 variants, pick by ear, then master with the mix (4d).
+
+### 4v. Versions and timed review (v2)
+github.com/agentnativeinc/v2 (MIT). Saves every version of a video project: code and text through git, footage and renders in its own store, each version with the prompts that asked for it and timed change notes. `v2 diff` opens a browser page to watch any version, compare two side by side and leave timed comments with drawings; `v2 comments` reads them back. Official builds are macOS and Linux only.
+
+1. **Windows build.** A port made on 2026-11-27 (four small files: Windows platform hints, plain copy instead of block cloning, a stat key without inode) cross-compiles cleanly but was not run on Windows yet. Raul has `v2.exe`, the patch and a LEEME. Put `v2.exe` on the PATH, with git and ffmpeg. If it misbehaves, fall back to WSL with the Linux build. To rebuild: apply `v2-windows-port.patch`, `(cd web && npm ci && npm run build)`, `go build -o v2.exe ./cmd/v2` with Go 1.26.
+2. **Use it when Raul iterates on a piece over several sessions** (an intro, a long explainer): `v2 init` in the video's own folder (never home, Desktop or Documents), set `assemble` and `render` in `.v2/config.json`, then save after each requested change with `--prompt` (his words, exact) and `--change` lines as its AGENTS.md says. On NTFS each save copies the media, so watch disk use on long projects.
+3. **Never run `v2 push` or `publish`** (uploads to v2.video, an outside service) unless Raul asks.
+
+### 4k2. Sound effects and ambiences (Lumina SFX)
+github.com/LuminaBench/lumina-sfx (code MIT; library under the Lumina Open Game Audio License 1.0: commercial videos OK, no credit, never redistribute the bank or a collection of renders; source recordings all CC0). Clone to `/c/Users/hp/Videos/studio/_lumina-sfx`, `npm install` (Node 22.12+). `node scripts/choose.mjs "<sound>" --clean` gives an id, `node scripts/install-sfx.mjs <id> --engine wav --dest <abs dir>` renders it; retime and treat with `remix.mjs` per its SKILL.md. Tested in the cloud 2026-11-27. Weak on clocks and bells: use Openverse or Stable Audio there.
+
+### 4k3. Sound effects in words, and ears to check them (Earshot)
+github.com/Leonxlnx/earshot (code MIT; renders are ours for any use, no credit; sources CC0 or public domain). `pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`; `earshot make "<a named sound>" -o x.wav`; `earshot build` for missing sounds. Here the listening side works too (CLAP and AST download once): use it to check that each effect fits its description and to get a second-by-second account of a finished mix before delivery. Its MCP server keeps the models loaded for many listening calls. Tested in the cloud 2026-11-29 (make only).
+
+Effects, in order: Earshot or Lumina SFX, real-sfx (inside video-director), Openverse, Stable Audio.
+
+### 4e2. VoxCPM2 (voice design and cloning, Spanish included)
+github.com/OpenBMB/VoxCPM (code and weights Apache-2.0, commercial use allowed). 2B-parameter TTS, 30 languages including Spanish (no language tag needed), 48 kHz output, voice design from a text description (age, timbre, tone, pace), controllable cloning from a short reference, streaming. Spanish scores well in its own tests (WER about 1.3%). The default build needs about 8 GB of VRAM, so on the 4 GB RTX 3050 use the GGUF route: `llama.cpp-omni` (github.com/tc-mb/llama.cpp-omni, `voxcpm2-cli`) with the Q8_0 BaseLM from DennisHuang648/VoxCPM2-GGUF, on CUDA with partial offload or on CPU (64 GB RAM). Or the Python package with `--device cpu` for short tests.
+
+- **Use** as an alternative to Qwen3-TTS when we need a designed voice (a fixed male NNHC narrator described in words) or Raul's own voice cloned from a clean 10 to 30 s recording. Its accent defaults to a general Spanish: for Rioplatense, clone from a Rioplatense reference, ideally Raul's own.
+- **Consent.** Clone only Raul's voice or a voice whose owner agreed in writing; never a public figure.
+- **First run:** the same 60-word paragraph with Kokoro, Qwen3-TTS and VoxCPM2 (designed and cloned), then Raul picks by ear. Untested here yet.
+
+### 4l. Voice conversion (RVC)
+github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI (MIT, Windows packages available). Train a model on 10-30 minutes of Raul's clean voice, then convert a Kokoro/Qwen3 line or a sung guide into his timbre; inference fits 4 GB VRAM, training is slow. Only his voice, or a person who has explicitly agreed; never a public figure's or another creator's voice. Prefer Qwen3-TTS cloning (4e) for narration; RVC is for singing and for re-voicing existing takes.
+
+### 4m. Review round (important videos)
+
+Before delivering anything that matters, run the jury review described in the `narrated-explainer` skill (a strict 1-10 score on idea, motion craft, design, finish, sound and technical spec, then 5-10 fixes with timecodes and numbers), apply the fixes, and render the next version. Use an independent subagent as the juror when one is available.
+
+### 4n. Music generation (ACE-Step 1.5)
+github.com/ace-step/ACE-Step-1.5 (code MIT; weights MIT on Hugging Face, and its model card says generated music can be used commercially; trained on licensed, public-domain, royalty-free and synthetic audio). Full songs or instrumental beds from a text description, from short loops to 10 minutes, lyrics in 50+ languages (Spanish included), plus covers, repainting a section and vocal-to-BGM. Its own README places it between Suno v4.5 and v5. The free, local alternative to Suno for beds under narration.
+- **Laptop setting** (RTX 3050, 4 GB): its row for 6 GB or less: the 2B turbo DiT only, LM disabled, INT8 quantization and full CPU offload (64 GB RAM helps). Expect it to be slower than its "under 10 s on a 3090".
+- **Get it.** The Windows portable package (link in its README, under Installation) or `uv` and `start_gradio_ui.bat` / `start_api_server.bat`. Weights download from Hugging Face on first run.
+- **Use.** Describe mood, tempo, instruments and length in the caption; for a bed under a voice ask for instrumental (no vocals). Then Essentia (`video-studio-cloud` 3e) for beats if the cut follows the music, and master (4d).
+- **Rules.** Never prompt for an artist's name or a specific song; describe the sound instead. A cover only of Raul's own songs. Label the video as AI-assisted where YouTube asks. LoRA training on his own style needs 12 GB VRAM: not on this laptop.
+- Not tested yet (the cloud has no GPU and Hugging Face is blocked there).
+
+### 4o. Match a reference master (Matchering)
+github.com/sergree/matchering (GPL-3.0; using it as a tool puts no terms on the output). `pip install matchering`. Matches loudness, frequency response, peak amplitude and stereo width of a track to a reference:
+```python
+import matchering as mg
+mg.process(target="mine.wav", reference="ref.wav", results=[mg.pcm24("matched.wav")])
+```
+The reference is only analysed, never copied into the output. The result lands at the reference's loudness (often -8 to -11 LUFS), so run 4d afterwards to bring it to -14. For music tracks only; voice keeps its own chain (4d). Tested in the cloud 2026-11-14: a quiet track at -25.6 LUFS came out at -10.5 against a -10.3 reference, same peak.
+
+Other music tools looked at on 2026-11-14 and not used: YuE2 (weights CC BY-NC with a waiver that lets individual creators monetize outputs, but it needs a 24 GB GPU; tested down to 8 GB), Ultimate Vocal Remover (a GUI over Demucs-type models; 4j covers it), Basic Pitch (audio to MIDI, only if Raul composes), Ableton MCP (needs a paid Ableton Live), and Surge XT, Dexed, VCV Rack and LMMS (instruments and a DAW for Raul to play by hand; GPL puts no terms on his music).
+
+### 4p. Free sounds and music (Openverse)
+Openverse (openverse.org, run by WordPress; free API at `https://api.openverse.org/v1/`, no key needed for light use) searches openly licensed audio from Freesound, Jamendo, ccMixter, Wikimedia Commons and others in one place.
+```bash
+curl -s "https://api.openverse.org/v1/audio/?q=rain%20on%20window&license=cc0,by&page_size=20" | python -c "import json,sys; [print(r['license'], r['license_version'], r['source'], r['duration'], r['title'], r['creator'], r['url']) for r in json.load(sys.stdin)['results']]"
+```
+- **Licences.** Only `cc0` and `by` (pass `license=cc0,by`, not `license_type=commercial`, which still lets ND through). Never NC; never ND, because ducking or cutting a track under a voice is an adaptation. Check the licence on the source page before using a file, since Openverse only indexes it.
+- **Credit.** For CC BY, write title, author, source link and licence into the project's `CREDITS.txt` and paste it in the video description.
+- **Use.** Download the file from `url`, trim and level it, and master with the mix (4d). Durations come in milliseconds.
+- Not tested yet (blocked in the cloud).
+
+### 4q. Upscaling (Real-ESRGAN)
+github.com/xinntao/Real-ESRGAN (BSD-3-Clause; code and weights usable commercially). Restores and upscales photos and video frames 2x-4x; good for archival material, old engravings and low-res stills in NNHC videos. Easiest on Windows: the portable `realesrgan-ncnn-vulkan` build from its Releases (runs on the RTX through Vulkan, no Python): `realesrgan-ncnn-vulkan -i in.png -o out.png -n realesrgan-x4plus` (`realesr-animevideov3` for drawings and animation; `-t 256` tiles if VRAM runs out). For video: extract frames with FFmpeg, upscale the folder, re-encode at the original fps and copy the audio back. It invents fine detail: never on documents, text or faces of real people where accuracy matters; compare with the original before using. Not tested yet.
+
+### 4r. Matting and masks (RobustVideoMatting, SAM 2)
+- **RobustVideoMatting** (github.com/PeterL1n/RobustVideoMatting; code GPL-3.0, which puts no terms on the videos made with it): cuts a person out of ordinary footage, frame to frame stable, real time on modest GPUs. Use the `mobilenetv3` model (weights in its Releases) with its `convert_video` (output alpha or green screen) for Raul or Carina talking with graphics behind them. Hair and fast hands may flicker: check the edges.
+- **SAM 2** (github.com/facebookresearch/sam2; code and weights Apache-2.0): click or box an object once and it tracks the mask through the whole clip; any object, not just people. Use the `tiny` or `small` checkpoint on 4 GB VRAM. Output masks feed FFmpeg, Remotion or Blender for blur, colour or replacement. Only people who agreed, or public footage used with care.
+Neither tested yet.
+
+Looked at on 2026-11-27 for 3D cartoons and not used: TripoSG and UniRig (MIT, but 8 GB VRAM minimum; the 4 GB card can't), Hunyuan3D 2.1 (10-29 GB VRAM), MoMask, 4D-Humans and SMPL-X (SMPL body models are non-commercial), MMAudio (weights CC-BY-NC 4.0). Kept for later: NVIDIA Audio2Face-3D (lip and face animation from a voice line for our own 3D characters, never a real person; has a CPU fallback; read NVIDIA's model and SDK licences before use; plugins are for Maya and Unreal, so Blender needs its blendshape-weight output). FLUX for storyboards runs through ComfyUI (4f): FLUX.1 [schnell] is Apache-2.0; [dev] allows commercial use of its outputs only under its own licence.
+
+Looked at on 2026-11-27 among HyperFrames kits, kept as reading only: design-engineering (MIT; sound family mapped to motion), saas-motion-kit (MIT; variety audit), huashu-design (MIT; launch animations and infographics). Not used: ReelForge, hyperframes-student-kit, hyperframes-motion-library, product-launch-motion (overlap what we have).
+
+Looked at on 2026-12-01 from a 50-repo list, not used: onetake (non-commercial), story-studio (NC), HunyuanVideo, YuE (too big), Amphion (NC models), ShortGPT, short-video-maker, MoneyPrinterTurbo, VideoSOS (paid APIs), Kimu, Magic UI, ui-ux-pro-max, OpenDesign, opus-video-prompts, cinetic, Excalidraw, agent-video-toolkit (paid cloud GPU), video-podcast-maker. LTX-Video (2B distilled) is worth one try through ComfyUI GGUF with offload, like Wan 2.1 1.3B; read its licence's revenue threshold first.
+
+Looked at on 2026-12-01, a 12-repo list: all covered except graphdeco-inria gaussian-splatting (research-only licence; Brush above is the free route) and Microsoft TRELLIS (MIT, but 16-24 GB VRAM; blender-forge already routes it to a rented cloud GPU, cost first). Tone.js (MIT) is fine for sound inside interactive pages; for video, Web Audio rendered offline or our own synths cover it.
+
+Looked at on 2026-11-29 and not used: ComfyReel (code MIT; an AI film canvas inside ComfyUI with script, characters, shots, a timeline and MCP for Claude Code). Its core models don't fit the 4 GB card: MiniMax H3 video is 33B parameters plus a 32B text encoder, and its community licence excludes the US, EU, UK and South Korea, which is risky for a channel watched there; Qwen Image 2.1 is also far over 4 GB. Revisit only if Raul rents a big GPU (estimate the cost first). Z-Image Turbo alone can run through plain ComfyUI (4f) with a quantized build.
+
+Looked at on 2026-11-28 and not used: OmniVoice by k2-fsa (code Apache-2.0, but the model weights are CC-BY-NC, trained partly on Emilia; 0.6B, would fit the 4 GB card; 600+ languages, cloning and voice design). Out for the monetized channel; Kokoro, Qwen3-TTS and Piper stay.
+
+Looked at on 2026-11-27 and not used, all MIT but redundant: ola, Shifty, CreateJS TweenJS (GSAP covers them), Konva, Lume, Proton (Two.js, Three.js and three.quarks cover them), gifenc (FFmpeg makes GIFs), Godot (game engine; Blender and Three.js cover 3D).
+
+Looked at on 2026-11-27 and not used: marketing-videos by sub-level (MIT; AI footage through the paid Higgsfield MCP), motion-lab by berlinify (no licence; ideas only).
+
+Looked at on 2026-11-27 and not used yet: I2VT / i2v-transfer (Apache-2.0 code; LoRAs on ByteDance Bernini-R and Wan2.1 that edit real footage by prompt: relighting, expression, action). Smallest model is 1.3B but it still loads Wan2.1's umt5-xxl encoder (~11 GB) and needs 100+ GB of downloads; on the 4 GB card it would only run with heavy CPU offload, slowly, at low resolution, untested. Check the weights' own licences on Hugging Face before any use. If Raul wants to relight his own recorded footage (for example a scene with Carina), try I2VT-1.3B here with `--offload` options first; never change a real person's expression or action.
+
+Looked at on 2026-11-26 and not used: Chrome DevTools MCP (Apache-2.0; inspects a live page; we judge rendered frames with screenshots and contact sheets instead), Idol by Speridlabs (7.2 GB VRAM, FLUX.2-dev VAE non-commercial, splats not meshes), Taste Skill and Impeccable (websites; Impeccable's motion criteria are kept above), Sakuga VFX (UI controls; its code-drawn smoke and impact effects can be borrowed), reanimate (clones others' animation: against the no-imitation rule), HKUDS VideoAgent (remakes others' videos; paid APIs; fish-speech non-commercial weights, seed-vc voice cloning).
+
+Other editing tools looked at on 2026-11-17 and not used: ProPainter (object removal, S-Lab licence: non-commercial only), LatentSync (lip sync to any audio: 8 GB VRAM minimum and too close to a deepfake for NNHC), video-use (needs ElevenLabs Scribe, paid; video-agent and video-editor-architect cover it), FunClip (Chinese ASR, no Spanish), MoviePy (FFmpeg and Remotion cover it), video-subtitle-remover (only ever on Raul's own videos; ask first), AutoSubs and DaVinci Resolve MCP (only if Raul works in Resolve; the MCP needs Resolve Studio, the paid edition, for external scripting), WhisperX (sharper word times than faster-whisper; try it if word-by-word captions drift).
+
+Motion-design libraries looked at on 2026-11-18 and not used: tsParticles (own clock), Motion Canvas (renders from its own editor), Hydra (AGPL live-coding), LYGIA (Prosperity licence: non-commercial unless paid). Rough.js, Flubber, Zdog and WebGL Fluid are in `video-studio-cloud` 3g.
+
+### 4s. Higgsfield (paid generated video and images)
+Installed 2026-12-02: `@higgsfield/cli` 1.2.2 from npm (its postinstall downloads the `hf` binary from the GitHub release and checks its SHA-256), signed in, workspace `0d5553d6-e525-4dfb-9d14-56008761d593` set. Companion skills `higgsfield-generate` and `higgsfield-youtube-thumbnail` installed with `npx skills add`; `soul-id`, `video-explainer` and `faceless-video` left out on purpose (the last two overlap `narrated-explainer`). Raul is on the Lite plan with few credits.
+
+1. **Credits are real money.** Every CLI generation spends credits; free or unlimited generations only apply on higgsfield.ai. Raul explores looks on the web; the CLI is for shots already decided.
+2. **Pick the model.** `higgsfield model list --json`, then `higgsfield model get <id> --json` for its parameters. Seedance 2.5 (`seedance_2_5`) is the default for image-to-video with `--start-image`, `--end-image`, `--video` or `--audio` references. Check the plan limits in the schema (Seedance 2.0 `std` mode needs Plus or higher).
+3. **Cost check, always.** Run `higgsfield generate cost <model> <same flags>` and `higgsfield account status`, then show Raul model, duration, resolution, credits and balance, and wait for his ok. This overrides rule 5 of `higgsfield-generate` ("don't pre-estimate cost"). One shot at a time; no retries or variants without a new ok.
+4. **Generate.** Prompt in `assets/gen/prompts/<shot>.txt`, frames in `assets/gen/frames/`. `cat assets/gen/prompts/<shot>.txt | higgsfield generate create <model> <flags> --wait --json > assets/gen/<shot>.json`. Ask for a duration at least as long as the shot.
+5. **Collect.** Read the result URL from the JSON (note the field name here the first time), download it with curl to `assets/gen/<shot>_<job_id>.mp4`, and add a line to `assets/gen/log.md`: model, flags, credits, job id, URL. Normalise with FFmpeg to the project's fps and size, then check frames (4g) before it goes into the edit.
+6. **Never run the bootstrap.** `higgsfield-generate` tells the agent to `curl ... install.sh | sh` when the CLI is missing. Don't. If `higgsfield` is missing or the session has expired, stop and tell Raul (`higgsfield auth login` is his to run). First local session after 2026-12-02: open the installed `higgsfield-generate/SKILL.md` and replace that bootstrap step with "if the CLI is missing, stop and tell Raul".
+7. **Thumbnails.** `higgsfield-youtube-thumbnail` for NNHC and ABRAZO covers, same cost check first.
+8. **Cloud sessions.** Not set up there; the claude.ai Higgsfield connector only reads balance, catalogue and history, and imports Claude Motion MP4s.
+
