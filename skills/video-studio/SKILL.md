@@ -125,6 +125,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | 3D objects, product spins, abstract 3D, particles, space | Three.js inside Remotion | postprocessing, three.quarks |
 | Photoreal 3D stills or slow beauty shots | three-gpu-pathtracer in a page captured by Remotion, or Blender Cycles | |
 | Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building | Remotion for overlays |
+| An exact hard-surface prop (instrument, gear, vessel, lettered plaque) or a part for the 3D printer, made in seconds | Forma (see "Outside toolkits") to GLB or STL, then Three.js or Blender | Blender modelling for organic shapes |
 | Data-driven charts, maps, networks | D3 in Remotion | |
 | Bursts, shape explosions, vector scenes | mo.js or Two.js in Remotion, seeked to the frame | |
 | Custom shader looks on lit 3D | three-custom-shader-material + drei in Remotion | |
@@ -141,6 +142,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Cut silences out of footage | auto-editor | |
 | Smooth slow motion, 24→60 fps | RIFE (4i) | FFmpeg `minterpolate` as fallback |
 | Separate stems (voice, drums, bass, other) | Demucs (4j) | |
+| Clean a noisy voice recording (OBS take, phone memo, Carina's sessions, street or room noise, hum, fans) | Inworld Voice Isolator (4j2) | Demucs two-stems when the background is music |
 | Upscale old or low-resolution footage, archival photos or stills (2x-4x) | Real-ESRGAN (4q) | |
 | Cut a person out of footage without a green screen, or mask and track any object through a shot | RobustVideoMatting or SAM 2 (4r) | |
 | Inside a HyperFrames, OpenFilm or Remotion page: hand-drawn sketchy shapes, a smooth morph between two shapes, small flat illustrated 3D, or flowing ink and smoke | Rough.js, Flubber, Zdog, WebGL Fluid (`video-studio-cloud` 3g; same recipe here) | |
@@ -269,6 +271,15 @@ Clone Practical-RIFE (github.com/hzwer/Practical-RIFE), download its model per t
 Maintained fork: github.com/adefossez/demucs (MIT); `pip install demucs`. Weights download on first run (blocked in the cloud).
 `python -m demucs --two-stems=vocals -n htdemucs -o stems in.wav` (voice vs everything else); drop `--two-stems` for drums/bass/other/vocals. On 4 GB VRAM add `--segment 7`; if it still runs out of memory, `-d cpu` (slow but fine with 64 GB RAM).
 Uses: isolate a Suno vocal to time lyrics word by word (Whisper on the vocal stem is far more accurate than on the mix) and for karaoke-style typography; pull Raul's voice out of footage with background music; remove a song from a clip before re-editing. Output is a separated estimate: listen before using a stem on its own.
+
+### 4j2. Voice cleanup (Inworld Voice Isolator)
+github.com/inworld-ai/voice-isolator (code and weights Apache-2.0; weights on Hugging Face `inworld/voice-isolator`, checked by sha256 on first download). 48 kHz speech denoising that keeps the speaker's identity: `voice-isolator-v1` (64M parameters, offline, 8 s chunks) for recordings, `voice-isolator-v1-realtime` (58M, 20 ms look-ahead) for live audio.
+
+1. **Install.** `pip install inworld-voice-isolation` (Python 3.10+, PyTorch 2.1+), then `voice-isolate-doctor`. Skip the `[fast]` extra: its Mamba kernels need a CUDA build toolchain and only speed up big NVIDIA cards. Inworld only tested A100-class GPUs and CPU: try `--device cuda` on the 3050 and fall back to `--device cpu` (fine with 64 GB RAM) if it errors or runs out of memory; note the speed of the first run in `ENVIRONMENT.md`.
+2. **Run.** `voice-isolate in.wav out_clean.wav` writes the voice and `out_clean_background.wav` (what was removed) as float32 48 kHz; `--output-sr 0` keeps the input rate, `--no-background` skips the second file. Extract the audio from video first (`ffmpeg -i take.mp4 -vn -ac 1 -ar 48000 take.wav`).
+3. **Where it goes.** First step of the voice chain: isolate, then the 4d mastering chain (high-pass, shelf, compressor, -14 LUFS). Also before Whisper or WhisperX on noisy takes, before RVC or voice cloning (clean references clone better), and on Raul's phone memos used as narration.
+4. **Limits.** It removes noise; it does not restore a muffled or band-limited recording (planned for its v2), and it is not a speaker selector: with two people talking, both stay. For music under the voice, Demucs two-stems (4j) usually separates better. Listen to the background file too: if it holds words, the cleanup cut into the voice.
+5. **Cloud.** Its weights come from Hugging Face, which the cloud blocks; there it runs on CPU only if Raul attaches `denoiser.safetensors` and you pass its path as `--model`.
 
 ### 4k. Sound effects (Stable Audio 3.0 Small SFX)
 Stability AI's open-weights SFX model (459M parameters, released 2026-05, made for consumer laptops), weights on Hugging Face under the Stability AI Community License: free commercial use while annual revenue is under USD 1M, output owned by Raul. Run it with stable-audio-tools (github.com/Stability-AI/stable-audio-tools, MIT) or the instructions on its model page; untested here, verify the setup on first use. Prompt short and physical ("deep sub boom with long tail", "paper page turn, close mic"), generate 3-4 variants, pick by ear, then master with the mix (4d).
@@ -591,6 +602,9 @@ When there is only an image and no footage: depth with Depth Anything V2 Small (
 
 ### openvector (raster to vector)
 github.com/Microck/openvector (AGPL-3.0; converting our images is fine, outputs are ours). CLI and Node library, or its Windows desktop app from Releases, or the browser editor at openvector.app/editor (nothing uploaded). `npm install openvector`, `npx openvector vectorize in.png -o out.svg -f` (`--shrink-source` for big images). Turns engravings, maps, drawings, logos and photos into layered SVG shapes we can animate. Tested in the cloud 2026-12-01.
+
+### Forma (exact hard-surface props in a pipe language)
+github.com/wrong-nebula/forma (MIT). A few lines of `Forma-Pipe` give a watertight mesh in milliseconds, with a measured report, a 4-view preview and a dimensioned SVG blueprint; exports GLB (PBR), STL, 3MF, OBJ, faceted STEP and `.blend` through the local Blender. Clone to `/c/Users/hp/Videos/studio/_forma` and run `node <repo>/bin/forma.mjs eval --strict --out part.glb --render part.png part.forma` (the repo is newer than npm `forma-3d` 0.4.0); or `cargo build --release` for the native binary. MCP for Codex or Claude Code: `npx -y -p forma-3d forma-3d-mcp` (4 tools: eval, inspect, tx, export). Rules and the Three.js filming recipe are in `video-studio-cloud` 3f14 (tested there 2026-12-02 with a brass astrolabe). Use it for props that then go into a Blender or Three.js scene, and for printable parts; blender-forge stays the path for organic models, rigs and final renders.
 
 ### img2threejs (one object from a reference image, as code-only Three.js)
 github.com/img2threejs/img2threejs (Apache-2.0). Reference image to a procedural, animation-ready `THREE.Group` in TypeScript through staged, reviewed passes. `npx --yes img2threejs@latest install`. Costly in passes: one hero object at a time. References only from public domain or our own photos and renders; never licensed characters, brands, game assets or real people (skip its likeness path). Untested.

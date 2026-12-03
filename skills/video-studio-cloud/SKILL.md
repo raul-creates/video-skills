@@ -18,6 +18,7 @@ Tested working (2026-10-31 to 11-03): FFmpeg, Remotion (incl. Three.js via @remo
 When a request needs something missing here, say so in one line and offer the fallback:
 - Captions: use an SRT Raul supplies (e.g. exported from CapCut), or, when you wrote the script, time the script lines against speech segments found with `ffmpeg -af silencedetect=n=-35dB:d=0.3`. Otherwise it waits for the laptop.
 - Voiceover: Kokoro (3d) for narration; Raul's own voice memo when it should be him (clean it with 3b); voice cloning waits for the laptop.
+- Noisy voice recordings: real noise removal (Inworld Voice Isolator, `video-studio` 4j2) needs its weights from Hugging Face. If Raul attaches `denoiser.safetensors`, `pip install inworld-voice-isolation` and run `voice-isolate in.wav out.wav --model <path> --device cpu` here; otherwise only the 3b chain (high-pass, compressor) until the laptop.
 - AI imagery/clips: write the brief with the `ai-video`, `flux`, `kling` or `veo-3` skills for him to generate elsewhere, or wait for the laptop.
 - Photoreal pathtracing, Blender scenes: wait for the laptop; offer a Three.js approximation now.
 
@@ -87,6 +88,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
 | Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
 | A real machine running in 3D with live gauges and charts driven by its real numbers, cutaways and an auto tour, filmed frame-exact at 60 fps with a synced score ("how does X work": an engine, landing gear, gearbox, pump, linkage) | teardown (see "Outside toolkits") | |
+| An exact hard-surface prop to drop into a Three.js or Blender scene (astrolabe, gear, flange, bolt, vessel, plaque with text, instrument part) or a part for the 3D printer | Forma (3f14) to a GLB, then light and film it in Three.js | Blender on the laptop for organic shapes |
 | A wordless knowledge short: no narrator, one subtitle line, the picture acts out each sentence (psychology, behaviour, an abstract idea as a fable) | vibe-knowledge-film (see "Outside toolkits") | |
 | A segment in the style of an art period or painter, a painting that moves, or an explainer in a named grammar (whiteboard, chalk maths, flat-vector science, kinetic type) | huashu-art-motion (see "Outside toolkits") | |
 | Pixel-art effects (fire, magic, lightning, explosions, weather) or a game-style Short | pixelfx (see "Outside toolkits") | |
@@ -370,6 +372,14 @@ github.com/storytold/effectcraft (MIT or Apache-2.0). A native compositor: compo
 
 ### 3f13. 792 Remotion components (remocn)
 github.com/Remocn/remocn (MIT, components MIT). A Claude Code plugin, skill and MCP server with a storyboard-first flow (`/remocn:video`: brief, storyboard, install, compose, visual check) and 792 Remotion components (text reveals, charts, counters, transitions, ASCII, flares, UI scenes). Its registry and MCP live at remocn.dev, unreachable here: copy components straight from the repo's `registry/remocn/<name>/` into our Remotion project instead. Use it to speed up narrated-explainer and Remotion pieces; pick components that fit the NNHC brief and restyle them to the brand kit. Untested here.
+
+### 3f14. Exact hard-surface props in a pipe language (Forma)
+github.com/wrong-nebula/forma (MIT, pure Rust plus WASM; npm `forma-3d`). A few lines of `Forma-Pipe` (`box | bevel | shell | cut`, `revolve`, `loft`, `thread`, `pipe`, `torus`, `text3d`, `radial`, semantic edge selectors) give a watertight mesh in milliseconds, with a measured report (volume, bounding box, manifold check), a 4-view preview PNG and a dimensioned SVG blueprint. Exports GLB with PBR material, STL, 3MF, OBJ and faceted STEP.
+
+1. **Get it.** `git clone --depth 1 https://github.com/wrong-nebula/forma ~/forma` and run `node ~/forma/bin/forma.mjs eval --strict --out part.glb --render part.png part.forma` (no build, no network). Use the repo, not npm: on 2026-12-02 npm had only 0.4.0, whose stricter booleans rolled back crossing tubes that the repo version joins cleanly. `node ~/forma/bin/forma.mjs spec` prints the language in ~355 tokens; read the repo's `SKILL.md` before the first part.
+2. **Rules that matter.** Always `--strict` (it rolls back any non-manifold result); cutters taller than what they cut; overlap joined parts by about 0.02; `bevel(vertical, ...)` before `shell`; place a `radial(n, r=...)` pattern from a primitive at the origin, or the radius is applied twice.
+3. **To video.** Load the GLB in a Three.js page (`GLTFLoader`, a `RoomEnvironment` for reflections, a warm spot light with shadows, a dark floor) with a `renderAt(t)` and the usual frame-exact capture. Tested 2026-12-02: a brass astrolabe (plate, limb, 36 ticks, rete, pointer, ring) took 0.24 s to model and 0.17 s per 720p frame to film on SwiftShader.
+4. **Fit.** Precise man-made objects for explainers: instruments, mechanisms, coins and seals, vessels, architecture pieces, lettered plaques; and parts for the 3D printer. Curves come out faceted, so raise `segs` (64-128) on anything round that fills the frame. Its own PNG is a technical preview, not a shot. Not for characters or organic forms.
 
 ### 3g. Small drawing libraries for pages
 All MIT; install from npm and copy the built file next to the page (nothing from a CDN here). Each must draw from `t` alone.

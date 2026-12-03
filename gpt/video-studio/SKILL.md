@@ -138,6 +138,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | 3D objects, product spins, abstract 3D, particles, space | Three.js inside Remotion | postprocessing, three.quarks |
 | Photoreal 3D stills or slow beauty shots | three-gpu-pathtracer in a page captured by Remotion, or Blender Cycles | |
 | Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building | Remotion for overlays |
+| An exact hard-surface prop (instrument, gear, vessel, lettered plaque) or a part for the 3D printer, made in seconds | Forma (see "Outside toolkits") to GLB or STL, then Three.js or Blender | Blender modelling for organic shapes |
 | Data-driven charts, maps, networks | D3 in Remotion | |
 | Bursts, shape explosions, vector scenes | mo.js or Two.js in Remotion, seeked to the frame | |
 | Custom shader looks on lit 3D | three-custom-shader-material + drei in Remotion | |
@@ -154,6 +155,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Cut silences out of footage | auto-editor | |
 | Smooth slow motion, 24→60 fps | RIFE (4i) | FFmpeg `minterpolate` as fallback |
 | Separate stems (voice, drums, bass, other) | Demucs (4j) | |
+| Clean a noisy voice recording (OBS take, phone memo, Carina's sessions, street or room noise, hum, fans) | Inworld Voice Isolator (4j2) | Demucs two-stems when the background is music |
 | Upscale old or low-resolution footage, archival photos or stills (2x-4x) | Real-ESRGAN (4q) | |
 | Cut a person out of footage without a green screen, or mask and track any object through a shot | RobustVideoMatting or SAM 2 (4r) | |
 | Inside a HyperFrames, OpenFilm or Remotion page: hand-drawn sketchy shapes, a smooth morph between two shapes, small flat illustrated 3D, or flowing ink and smoke | Rough.js, Flubber, Zdog, WebGL Fluid (`video-studio-cloud` 3g; same recipe here) | |

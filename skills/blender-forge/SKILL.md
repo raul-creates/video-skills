@@ -1,6 +1,6 @@
 ---
 name: "blender-forge"
-description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, measured image-to-sculpt, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
+description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, measured image-to-sculpt, Forma and build123d parametric modeling, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
 ---
 
 # Blender Forge
@@ -19,7 +19,8 @@ One pipeline that chains seven open-source pieces. Each piece does one job; this
 | **Tripo Python SDK** (`tripo3d>=1.0`) | Text/image/multiview to 3D, plus auto-rig (bipeds and quadrupeds), retarget, smart low-poly, smart UV | Cloud API, `TRIPO_API_KEY` | Generation and rigging without a GPU |
 | **PyMeshLab + xatlas** | Mesh cleanup, repair, decimate, remesh, UV unwrap outside Blender (`mesh_fix.py`) | Local Python, CPU | Every generated or scanned mesh |
 | **AutoRemesher** | Clean quad remesh of dense organic meshes (CLI mode) | Local binary, CPU | Character/creature retopo |
-| **build123d** | Exact CAD-style props in Python (booleans, fillets, holes), STEP/STL/glTF | Local Python | Mechanical props, 3D print parts |
+| **Forma** (wrong-nebula, MIT) | Headless polyhedral modeler for agents: declarative pipe language, semantic selectors, strict watertight booleans, built-in 4-view PNG render and dimensioned SVG blueprint, MCP with checkpoint/rollback | `npx forma-3d` (WASM) or MCP, CPU, milliseconds | Default for quick parametric/mechanical props |
+| **build123d** | Exact CAD-style props in Python (booleans, fillets, holes), STEP/STL/glTF | Local Python | True CAD: real STEP, arbitrary fillets |
 | **glTF-Transform / gltfpack** (meshoptimizer) | Final GLB optimization: meshopt, KTX2/WebP, simplify, LOD | `npx`, local | Web/game delivery |
 | **Material Maker** | Procedural PBR maps from `.ptex` graphs, CLI export | Local app | Optional texture source |
 | **image-to-sculpt** (gokayfem, MIT, separate skill) | One image to a watertight sculpt fitted and measured against that image (normals, outline, metric depth), generated side views registered and screened, every step recorded and replayed in Blender as a timelapse | Local CPU (numpy/scipy) + fal for maps and views (~$2/case) | Figurines, busts, characters for print, when fidelity must be proven |
@@ -101,7 +102,9 @@ Go down the ladder per asset. Do not jump to modeling by hand to save time, and 
    - Jobs are async: submit all assets in parallel, poll, keep job IDs in `<project>/.forge/jobs.json`. "Completed" is not "good": every GLB gets imported and looked at.
    - Licences: TRELLIS.2 is MIT. Hunyuan3D 2.1's licence excludes the EU, UK and South Korea (fine from Argentina; flag it if the client or deliverable is EU/UK/KR). Record generator + prompt on the object (`generator`, `generator_prompt` custom properties) so the manifest captures it.
 3. **Procedural or modeled in Blender** with blender-skills: hard-surface (`blender-hardsurface-modeling`), geometry nodes (`blender-geometry-nodes`), terrain/scatter (`blender-environment-kits`), sculpt. Right call for architecture blockouts, modular kits, anything that must be exact (dimensions, mechanical fit, 3D print tolerances) and anything stylized-simple.
-   - **build123d** for parametric, exact parts (crates, brackets, enclosures, anything for the 3D printer): Python CAD with real booleans and fillets, exports STEP (for CAD) and STL/glTF. Model in **millimetres** (its convention): `export_gltf` converts mm to metres by default, so a part modeled in metres arrives 1000x too small. Import the GLB with `normalize_import.py` (no `height`, scale is already right), then bevel/material in Blender.
+   - **Forma first** for parametric props that end as meshes (render, game, 3D print): flanges, enclosures, bolts, mugs, brackets, panels. Same units as Blender (metres, Z-up), so no conversion. Loop: write Forma-Pipe, `eval --strict` (reject anything not `WT=ok NM=0`), read the spatial diff (`bbox`, `vol`, genus `g` = number of through-holes), look at `--render preview.png` (works without Blender), then export GLB and `normalize_import.py` it (no `height`). Over MCP, `tx checkpoint` before risky cuts and `undo` on failure. Run `forma spec` once per session for the current language. Rules from its docs: cutters taller than the part, joined solids overlap ~0.02, bevel before shell, batch holes with `cut(..., at=[...])`.
+   - Forma's limits: polyhedral only. Its STEP is faceted (no analytic cylinders/NURBS), so it is useless for a machinist or a CAD handoff; bevels work on semantic rims (`vertical`, `top_rim`...), not on any edge you pick. Young project (v0.4, December 2026): its benchmark table is self-reported.
+   - **build123d** when Forma falls short: real STEP for CAD/CNC, fillets on arbitrary edges, constraint-heavy parts (watch gears, precise assemblies). Parametric, exact parts (crates, brackets, enclosures, anything for the 3D printer): Python CAD with real booleans and fillets, exports STEP (for CAD) and STL/glTF. Model in **millimetres** (its convention): `export_gltf` converts mm to metres by default, so a part modeled in metres arrives 1000x too small. Import the GLB with `normalize_import.py` (no `height`, scale is already right), then bevel/material in Blender.
 
 **Cleanup chain for every generated, scanned or downloaded mesh** (generated meshes are never shipped unreviewed):
 1. Keep the original GLB untouched as `<name>_src.glb`: it is the bake source for textures.
@@ -196,6 +199,7 @@ Required before saying "done" (blender-core verify rule):
 - blender-skills: in Claude Code `/plugin marketplace add EL4CTEO/blender-skills` then `/plugin install blender-agent-skills@blender-agent-skills`; or clone and run `install\install.ps1` (Windows) / `install/install.sh`. Windows + Git Bash: prefix headless runs with `MSYS_NO_PATHCONV=1`.
 - Generation: a fal.ai key in `FAL_KEY`, or a Hugging Face token for Spaces via `pip install gradio_client`. blender-mcp's own generators (Tripo, Meshy, Hunyuan on Tencent Cloud) take keys in its addon preferences.
 - Graphify: `uv tool install graphifyy` then `graphify install`.
+- Forma: nothing to install for the CLI (`npx -y forma-3d eval --strict --out part.glb --render part.png part.forma`); MCP: `{"command":"npx","args":["-y","-p","forma-3d","forma-3d-mcp"]}`. npm can lag the GitHub release; if a feature from the repo is missing, run `node bin/forma.mjs` from a clone.
 - image-to-sculpt: in Claude Code `claude plugin marketplace add gokayfem/image-to-sculpt` then `claude plugin install image-to-sculpt@image-to-sculpt`; `pip install numpy scipy scikit-image Pillow fal-client matplotlib`; `ffmpeg` on PATH.
 - Mesh tools: `pip install pymeshlab xatlas trimesh build123d "tripo3d>=1.0.0,<2.0.0"`. AutoRemesher: Windows zip from its GitHub releases. glTF tools run through `npx` (Node 18+). Material Maker (optional): CLI export is `material_maker --export -t <target> -o <dir> --size <px> file.ptex`; check `--help` on the installed version first.
 - Local TRELLIS.2/Hunyuan only on a 24 GB+ NVIDIA GPU on Linux (TRELLIS.2 `setup.sh --new-env --basic --flash-attn --nvdiffrast --nvdiffrec --cumesh --o-voxel --flexgemm`; Hunyuan `gradio_app.py --low_vram_mode`).
@@ -210,6 +214,7 @@ Required before saying "done" (blender-core verify rule):
 - The critic sees pictures, not code. If it keeps asking for the same thing, the fix is not landing: check the render settings and camera before changing materials again.
 - image-to-sculpt's generated side views are invented. The held-out view measures consistency, not truth: say so when presenting its numbers, and treat the back of a front-only subject as a guess.
 - Tools that look like a pipeline step but need a human (RetopoFlow, ArmorPaint) are not automation. Offer them for hero work the user wants to do by hand; never plan an unattended step around them.
+- Forma's GLB splits vertices at UV/normal seams, so trimesh and similar checkers call it "not watertight" until vertices are merged. Trust its own `WT/NM` report, or check the STL export, or merge vertices before checking.
 - build123d exports are in mm by default; Blender works in metres. Model in mm, export with the default unit.
 - `mesh_fix --unwrap` splits vertices at UV seams; the JSON reports watertightness before the split, which is the number that matters.
 - Do not narrate the pipeline to the user. Report the mode chosen, what was generated vs sourced vs built, the numbers, and the files.

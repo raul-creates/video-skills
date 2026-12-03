@@ -1,6 +1,8 @@
 # Cambios
 
 ## 2026-12-02
+- Forma: piezas 3D exactas (instrumentos, engranajes, placas) escritas en pocas líneas, a GLB o STL; también en blender-forge.
+- Inworld Voice Isolator: limpia el ruido de grabaciones de voz (laptop; en la nube si se adjunta el modelo).
 - Versión para ChatGPT y Codex en `gpt/` (zips en `descargas/gpt/`). Ver `gpt/README.md`.
 - Wan 2.2 TI2V-5B en la laptop: GGUF en ComfyUI, ajustes para 4 GB; los modelos A14B no entran.
 - Cómo trabajar cualquier película hecha en código (sección 1c, basada en make-the-film): qué pasa y por qué, probar primero la duda más grande, copia de trabajo temprana, revisar uniones y el archivo final.
