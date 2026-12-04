@@ -139,6 +139,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Photoreal 3D stills or slow beauty shots | three-gpu-pathtracer in a page captured by Remotion, or Blender Cycles | |
 | Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building | Remotion for overlays |
 | An exact hard-surface prop (instrument, gear, vessel, lettered plaque) or a part for the 3D printer, made in seconds | Forma (see "Outside toolkits") to GLB or STL, then Three.js or Blender | Blender modelling for organic shapes |
+| A themed vertical reel from a storyboard, or Raul's or Carina's talking-head take cut, face-tracked and dressed (text behind the head, themed captions, overlays), with a storyboard page to approve and a review page to leave notes per moment | ContentSkills (see "Outside toolkits") | video-editor-architect or CLIdeo for his learned reel style |
 | Data-driven charts, maps, networks | D3 in Remotion | |
 | Bursts, shape explosions, vector scenes | mo.js or Two.js in Remotion, seeked to the frame | |
 | Custom shader looks on lit 3D | three-custom-shader-material + drei in Remotion | |

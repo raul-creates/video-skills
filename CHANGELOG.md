@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-03
+- ContentSkills: reels verticales armados desde un storyboard con piezas de temas (el tema "historical" encaja con NNHC), aprobación y revisión con notas por momento; en la laptop también edita tomas a cámara.
+
 ## 2026-12-02
 - Forma: piezas 3D exactas (instrumentos, engranajes, placas) escritas en pocas líneas, a GLB o STL; también en blender-forge.
 - Inworld Voice Isolator: limpia el ruido de grabaciones de voz (laptop; en la nube si se adjunta el modelo).
