@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-04
+- Google Flow (flow-mcp) en la laptop: imágenes gratis y clips fotorrealistas con los créditos de AI Plus, costos medidos, flujo y prompts con el look de NNHC. En la nube se escriben la lista de tomas y los prompts.
+- Descartado: waoowaoo (generación paga por OpenRouter).
+- unslop anotado como skill de diseño web, no de video.
+
 ## 2026-12-03
 - ContentSkills: reels verticales armados desde un storyboard con piezas de temas (el tema "historical" encaja con NNHC), aprobación y revisión con notas por momento; en la laptop también edita tomas a cámara.
 

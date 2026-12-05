@@ -15,7 +15,7 @@ Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Ba
 
 Working folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`), one subfolder per project. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
 
-4 GB VRAM reality: image models (SD 1.5, SDXL, Flux GGUF Q4) work with `--lowvram`, slowly; small video models (Wan 2.1 1.3B class) only with offloading and short clips; Wan 2.2 TI2V-5B (Apache-2.0, text or image to video) as GGUF in ComfyUI with the ComfyUI-GGUF node: Q3_K_M (2.6 GB) or Q4_K_M (3.4 GB) in `models/unet`, the umt5-xxl text encoder in fp8 kept on CPU, the Wan 2.2 VAE, `--lowvram`; start at 480p and 2-3 s (24 fps), and try the Turbo GGUF for fewer steps; expect tens of minutes per clip; the Wan 2.2 A14B models (27B MoE) don't fit; Whisper large-v3 int8 and Qwen3-TTS 0.6B fit. The 64 GB RAM makes CPU offloading viable. Warn Raul before promising anything heavier, and offer the cloud-model briefs (`ai-video`, `kling`, `veo-3`) when the laptop can't deliver the quality.
+4 GB VRAM reality: image models (SD 1.5, SDXL, Flux GGUF Q4) work with `--lowvram`, slowly; small video models (Wan 2.1 1.3B class) only with offloading and short clips; Wan 2.2 TI2V-5B (Apache-2.0, text or image to video) as GGUF in ComfyUI with the ComfyUI-GGUF node: Q3_K_M (2.6 GB) or Q4_K_M (3.4 GB) in `models/unet`, the umt5-xxl text encoder in fp8 kept on CPU, the Wan 2.2 VAE, `--lowvram`; start at 480p and 2-3 s (24 fps), and try the Turbo GGUF for fewer steps; expect tens of minutes per clip; the Wan 2.2 A14B models (27B MoE) don't fit; Whisper large-v3 int8 and Qwen3-TTS 0.6B fit. The 64 GB RAM makes CPU offloading viable. Warn Raul before promising anything heavier. When the laptop can't deliver photoreal generated footage, use Google Flow through flow-mcp (4t) on his AI Plus credits; Higgsfield (4s) and the cloud-model briefs (`ai-video`, `kling`, `veo-3`) are the other paid routes.
 
 ## 2. First run on this machine (inventory, then install only what's missing)
 
@@ -137,8 +137,9 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Music visualizer, beat-synced cuts | Essentia for tempo, beats and key (see `video-studio-cloud` 3e; no Windows wheels, so run it in WSL or in a cloud session), librosa for onsets and envelopes | Demucs to isolate vocals for lyric timing |
 | Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
 | Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction |
-| AI-generated images, B-roll, stylized shots | ComfyUI (4f) | `flux`, `image-prompt` for prompts |
-| Generated footage beyond what the 4 GB card can do (cinematic hero shot, realistic B-roll, image-to-video from a start and end frame, motion transfer, upscale to 4K) | Higgsfield CLI (4s), paid credits, cost check first | ComfyUI (4f) for free local drafts; `ai-video` for the brief |
+| Photoreal generated shots: cinematic B-roll, establishing shots, an impossible image for NNHC, a still brought to life as a 3-15 s clip | Google Flow via flow-mcp (4t): stills free, clips on AI Plus credits | `image-prompt`, `veo-3` for prompt craft; QA 4g |
+| AI-generated images or B-roll that must run locally (offline, a custom model or LoRA, no credits) | ComfyUI (4f) | `flux`, `image-prompt` for prompts |
+| Generated footage Flow can't do (motion transfer, a start and end frame pair, upscale to 4K, a model Flow lacks) | Higgsfield CLI (4s), paid credits, cost check first | ComfyUI (4f) for free local drafts; `ai-video` for the brief |
 | Trim, cut, join, convert, reframe 9:16, OBS footage cleanup | FFmpeg (NVENC available) | |
 | Cut silences out of footage | auto-editor | |
 | Smooth slow motion, 24→60 fps | RIFE (4i) | FFmpeg `minterpolate` as fallback |
@@ -354,7 +355,7 @@ Looked at on 2026-11-27 for 3D cartoons and not used: TripoSG and UniRig (MIT, b
 
 Looked at on 2026-11-27 among HyperFrames kits, kept as reading only: design-engineering (MIT; sound family mapped to motion), saas-motion-kit (MIT; variety audit), huashu-design (MIT; launch animations and infographics). Not used: ReelForge, hyperframes-student-kit, hyperframes-motion-library, product-launch-motion (overlap what we have).
 
-Looked at on 2026-12-01 from a 50-repo list, not used: onetake (non-commercial), story-studio (NC), HunyuanVideo, YuE (too big), Amphion (NC models), ShortGPT, short-video-maker, MoneyPrinterTurbo, VideoSOS (paid APIs), Kimu, Magic UI, ui-ux-pro-max, OpenDesign, opus-video-prompts, cinetic, Excalidraw, agent-video-toolkit (paid cloud GPU), video-podcast-maker. LTX-Video (2B distilled) is worth one try through ComfyUI GGUF with offload, like Wan 2.1 1.3B; read its licence's revenue threshold first.
+Looked at on 2026-12-01 from a 50-repo list, not used: onetake (non-commercial), story-studio (NC), HunyuanVideo, YuE (too big), Amphion (NC models), ShortGPT, short-video-maker, MoneyPrinterTurbo, VideoSOS (paid APIs), waoowaoo (paid OpenRouter generations in a heavy Docker stack), Kimu, Magic UI, ui-ux-pro-max, OpenDesign, opus-video-prompts, cinetic, Excalidraw, agent-video-toolkit (paid cloud GPU), video-podcast-maker. LTX-Video (2B distilled) is worth one try through ComfyUI GGUF with offload, like Wan 2.1 1.3B; read its licence's revenue threshold first.
 
 Looked at on 2026-12-01, a 12-repo list: all covered except graphdeco-inria gaussian-splatting (research-only licence; Brush above is the free route) and Microsoft TRELLIS (MIT, but 16-24 GB VRAM; blender-forge already routes it to a rented cloud GPU, cost first). Tone.js (MIT) is fine for sound inside interactive pages; for video, Web Audio rendered offline or our own synths cover it.
 
@@ -373,6 +374,51 @@ Looked at on 2026-11-26 and not used: Chrome DevTools MCP (Apache-2.0; inspects 
 Other editing tools looked at on 2026-11-17 and not used: ProPainter (object removal, S-Lab licence: non-commercial only), LatentSync (lip sync to any audio: 8 GB VRAM minimum and too close to a deepfake for NNHC), video-use (needs ElevenLabs Scribe, paid; video-agent and video-editor-architect cover it), FunClip (Chinese ASR, no Spanish), MoviePy (FFmpeg and Remotion cover it), video-subtitle-remover (only ever on Raul's own videos; ask first), AutoSubs and DaVinci Resolve MCP (only if Raul works in Resolve; the MCP needs Resolve Studio, the paid edition, for external scripting), WhisperX (sharper word times than faster-whisper; try it if word-by-word captions drift).
 
 Motion-design libraries looked at on 2026-11-18 and not used: tsParticles (own clock), Motion Canvas (renders from its own editor), Hydra (AGPL live-coding), LYGIA (Prosperity licence: non-commercial unless paid). Rough.js, Flubber, Zdog and WebGL Fluid are in `video-studio-cloud` 3g.
+
+### 4t. Google Flow (flow-mcp): photoreal stills and clips on Raul's AI Plus credits
+The MCP server `flow` (tools `mcp__flow__*`; load them with ToolSearch "flow") drives Google Flow in its own Chrome window on the laptop. Laptop only: it needs that Chrome window open and the machine awake, so it never runs in the cloud.
+
+**Install and updates.** The code is in `C:\Users\hp\tools\flow-mcp` on branch `windows-fixes`, pushed to the private repo github.com/raul-creates/flow-mcp. `origin` is the upstream GTAI-1/flow-mcp. The branch carries two fixes for Flow's December 2026 UI: the aspect-ratio picker and the one-time "Rights to use this image" dialog. The server is registered at user scope with `FLOW_MCP_AUTO_AGREE=1`, so it accepts that dialog itself (Raul's choice). To update it, run `git fetch origin && git rebase origin/main`, then `npm install && npm run build`. Then ask Raul to press Reconnect for `flow` in `/mcp`, because the running server keeps the old build. If the tools are missing, the server is down: Raul reconnects it. Sign-in lives in `C:\Users\hp\.flow-mcp\chrome-profile`. If `flow_status` says he isn't signed in, run `npm run login` in the repo and let Raul sign in by hand. Never type his password.
+
+**Cost** (Flow's own quote is read before each scene; a scene over `max_credits` is skipped with nothing spent):
+
+| What | Credits |
+|---|---|
+| Images (Nano Banana 2.1, the default) | 0 |
+| Omni 1.2 Flash video (default model), 720p | 3 per second up to 10 s, 6 per second after (8 s = 24, 10 s = 30, 15 s = 60) |
+| Omni 1.2 Flash video, 360p | a third of the 720p price (a draft) |
+| Veo 3.1 Lite | 10 per fixed 8 s clip |
+| `flow_extend` | 1 per second at 360p, 3 per second at 720p |
+| `flow_edit`, `flow_continue` | no quote shown first (an edit is about 20 for 4 s): say so and get a yes |
+
+Raul had 250 credits on 2026-12-04. Always read the live balance from `flow_status`.
+
+**Workflow**
+1. Run `flow_status`. Relay any hint it gives, report the balance, and read its prompt playbook once per session. Start with `flow_new_project` (free), named after the studio project.
+2. **Stills first, free.** One image per keyframe, with `aspect_ratio` set ("16:9" or "9:16"). Look at every still and get Raul's OK on the look before spending anything.
+3. Tell Raul the credit total before queueing video. Set `max_credits` on each scene to its expected quote: the default of 25 blocks a 10 s clip at 720p. To check settings for free, set `max_credits: 0`; the scene goes through the settings and the quote, then is skipped.
+4. **Clip from a still.** Use `first_frame: "asset:<title>"`. Titles come from `flow_assets`, and finished items are renamed `<folder>-scene-NN`. This avoids uploading the file again. For a continuous take across clips use `chain_previous`; for one longer shot use `flow_extend`. When a start frame and a character must stay locked together, use `flow_continue`.
+5. Call `flow_wait` in a loop until `finished` is true. Jobs run one at a time, with a random 25-70 s pause between them. Measured on 2026-12-04: about 108 s per image and about 94 s for an 8 s clip at 720p.
+6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the studio project folder. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
+
+**Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
+
+**Output and finishing**
+- Specs: video comes out at 1280×720, 24 fps, H.264, with its own generated ambient sound (AAC). Images come out at 1376×768 (16:9) or 768×1376 (9:16).
+- Getting to 1920×1080 at 30 fps: Flow offers a free 1080p upscale (`download_quality: "upscaled"`, or `flow_download` with `quality: "upscaled"`). Then conform fps with FFmpeg, or with RIFE (4i) for slow moves. The upscale is untested on Raul's plan, so check the first one.
+- Sound: replace the generated sound or duck it under the mix, and master with 4d.
+- QA: run 4g, and look through every camera move at about 8 frames a second, since morphs happen mid-move.
+
+**Rules**
+- YouTube requires the "altered or synthetic content" disclosure for realistic generated footage: remind Raul when an NNHC upload uses Flow shots.
+- A character made from a photo of a real-looking person can make stills, but Flow may refuse video with it. Draw characters from a description with `flow_character`.
+- Prefer our own pipeline for narration, captions and assembly: Qwen3-TTS or Kokoro, Whisper, FFmpeg and 4d. The server's `flow_narrate`, `flow_captions` and `flow_assemble` are fine for quick drafts. Kokoro inside flow-mcp needs `npm install-scripts approve onnxruntime-node sharp protobufjs` first.
+- Fragility: it automates Flow's web UI, so it breaks when Google changes that UI. Automated use may also go against Google's terms, which Raul accepted for his own account. When a job fails on a missing button, follow these steps:
+  1. Screenshot the Flow tab over CDP (port 9333) and compare it with the code in `src/flow.ts`.
+  2. Fix it on `windows-fixes` and test the fix for free (stills, or `max_credits: 0`).
+  3. Push to the `raul` remote.
+
+Full test report (all 23 tools, errors, timings): `C:\Users\hp\Videos\flow-test\INFORME-flow-mcp.md`.
 
 ### 4s. Higgsfield (paid generated video and images)
 Installed 2026-12-02: `@higgsfield/cli` 1.2.2 from npm (its postinstall downloads the `hf` binary from the GitHub release and checks its SHA-256), signed in, workspace `0d5553d6-e525-4dfb-9d14-56008761d593` set. Companion skills `higgsfield-generate` and `higgsfield-youtube-thumbnail` installed with `npx skills add`; `soul-id`, `video-explainer` and `faceless-video` left out on purpose (the last two overlap `narrated-explainer`). Raul is on the Lite plan with few credits.
@@ -404,7 +450,7 @@ github.com/viettranx/3dviz-pro-max (MIT, by Viet Tran; three.js 0.180). A ten-st
 ### diorama (tiny three.js worlds in pixel or toon)
 github.com/sloemo01/diorama (MIT, by Nehal Kanak; `npx -y @sloemo/diorama <dir>`). A playbook and code kit for staged scenes on a slab in pixel, stroked-toon or both, with toy-scale people that move, a pure function of `t`, and a QA harness; assets must allow commercial use, logged in `refs/SOURCES.md` and `CREDITS.md`. A full session per scene. Its demos are its own, and one uses Nintendo characters: never a licensed character in NNHC. Not tested yet.
 
-Also looked at on 2026-11-21 and not used: ClaudeAnimationBase (built around Clawd, Anthropic's character, which we never use; anidoodle covers painted looks), Taste Skill, Hallmark and Open Design (web design, not video).
+Also looked at on 2026-11-21 and not used: ClaudeAnimationBase (built around Clawd, Anthropic's character, which we never use; anidoodle covers painted looks), Taste Skill, Hallmark, unslop and Open Design (web design, not video).
 
 ### claude-animation, civilization-film, motion-graphics-skills
 Full notes in `video-studio-cloud` "Outside toolkits"; on the laptop the same steps apply, with three differences: claude-animation still needs the `canvas.data()` memory fix in `lib/film.mjs`; civilization-film's fast engine uses the Mac hardware encoder, so render with `--engine shot` here too (the RTX makes it faster than the cloud's 5 frames/s); motion-graphics-skills can be installed with `npx skills add charlie947/motion-graphics-skills` and used skill by skill (skip `apple-launch-film`). Civilization-film's footage is CC BY 4.0 with a required credit; NNHC builds its own. Tested in the cloud 2026-11-21; not yet on the laptop.

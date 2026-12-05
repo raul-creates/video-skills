@@ -194,7 +194,7 @@ Looked at on 2026-11-27 for 3D cartoons and not used: TripoSG and UniRig (MIT, b
 
 Looked at on 2026-11-27 among HyperFrames kits, kept as reading only: design-engineering (MIT; sound family mapped to motion), saas-motion-kit (MIT; variety audit), huashu-design (MIT; launch animations and infographics). Not used: ReelForge, hyperframes-student-kit, hyperframes-motion-library, product-launch-motion (overlap what we have).
 
-Looked at on 2026-12-01 from a 50-repo list, not used: onetake (non-commercial), story-studio (NC), HunyuanVideo, YuE (too big), Amphion (NC models), ShortGPT, short-video-maker, MoneyPrinterTurbo, VideoSOS (paid APIs), Kimu, Magic UI, ui-ux-pro-max, OpenDesign, opus-video-prompts, cinetic, Excalidraw, agent-video-toolkit (paid cloud GPU), video-podcast-maker. LTX-Video (2B distilled) is worth one try through ComfyUI GGUF with offload, like Wan 2.1 1.3B; read its licence's revenue threshold first.
+Looked at on 2026-12-01 from a 50-repo list, not used: onetake (non-commercial), story-studio (NC), HunyuanVideo, YuE (too big), Amphion (NC models), ShortGPT, short-video-maker, MoneyPrinterTurbo, VideoSOS (paid APIs), waoowaoo (paid OpenRouter generations in a heavy Docker stack), Kimu, Magic UI, ui-ux-pro-max, OpenDesign, opus-video-prompts, cinetic, Excalidraw, agent-video-toolkit (paid cloud GPU), video-podcast-maker. LTX-Video (2B distilled) is worth one try through ComfyUI GGUF with offload, like Wan 2.1 1.3B; read its licence's revenue threshold first.
 
 Looked at on 2026-12-01, a 12-repo list: all covered except graphdeco-inria gaussian-splatting (research-only licence; Brush above is the free route) and Microsoft TRELLIS (MIT, but 16-24 GB VRAM; blender-forge already routes it to a rented cloud GPU, cost first). Tone.js (MIT) is fine for sound inside interactive pages; for video, Web Audio rendered offline or our own synths cover it.
 
@@ -213,6 +213,51 @@ Looked at on 2026-11-26 and not used: Chrome DevTools MCP (Apache-2.0; inspects 
 Other editing tools looked at on 2026-11-17 and not used: ProPainter (object removal, S-Lab licence: non-commercial only), LatentSync (lip sync to any audio: 8 GB VRAM minimum and too close to a deepfake for NNHC), video-use (needs ElevenLabs Scribe, paid; video-agent and video-editor-architect cover it), FunClip (Chinese ASR, no Spanish), MoviePy (FFmpeg and Remotion cover it), video-subtitle-remover (only ever on Raul's own videos; ask first), AutoSubs and DaVinci Resolve MCP (only if Raul works in Resolve; the MCP needs Resolve Studio, the paid edition, for external scripting), WhisperX (sharper word times than faster-whisper; try it if word-by-word captions drift).
 
 Motion-design libraries looked at on 2026-11-18 and not used: tsParticles (own clock), Motion Canvas (renders from its own editor), Hydra (AGPL live-coding), LYGIA (Prosperity licence: non-commercial unless paid). Rough.js, Flubber, Zdog and WebGL Fluid are in `video-studio-cloud` 3g.
+
+### 4t. Google Flow (flow-mcp): photoreal stills and clips on Raul's AI Plus credits
+The MCP server `flow` (tools `mcp__flow__*`; load them with ToolSearch "flow") drives Google Flow in its own Chrome window on the laptop. Laptop only: it needs that Chrome window open and the machine awake, so it never runs in the cloud.
+
+**Install and updates.** The code is in `C:\Users\hp\tools\flow-mcp` on branch `windows-fixes`, pushed to the private repo github.com/raul-creates/flow-mcp. `origin` is the upstream GTAI-1/flow-mcp. The branch carries two fixes for Flow's December 2026 UI: the aspect-ratio picker and the one-time "Rights to use this image" dialog. The server is registered at user scope with `FLOW_MCP_AUTO_AGREE=1`, so it accepts that dialog itself (Raul's choice). To update it, run `git fetch origin && git rebase origin/main`, then `npm install && npm run build`. Then ask Raul to press Reconnect for `flow` in `/mcp`, because the running server keeps the old build. If the tools are missing, the server is down: Raul reconnects it. Sign-in lives in `C:\Users\hp\.flow-mcp\chrome-profile`. If `flow_status` says he isn't signed in, run `npm run login` in the repo and let Raul sign in by hand. Never type his password.
+
+**Cost** (Flow's own quote is read before each scene; a scene over `max_credits` is skipped with nothing spent):
+
+| What | Credits |
+|---|---|
+| Images (Nano Banana 2.1, the default) | 0 |
+| Omni 1.2 Flash video (default model), 720p | 3 per second up to 10 s, 6 per second after (8 s = 24, 10 s = 30, 15 s = 60) |
+| Omni 1.2 Flash video, 360p | a third of the 720p price (a draft) |
+| Veo 3.1 Lite | 10 per fixed 8 s clip |
+| `flow_extend` | 1 per second at 360p, 3 per second at 720p |
+| `flow_edit`, `flow_continue` | no quote shown first (an edit is about 20 for 4 s): say so and get a yes |
+
+Raul had 250 credits on 2026-12-04. Always read the live balance from `flow_status`.
+
+**Workflow**
+1. Run `flow_status`. Relay any hint it gives, report the balance, and read its prompt playbook once per session. Start with `flow_new_project` (free), named after the studio project.
+2. **Stills first, free.** One image per keyframe, with `aspect_ratio` set ("16:9" or "9:16"). Look at every still and get Raul's OK on the look before spending anything.
+3. Tell Raul the credit total before queueing video. Set `max_credits` on each scene to its expected quote: the default of 25 blocks a 10 s clip at 720p. To check settings for free, set `max_credits: 0`; the scene goes through the settings and the quote, then is skipped.
+4. **Clip from a still.** Use `first_frame: "asset:<title>"`. Titles come from `flow_assets`, and finished items are renamed `<folder>-scene-NN`. This avoids uploading the file again. For a continuous take across clips use `chain_previous`; for one longer shot use `flow_extend`. When a start frame and a character must stay locked together, use `flow_continue`.
+5. Call `flow_wait` in a loop until `finished` is true. Jobs run one at a time, with a random 25-70 s pause between them. Measured on 2026-12-04: about 108 s per image and about 94 s for an 8 s clip at 720p.
+6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the studio project folder. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
+
+**Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
+
+**Output and finishing**
+- Specs: video comes out at 1280×720, 24 fps, H.264, with its own generated ambient sound (AAC). Images come out at 1376×768 (16:9) or 768×1376 (9:16).
+- Getting to 1920×1080 at 30 fps: Flow offers a free 1080p upscale (`download_quality: "upscaled"`, or `flow_download` with `quality: "upscaled"`). Then conform fps with FFmpeg, or with RIFE (4i) for slow moves. The upscale is untested on Raul's plan, so check the first one.
+- Sound: replace the generated sound or duck it under the mix, and master with 4d.
+- QA: run 4g, and look through every camera move at about 8 frames a second, since morphs happen mid-move.
+
+**Rules**
+- YouTube requires the "altered or synthetic content" disclosure for realistic generated footage: remind Raul when an NNHC upload uses Flow shots.
+- A character made from a photo of a real-looking person can make stills, but Flow may refuse video with it. Draw characters from a description with `flow_character`.
+- Prefer our own pipeline for narration, captions and assembly: Qwen3-TTS or Kokoro, Whisper, FFmpeg and 4d. The server's `flow_narrate`, `flow_captions` and `flow_assemble` are fine for quick drafts. Kokoro inside flow-mcp needs `npm install-scripts approve onnxruntime-node sharp protobufjs` first.
+- Fragility: it automates Flow's web UI, so it breaks when Google changes that UI. Automated use may also go against Google's terms, which Raul accepted for his own account. When a job fails on a missing button, follow these steps:
+  1. Screenshot the Flow tab over CDP (port 9333) and compare it with the code in `src/flow.ts`.
+  2. Fix it on `windows-fixes` and test the fix for free (stills, or `max_credits: 0`).
+  3. Push to the `raul` remote.
+
+Full test report (all 23 tools, errors, timings): `C:\Users\hp\Videos\flow-test\INFORME-flow-mcp.md`.
 
 ### 4s. Higgsfield (paid generated video and images)
 Installed 2026-12-02: `@higgsfield/cli` 1.2.2 from npm (its postinstall downloads the `hf` binary from the GitHub release and checks its SHA-256), signed in, workspace `0d5553d6-e525-4dfb-9d14-56008761d593` set. Companion skills `higgsfield-generate` and `higgsfield-youtube-thumbnail` installed with `npx skills add`; `soul-id`, `video-explainer` and `faceless-video` left out on purpose (the last two overlap `narrated-explainer`). Raul is on the Lite plan with few credits.

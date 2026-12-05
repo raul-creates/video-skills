@@ -44,7 +44,7 @@ When a request needs something missing here, say so in one line and offer the fa
 - Captions: use an SRT Raul supplies (e.g. exported from CapCut), or, when you wrote the script, time the script lines against speech segments found with `ffmpeg -af silencedetect=n=-35dB:d=0.3`. Otherwise it waits for the laptop.
 - Voiceover: Kokoro (3d) for narration; Raul's own voice memo when it should be him (clean it with 3b); voice cloning waits for the laptop.
 - Noisy voice recordings: real noise removal (Inworld Voice Isolator, `video-studio` 4j2) needs its weights from Hugging Face. If Raul attaches `denoiser.safetensors`, `pip install inworld-voice-isolation` and run `voice-isolate in.wav out.wav --model <path> --device cpu` here; otherwise only the 3b chain (high-pass, compressor) until the laptop.
-- AI imagery/clips: write the brief with the `ai-video`, `flux`, `kling` or `veo-3` skills for him to generate elsewhere, or wait for the laptop.
+- AI imagery/clips: photoreal stills and clips come from Google Flow on Raul's AI Plus credits, through flow-mcp on the laptop only (`video-studio` 4t; it drives a signed-in Chrome window there). Here, write the shot list and the English Flow prompts (one shot and one camera move per scene; NNHC look block: "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text.") so the laptop session can run them, or the brief with the `ai-video`, `flux`, `kling` or `veo-3` skills for another service.
 - Photoreal pathtracing, Blender scenes: wait for the laptop; offer a Three.js approximation now.
 
 ## 1b. When the style isn't given: narrow it down with Raul

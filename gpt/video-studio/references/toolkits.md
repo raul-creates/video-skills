@@ -20,7 +20,7 @@ github.com/viettranx/3dviz-pro-max (MIT, by Viet Tran; three.js 0.180). A ten-st
 ### diorama (tiny three.js worlds in pixel or toon)
 github.com/sloemo01/diorama (MIT, by Nehal Kanak; `npx -y @sloemo/diorama <dir>`). A playbook and code kit for staged scenes on a slab in pixel, stroked-toon or both, with toy-scale people that move, a pure function of `t`, and a QA harness; assets must allow commercial use, logged in `refs/SOURCES.md` and `CREDITS.md`. A full session per scene. Its demos are its own, and one uses Nintendo characters: never a licensed character in NNHC. Not tested yet.
 
-Also looked at on 2026-11-21 and not used: ClaudeAnimationBase (built around Clawd, Anthropic's character, which we never use; anidoodle covers painted looks), Taste Skill, Hallmark and Open Design (web design, not video).
+Also looked at on 2026-11-21 and not used: ClaudeAnimationBase (built around Clawd, Anthropic's character, which we never use; anidoodle covers painted looks), Taste Skill, Hallmark, unslop and Open Design (web design, not video).
 
 ### claude-animation, civilization-film, motion-graphics-skills
 Full notes in `video-studio-cloud` "Outside toolkits"; on the laptop the same steps apply, with three differences: claude-animation still needs the `canvas.data()` memory fix in `lib/film.mjs`; civilization-film's fast engine uses the Mac hardware encoder, so render with `--engine shot` here too (the RTX makes it faster than the cloud's 5 frames/s); motion-graphics-skills can be installed with `npx skills add charlie947/motion-graphics-skills` and used skill by skill (skip `apple-launch-film`). Civilization-film's footage is CC BY 4.0 with a required credit; NNHC builds its own. Tested in the cloud 2026-11-21; not yet on the laptop.
