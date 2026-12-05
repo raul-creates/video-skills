@@ -1,0 +1,16 @@
+{
+  "song": "song.json",
+  "video": "in/target.mp4",
+  "xfade_ms": 30,
+  "fade_out": 2.0,
+  "segments": [
+    {"at": 0.2898, "src_bar": 1, "stems": {"other": 0}, "fade_in": 1.5,
+     "note": "S01 pregunta: intro, solo pads"},
+    {"at": 13.3333, "src_bar": 6, "fit": "stretch", "stems": {"*": 0},
+     "note": "S02 Naciste: bateria suave, el bajo entra en el compas 8 cuando se arma el cuerpo"},
+    {"at": 22.4333, "src_bar": 16, "fit": "beats", "beats": 6, "stems": {"other": 0, "bass": -6},
+     "note": "S03 Pero antes de todo eso: break sin bateria"},
+    {"at": 26.23, "src_bar": 20, "stems": {"*": 0},
+     "note": "conciencia pura: seccion plena en el pico del swell del sfx"}
+  ]
+}
