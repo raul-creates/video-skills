@@ -1,6 +1,8 @@
 # Cambios
 
 ## 2026-12-04
+- Flow: precios en vivo con `flow_models`, diagnóstico con `flow_doctor`, qué hacer según `charged` y `next_action`, modelos que se retiran el 7 de diciembre.
+- Nube: el tamaño de la máquina se mide al empezar cada sesión en vez de asumir 2 CPUs y 7 GB.
 - Google Flow (flow-mcp) en la laptop: imágenes gratis y clips fotorrealistas con los créditos de AI Plus, costos medidos, flujo y prompts con el look de NNHC. En la nube se escriben la lista de tomas y los prompts.
 - Descartado: waoowaoo (generación paga por OpenRouter).
 - unslop anotado como skill de diseño web, no de video.
