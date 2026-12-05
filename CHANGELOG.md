@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-05
+- music-fit (tools/music-fit): acomoda una canción con stems (Flow Music, Suno o propia) a los cortes del video, con la música medida 20 dB bajo la voz; probado y aprobado de oído.
+- ReelCue: música original compuesta para el corte desde samples y síntesis, en el estilo de un video de referencia.
+- Google Flow Music (flow-mcp) en la laptop: canciones y fondos con el plan AI Plus, para borradores y música temporal.
+
 ## 2026-12-04
 - Flow: precios en vivo con `flow_models`, diagnóstico con `flow_doctor`, qué hacer según `charged` y `next_action`, modelos que se retiran el 7 de diciembre.
 - Nube: el tamaño de la máquina se mide al empezar cada sesión en vez de asumir 2 CPUs y 7 GB.

@@ -166,7 +166,9 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A tiny staged world on a slab (a market, a temple, a battle, a workshop) in pixel or stroked-toon look, with toy-scale people that move | diorama (see "Outside toolkits") | line-art-animation |
 | Sound effects made to order (whooshes, impacts, textures, ambiences) | Lumina SFX (4k2) first: 2,882 ready effects, offline, commercial use without credit | Stable Audio 3.0 Small SFX (4k) when nothing fits |
 | Convert a recording or a TTS line into Raul's own voice, including singing | RVC (4l), only with his voice or someone's explicit consent | |
-| Music bed | `suno` / `suno-v6`, or Raul's tracks; free and local: ACE-Step 1.5 (4n) | |
+| Music bed | `suno` / `suno-v6`, Flow Music, or Raul's tracks; free and local: ACE-Step 1.5 (4n) | |
+| A song he already has (Flow Music, Suno, his own) cut to the video: sections changing on the cuts, stems in and out per shot, exact length | music-fit (4w) | ReelCue's finish for the mix when installed |
+| An original score composed for the cut from samples and synthesis, in the feel of a reference video, with synced SFX and dialogue kept | ReelCue (see "Outside toolkits") | |
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (4o), then master to target (4d) | |
 | A real recorded sound, ambience or music track under a free licence (rain, a bell, a crowd, a period instrument) | Openverse search (4p) | Stable Audio SFX (4k) when nothing fits |
 | Any voice or final mix | Pedalboard + pyloudnorm (4d) | |

@@ -113,6 +113,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
 | Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
 | A real machine running in 3D with live gauges and charts driven by its real numbers, cutaways and an auto tour, filmed frame-exact at 60 fps with a synced score ("how does X work": an engine, landing gear, gearbox, pump, linkage) | teardown (see "Outside toolkits") | |
+| An original score written to a finished cut: music that changes on the cuts, hits timed to key actions, dialogue kept and ducked, from real CC0 orchestral and band samples plus synthesis | ReelCue (3f16) | Suno or ACE-Step for a song-like bed; the cinematic-video-skill synth score |
 | An exact hard-surface prop to drop into a Three.js or Blender scene (astrolabe, gear, flange, bolt, vessel, plaque with text, instrument part) or a part for the 3D printer | Forma (3f14) to a GLB, then light and film it in Three.js | Blender on the laptop for organic shapes |
 | A vertical reel or Short assembled from a storyboard of ready themed pieces (title cards, maps, timelines, 3D props, charts, captions, transitions, synthesized SFX), approved on a storyboard page and fixed scene by scene on a review page; themes that fit NNHC: historical, chalkboard, horror, collage, lines-of-light, grunge | ContentSkills (3f15) | Lemo-Opuscar or mg-styles-15 for other looks |
 | A wordless knowledge short: no narrator, one subtitle line, the picture acts out each sentence (psychology, behaviour, an abstract idea as a fable) | vibe-knowledge-film (see "Outside toolkits") | |
@@ -146,7 +147,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A tiny staged world on a slab (a market, a temple, a battle, a workshop) in pixel or stroked-toon look, with toy-scale people that move | diorama (see "Outside toolkits") | line-art-animation |
 | Smooth slow motion | FFmpeg `minterpolate=fps=60:mi_mode=mci` (passable); RIFE on the laptop is much better | |
 | Talking-head take into a vertical reel | laptop only (video-editor-architect and CLIdeo need Whisper); here only the render of an edit already made (see "Outside toolkits") | |
-| Music bed | `suno` / `suno-v6` skills, or Raul's own tracks; free local generation (ACE-Step 1.5) only on the laptop | |
+| Music bed | `suno` / `suno-v6` skills, or Raul's own tracks; free local generation (ACE-Step 1.5) only on the laptop | Google Flow Music drafts and temp beds only on the laptop (`video-studio` 4t2; no clear commercial licence, so not for monetized uploads) |
+| A song Raul already has (Flow Music, Suno, his own) cut to the video's cuts from its stems | music-fit (3f17) | |
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (3f), then master to target (3b) | |
 | A real recorded sound, ambience or music track under a free licence | Openverse on the laptop (`video-studio` 4p; its API is blocked here): ask Raul to attach CC0 or CC BY files, or use Suno | |
 | Any voice or final mix | Pedalboard chain + pyloudnorm (3b) | |

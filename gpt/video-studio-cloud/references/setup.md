@@ -264,6 +264,24 @@ github.com/blotato/contentskills (MIT code; fonts, models and vendored libraries
 4. **Speed.** 345 frames of 1080x1920 drew in 39 s on SwiftShader (about 0.11 s per frame), with frame caching between makes.
 5. **Read before the first video:** `docs/REFERENCE.md` (storyboard format, sections, review page) and the theme's `catalog.json` files for each piece's props.
 
+### 3f16. Score a finished cut (ReelCue)
+github.com/bmz404/ReelCue (MIT code; its example films and the sample libraries keep their own terms). A skill plus small Python tools (numpy, scipy, librosa, soundfile, soxr; FFmpeg) that write an original score for an edit: `video_analyzer.py` finds cuts and motion events, a `plan.md` and cue sheet set what changes at each moment, a `score.py` written per edit places notes, loops and one-shots at sample-exact times, and `cue.py finish` mixes music, effects and kept dialogue (ducked), masters to about -14 LUFS and -1 dBTP and muxes `full.mp4` and `music.mp4` without touching the picture.
+
+1. **Install.** `git clone --depth 1 https://github.com/bmz404/ReelCue`, `pip install --break-system-packages -r requirements.txt`. Read its `SKILL.md`, `references/tools.md` and `references/production.md` before the first score.
+2. **Samples.** CC0 libraries on GitHub work here: VSCO 2 CE (orchestra: cello and viola sections, harp, timpani, piano, brass), VCSL (percussion), Osiris Piano, the Karoryfer bass, cello and guitar. Clone them with `git clone --filter=blob:none --no-checkout --depth 1` and a sparse checkout of only the files the score needs. Its SampleRadar packs come from musicradar.com (royalty-free inside productions, not redistributable): check the terms of each pack and whether the host is reachable before planning on them. Freesound only for CC0, checked per sound.
+3. **Pitch guard.** `arrange.shift_to_note` refuses shifts over 4 semitones or notes outside the scale. Measured 2026-12-05: VSCO 2 CE Cello Section files sound an octave above their names (`susvib_D2` is D3), so pass the octave offset or pick samples by measured pitch (`librosa.pyin`); fetch samples every few semitones so no note needs a big shift.
+4. **Make.** Write `stems/music.wav` and `stems/fx.wav` (48 kHz stereo float, exact frame count of the video), `stems/mix.json` with the speech intervals, then `python cue.py finish target.mp4 stems preview1`. It refuses to drop the target's own audio unless `"discard_target_audio": true` is set, and only set it when Raul says the old sound can go.
+5. **Tested 2026-12-05** on the 11.5 s ContentSkills test: cello section chords per section, a timpani roll into the first cut and hits on both cuts, a harp motif on the three timeline dates; peaks landed on the cuts, -14.4 LUFS and -1.35 dBTP before encode. The mix still needs Raul's ears: say "pending listening review" until he hears it.
+6. **Reference rule.** Its "score my video in the style of this reference" takes only Raul's own tracks or a mood or genre in words, never another creator's music to imitate. Never sample the reference. Keep `plan.md`, `score.py` and the sample list with the project for revisions, and put the credits it records in the video description when a pack asks for it.
+
+### 3f17. Fit a song's stems to the cut (music-fit)
+Code and README in this repo, raul-creates/video-skills `tools/music-fit/`: clone the repo and follow that README (same steps as `video-studio` 4w). In the cloud:
+- Raul attaches the stems (Flow Music gives 4 m4a stems: vocals, drums, bass, other); downloads from Flow Music or Suno don't work from here.
+- `pip install -r tools/music-fit/requirements.txt`. Check `ffmpeg -filters | grep rubberband` first: without rubberband, use only `"fit": "cut"` segments (no stretching) and plan the cuts on whole beats.
+- `finish.py` runs with its own engine (`--engine own`) when ReelCue isn't cloned; that is fine. Our Remotion projects' `public/timeline.json` gives exact cuts and speech lines.
+- Same rules as on the laptop: music 20 dB under the voice while it speaks (about 11-13 dB in the gaps), -14 LUFS, true peak at or below -1 dBTP measured on the final MP4 (`--ceiling -2.0`), and it stays a preview until Raul listens.
+ReelCue (original scores): its SampleRadar and Freesound downloads are usually blocked in the cloud; with the CC0 libraries cloned from GitHub it does run here (3f16).
+
 ### 3g. Small drawing libraries for pages
 All MIT; install from npm and copy the built file next to the page (nothing from a CDN here). Each must draw from `t` alone.
 - **Rough.js** (`roughjs@4.6.6`, `bundled/rough.js`): hand-drawn rectangles, circles, paths, hachure and cross-hatch fills, on SVG or canvas. Always pass `seed`: without it the lines jitter randomly every frame. For a deliberate "boiling line" look, use `seed: Math.floor(t * 8)` (changes 8 times a second).
