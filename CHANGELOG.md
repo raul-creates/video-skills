@@ -1,6 +1,8 @@
 # Cambios
 
 ## 2026-12-06
+- Video Studio Cloud y Video Studio local consultan la skill instalada `cinemaos-produccion` para elegir soporte visual por bloque. El router activo ejecuta el encargo según las capacidades comprobadas de la sesión.
+- Los ZIP individuales de Video Studio y Video Studio Cloud usan descripciones compatibles con el límite de Claude.
 - Google Colab con las GPUs del plan AI Plus (receta 4x): Wan 2.2 5B probado en una L4, unos 21 minutos por clip de 5 s a 720p, gratis; conviene usarlo para animar una imagen ya aprobada. Reglas del notebook para no perder trabajo por falta de memoria.
 - Plan B para Flow (gflow-cli) y el método de collage de papel de gbro corrido sobre Flow.
 - Revisados y descartados: Editkin, SeeCut, vibe-motion/skills, pyJianYingDraft.

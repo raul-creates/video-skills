@@ -56,6 +56,8 @@ def subs(t):
     t = re.sub(r"Also follow the `video-making` skill for render discipline \([^)]*\)\.", RENDER, t)
     t = t.replace("each one AskUserQuestion (or a plain question when that tool is missing)", "each one a short question with options")
     t = t.replace("each one AskUserQuestion (or a plain question)", "each one a short question with options")
+    t = t.replace("Use one AskUserQuestion per round (or a plain question when that tool is missing).",
+                  "Ask one short question with options per round.")
     t = t.replace("Send them with SendUserFile", "Give them to him as files")
     t = t.replace("Send the MP4 with SendUserFile.", "Give him the MP4 as a file.")
     t = t.replace("Send it with SendUserFile.", "Give him the file.")
@@ -64,7 +66,8 @@ def subs(t):
     return t
 
 def build(name):
-    text = subs((SRC / name / "SKILL.md").read_text())
+    source = SRC / name
+    text = subs((source / "SKILL.md").read_text(encoding="utf-8"))
     fm_end = text.index("\n---", 3) + 4
     front, body = text[:fm_end], text[fm_end:]
     refs = {}
@@ -83,12 +86,20 @@ def build(name):
     h1 = body.find("\n# ")
     at = body.index("\n", h1 + 1) + 1 if h1 >= 0 else 0
     body = body[:at] + HEADER + body[at:]
+    authored_refs = {p.name: p for p in (source / "references").glob("*.md")}
+    overlap = authored_refs.keys() & refs.keys()
+    if overlap:
+        raise ValueError(f"{name} authored references overlap generated files: {', '.join(sorted(overlap))}")
     d = OUT / name
     shutil.rmtree(d, ignore_errors=True)
-    (d / "references").mkdir(parents=True) if refs else d.mkdir(parents=True)
-    (d / "SKILL.md").write_text(front + body)
+    d.mkdir(parents=True)
+    if refs or authored_refs:
+        (d / "references").mkdir()
+    (d / "SKILL.md").write_text(front + body, encoding="utf-8", newline="\n")
     for f, c in refs.items():
-        (d / "references" / f).write_text(f"# {name}: {f[:-3]}\n\nPart of the `{name}` skill; SKILL.md has the routing table.\n\n" + c)
+        (d / "references" / f).write_text(f"# {name}: {f[:-3]}\n\nPart of the `{name}` skill; SKILL.md has the routing table.\n\n" + c, encoding="utf-8", newline="\n")
+    for f, path in authored_refs.items():
+        shutil.copyfile(path, d / "references" / f)
     return d
 
 def zipdir(d, z):

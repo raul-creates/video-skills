@@ -13,10 +13,12 @@ Las skills de video de Raul (NNHC) para Claude. Son 8 y trabajan juntas: convien
 | ink-cel-cartoon | Cortos verticales en estilo de dibujo animado antiguo entintado |
 | blender-forge | Todo lo que se hace en Blender |
 
+`video-studio-cloud` y `video-studio` consultan la skill vigente `cinemaos-produccion` para decidir qué debe hacer la imagen en cada bloque del guion. Instalá CinemaOS por separado en el mismo entorno. Los cambios de dirección se aplican a los siguientes encargos cuando esa instalación se actualiza. Cada ZIP de Studio lleva el [contrato de llamada](skills/video-studio-cloud/references/cinemaos.md), y la versión local suma las [rutas de la laptop](skills/video-studio/references/cinemaos-laptop.md).
+
 ## Instalar o actualizar en Claude (claude.ai o la app)
 
 1. Entrá a la carpeta **`descargas/`** de este repo. Siempre tiene la última versión.
-2. Abrí cada `.zip` y tocá el botón de descarga (la flecha, "Download raw file"). O bajá `video-skills-todas.zip`, que trae los 8 zips adentro: descomprimí ese, no los de adentro.
+2. Abrí el ZIP individual de cada skill y tocá el botón de descarga ("Download raw file"). El archivo `video-skills-todas.zip` reúne las carpetas de las ocho skills para trabajar con los archivos extraídos.
 3. En Claude: **Settings → Capabilities**. Activá "Code execution and file creation" si no está.
 4. En **Skills**, subí cada zip. Si ya tenías una con el mismo nombre, borrala antes de subir la nueva (o reemplazala si Claude te lo ofrece).
 

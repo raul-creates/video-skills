@@ -1,6 +1,8 @@
 ---
-name: "video-studio-cloud"
-description: "Raul's on-the-go video production router for cloud sessions without his laptop. Use when he describes a video to make or edit (explainer, Short/Reel, motion graphics, 3D, generative visual, music visual, cut/trim) and the session is not running on his Windows laptop."
+name: video-studio-cloud
+description: Video production in a cloud sandbox. Use to direct, build, edit, and
+  render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available
+  in the session.
 ---
 
 # Video Studio (cloud)
@@ -47,9 +49,15 @@ When a request needs something missing here, say so in one line and offer the fa
 - AI imagery/clips: photoreal stills and clips come from Google Flow on Raul's AI Plus credits, through flow-mcp on the laptop only (`video-studio` 4t; it drives a signed-in Chrome window there). Here, write the shot list and the English Flow prompts (one shot and one camera move per scene; NNHC look block: "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text.") so the laptop session can run them, or the brief with the `ai-video`, `flux`, `kling` or `veo-3` skills for another service.
 - Photoreal pathtracing, Blender scenes: wait for the laptop; offer a Three.js approximation now.
 
-## 1b. When the style isn't given: narrow it down with Raul
+## 1a. CinemaOS · Choose visual support from the script
 
-If the request says what the video is about but not how it should look (no style, reference, look or tool named, and no fixed brief such as narrated-explainer's NNHC brief applies), don't pick a style yourself. Narrow it down with him in two short rounds, each one a short question with options. Skip this when he already gave a style, a reference video, or said "elegí vos"; and when working unattended, pick the family and style that fit the topic best and say which in one line.
+When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the cloud capability check. Send it the script, constraints and the pertinent candidates from this router. Follow the [CinemaOS handoff](references/cinemaos.md) to get a visual brief. Then use the current routing table to confirm the builder and fallback. For planning, report pending capabilities. For production, use the brief to drive the test render and final QA.
+
+Keep any given visual treatment or channel brief. For a trim, conversion or other specified technical edit, go directly to that route. If CinemaOS already supplied a brief, use it and reconcile any tooling differences with this session.
+
+## 1b. When Raul wants to choose a style
+
+CinemaOS recommends the visual support in section 1a. Use these two short rounds when Raul wants to explore a look or when an unresolved style choice would materially change the piece and he has kept that decision. Ask one short question with options per round. With a fixed look, a reference or "elegí vos", continue with the viable recommendation. When unattended, state the chosen treatment and assumption in one line. Offer options supported by this session or label their dependencies.
 
 **Round 1, the family.** Show the families in one line each, then ask with the three that fit the topic best as options (he can type any other):
 

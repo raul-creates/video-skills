@@ -1,6 +1,7 @@
 ---
-name: "video-studio"
-description: "Raul's full-power video production router for local sessions on his Windows gaming laptop (GPU). Use when he describes a video to make or edit and the session runs on that laptop. In cloud sessions use video-studio-cloud instead."
+name: video-studio
+description: Video production on Raul's Windows laptop with GPU. Use to direct, build,
+  edit, and render videos with the local tools, including CinemaOS for visual treatments.
 ---
 
 # Video Studio (laptop, full power)
@@ -53,9 +54,15 @@ Install only what a job needs, telling Raul what and where first:
 
 These Windows install steps are untested on this laptop. Verify each one the first time and correct this skill (via a proposal to Raul) when something differs.
 
-## 2b. When the style isn't given: narrow it down with Raul
+## 2a. CinemaOS · Choose visual support from the script
 
-If the request says what the video is about but not how it should look (no style, reference, look or tool named, and no fixed brief such as narrated-explainer's NNHC brief applies), don't pick a style yourself. Narrow it down with him in two short rounds, each one a short question with options. Skip this when he already gave a style, a reference, or said "elegí vos"; when working unattended, pick the best fit and say which in one line.
+When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the laptop inventory. Send it the script, constraints and the pertinent candidates from this router. Follow the [CinemaOS handoff](references/cinemaos.md) to get a visual brief. Use the [laptop routing notes](references/cinemaos-laptop.md) to confirm the builder and fallback. For production, test the critical visual beat first. For planning, report pending capabilities.
+
+Keep any given visual treatment or channel brief. If CinemaOS already supplied a brief, reuse it and check the tools on this machine. For a trim, conversion or other specified technical edit, go directly to that route.
+
+## 2b. When Raul wants to choose a style
+
+CinemaOS recommends the visual support in section 2a. Use these two short rounds when Raul wants to explore a look or has kept a style decision that would materially change the piece. Ask one short question with options per round. With a fixed look, a reference or "elegí vos", continue with the viable recommendation. When unattended, state the chosen treatment and assumption in one line. Offer options supported by the laptop or label their dependencies.
 
 **Round 1, the family.** Show the families in one line each, then ask with the three that fit the topic best as options:
 
