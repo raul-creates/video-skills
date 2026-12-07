@@ -1,15 +1,13 @@
 ---
 name: video-studio-cloud
-description: Video production in a cloud sandbox. Use to direct, build, edit, and
-  render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available
-  in the session.
+description: "Video production in a cloud sandbox, when the session is not running on Raul's Windows laptop. Use to direct, build, edit, and render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available in the session. On the laptop use video-studio instead."
 ---
 
 # Video Studio (cloud)
 
 Raul describes a video; you pick the tools, build it, and send the MP4. This is the cloud-only version for when he's away from his laptop. Everything here runs on CPU in the cloud workspace. Also follow the `video-making` skill for render discipline (one file per scene, concat with `-c copy`, check frames before the full render).
 
-**Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead.
+**Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead, since it has the GPU routes.
 
 ## 1. What this environment can and can't do
 

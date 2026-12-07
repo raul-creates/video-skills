@@ -1,7 +1,6 @@
 ---
 name: video-studio
-description: Video production on Raul's Windows laptop with GPU. Use to direct, build,
-  edit, and render videos with the local tools, including CinemaOS for visual treatments.
+description: "Video production on Raul's Windows laptop with GPU. Use to direct, build, edit, and render videos with the local tools, including CinemaOS for visual treatments, when the session runs on that laptop. In cloud sessions use video-studio-cloud instead."
 ---
 
 # Video Studio (laptop, full power)
@@ -17,7 +16,7 @@ description: Video production on Raul's Windows laptop with GPU. Use to direct, 
 
 Raul describes a video; you pick the tools, build it, and send or save the MP4. This version runs in a local agent session (Claude Code or Codex) on his Windows laptop, with the GPU and the open internet. Render discipline: one source file and one render per scene, join scenes with `ffmpeg -f concat -c copy` (same codec, size and fps), look at 3-4 frames of each scene before the full render, and never re-encode a file twice.
 
-**Check first:** if `uname` shows plain Linux with no `nvidia-smi` (the cloud workspace or the desktop app's Linux VM), you're not on the laptop; use `video-studio-cloud`.
+**Check first:** if `uname` shows plain Linux with no `nvidia-smi` (the cloud workspace or the desktop app's Linux VM), you're not on the laptop; use `video-studio-cloud` instead.
 
 ## 0. Codex on Windows
 

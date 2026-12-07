@@ -1,8 +1,6 @@
 ---
 name: video-studio-cloud
-description: Video production in a cloud sandbox. Use to direct, build, edit, and
-  render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available
-  in the session.
+description: "Video production in a cloud sandbox, when the session is not running on Raul's Windows laptop. Use to direct, build, edit, and render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available in the session. On the laptop use video-studio instead."
 ---
 
 # Video Studio (cloud)
@@ -18,7 +16,7 @@ description: Video production in a cloud sandbox. Use to direct, build, edit, an
 
 Raul describes a video; you pick the tools, build it, and send the MP4. This is the cloud-only version for when he's away from his laptop. Everything here runs on CPU in the cloud workspace. Render discipline: one source file and one render per scene, join scenes with `ffmpeg -f concat -c copy` (same codec, size and fps), look at 3-4 frames of each scene before the full render, and never re-encode a file twice.
 
-**Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead.
+**Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead, since it has the GPU routes.
 
 ## 0. Which sandbox you're in (ChatGPT, Codex cloud)
 
