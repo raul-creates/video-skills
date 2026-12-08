@@ -75,6 +75,7 @@ ff.stdin.close(); assert ff.wait() == 0   # then rename film.tmp.mp4 -> film.mp4
 ```
 
 - **Cloud, measured 2026-11-28** on a light test scene (fbm lava plane, emissive orb, 400 seeded sparks, half-float target, two bloom levels, ACES, grain): 0.17 s per frame at 1280x720, 0.33 s per frame at 1920x1080, so about 10 s of render per second of 1080p video. Half-float render targets work under SwiftShader. Two captures of the same 60 frames gave identical PNGs (md5), so the seeded, fixed-step page is deterministic. Scenes with MSAA, shadows, many lights or heavy shaders will be several times slower: time a 30-frame sample of the heaviest scene first and give Raul the estimate. The console warning "GPU stall due to ReadPixels" is harmless.
+- **Colab L4 (tested 2026-12-08, fastest):** for heavy scenes, capture on Raul's Colab GPU from a cloud session (`video-studio-cloud` 3f19 has the EGL/Vulkan setup and flags). A 12-shot trailer scene ran at 0.10 s per 1920x822 frame with JPEG screenshots, about 23 times faster than SwiftShader here, for well under one compute unit.
 - **Laptop:** use the RTX: launch with `--use-angle=d3d11` (or `headless=False` if headless falls back to software); check `chrome://gpu` once and note it in `ENVIRONMENT.md`.
 - **Audio (tested):** build the same Web Audio graph in an `OfflineAudioContext(2, sr*secs, 48000)`, `await startRendering()`, write a 16-bit PCM WAV with a `DataView` (44-byte RIFF header, interleaved L/R), `btoa` it in 32 KB chunks and return it through `page.evaluate`; decode in Python and save. Or use a Suno bed. Master to -14 LUFS and mux: `ffmpeg -i film.mp4 -i mix.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart out.mp4`.
 - **Quality options (laptop GPU; time them first in the cloud):** render at 2x and downscale in linear light for clean edges; motion blur by averaging N sub-frames across the shutter (e.g. 16 over 1/60 s) inside `renderAt`; blue-noise TPDF dither at the final resolution so dark frames survive X/YouTube compression. 2x plus 16 sub-frames is about 64x the cost of one plain frame.
@@ -96,6 +97,24 @@ Run this before calling an MP4 done. Write each check as a script in `tools/` an
 - After muxing, detect onsets in the WAV and in the decoded MP4 and check each hit is within a few ms of its frame. Render `showspectrumpic` and `showwavespic` images and look at them against the cue sheet. Check loudness with `ebur128=peak=true`.
 - Seed the synthesis and confirm two renders give the same WAV hash.
 - Claude can't listen: say plainly that Raul should listen before publishing.
+
+## Cinematic scene from a reference image (threejs-cinematic-scenes, MIT)
+
+github.com/michaelheina/threejs-cinematic-skill-for-agents (MIT, Michael Heina, 2026-12): a skill plus the full source of a 64 s, 12-shot real-time trailer (three.js r187, about 4,500 lines; trees from ez-tree, MIT). Use it when the piece is a landscape or a hero structure with sky, light, weather and a camera that reads as filmed, not a single shader moment. Our architecture above stays; this adds tuned numbers and a review method. Study its example, never reuse its tower, world or story, and never its `music-a.mp3` (ElevenLabs) or its sound names.
+
+- **Setup:** `git clone --depth 1` the repo, then read `skills/threejs-cinematic-scenes/SKILL.md` and only the reference you need (post-chain, sky-clouds-atmosphere, terrain-vegetation, hero-materials, vehicles-life, trailer-music-sound, testing, ai-reference-loop, offline-render, lessons). Read `lessons.md` (symptom → cause → fix) before shipping.
+- **Tested in the cloud 2026-12-08:** `npm install`, `npm run build` (one 1 MB HTML), then `CHROME_PATH=/usr/bin/google-chrome node tools/cams.mjs out list.json 1280 548` with `[{name, tt}]` or `{..., dt: 0.041667}` for motion blur: page boot plus 6 stills in about 100 s on SwiftShader, with clouds, god rays, DOF and motion blur all working. Its hooks are `__seek(t)`, `__step(dt)`, `__cam([...])`, `__shotReady`. A full MP4 of a scene this heavy is slow here: time a sample first and give Raul the estimate, or capture on the laptop RTX.
+- **Ideas worth taking into our films:**
+  - Grade as film, not sepia: warm only mids and highlights, cool shadows, a breath of black lift, an S-curve, +10 % colour (GLSL snippet in its SKILL.md §3).
+  - Sun colour from atmospheric transmittance by sun height, instead of hand tinting. Golden hour: the sun 12-15° up, behind the hero.
+  - Haze blue-grey away from the sun, warm only toward it.
+  - Depth-aware reprojection motion blur, with the shutter from a smoothed dt; clamp pixel luminance to about 14 before the MSAA resolve to stop glint flicker.
+  - Every material through one `patch()` that binds shared uniforms; an unpatched one gives NaN black blocks.
+  - Camera: per-shot lens, rack focus in dioptres, focus breathing, operator's hand (±5 cm, roll 0.2°), constant-speed moves cut mid-motion, dolly-zoom finale.
+  - Shots cut to the bars of the music; the audio clock is the master clock.
+  - **AI-reference loop:** render 4-5 key frames, have an image model (Flow / Nano Banana on Raul's account) repaint each as a live-action still keeping the composition, list the differences, implement them in code. Show Raul render | repaint side by side.
+  - Never overwrite a version: `versions/vN/`, and always show labelled before/after crops.
+  - Offline master: sub-frames per frame for true motion blur; encode in 2 s chunks straight to MP4 and join with the concat demuxer (raw H.264/HEVC concat jumps back).
 
 ## Raul's defaults
 

@@ -1,5 +1,5 @@
 ---
-name: video-studio
+name: "video-studio"
 description: "Video production on Raul's Windows laptop with GPU. Use to direct, build, edit, and render videos with the local tools, including CinemaOS for visual treatments, when the session runs on that laptop. In cloud sessions use video-studio-cloud instead."
 ---
 
@@ -42,7 +42,7 @@ These Windows install steps are untested on this laptop. Verify each one the fir
 
 ## 2a. CinemaOS · Choose visual support from the script
 
-When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the laptop inventory. Send it the script, constraints and the pertinent candidates from this router. Follow the [CinemaOS handoff](references/cinemaos.md) to get a visual brief. Use the [laptop routing notes](references/cinemaos-laptop.md) to confirm the builder and fallback. For production, test the critical visual beat first. For planning, report pending capabilities.
+When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the laptop inventory. Send it the script, constraints and the pertinent candidates from this router. Follow the CinemaOS handoff (the section "CinemaOS handoff" at the end of this file) to get a visual brief. Use the laptop routing notes (the section "CinemaOS laptop routing notes" at the end of this file) to confirm the builder and fallback. For production, test the critical visual beat first. For planning, report pending capabilities.
 
 Keep any given visual treatment or channel brief. If CinemaOS already supplied a brief, reuse it and check the tools on this machine. For a trim, conversion or other specified technical edit, go directly to that route.
 
@@ -110,7 +110,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A history, philosophy or biography documentary built from public-domain engravings, paintings and maps moved in step with the voice, recut as upright Shorts; also a paper-puppet story or an explorable map | Papermorph (see "Outside toolkits") | narrated-explainer when the visuals are drawn in code |
 | Final polish on a motion-graphics piece that looks like a moving slide deck | motionmaxxing (see "Outside toolkits") | |
 | A cinematic short, an ad or product film, a music video on his own song, or a long documentary built entirely in code with real camera language, 3D light and designed sound | cinecode (see "Outside toolkits") | |
-| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture with Chromium on the RTX (`--use-angle=d3d11`) | narrated-explainer around it |
+| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture with Chromium on the RTX (`--use-angle=d3d11`). For a landscape or hero structure from a reference image (sky, clouds, golden hour, filmed camera), its threejs-cinematic-scenes section; on the 4 GB RTX lower the sky and shadow quality first | narrated-explainer around it |
 | A short (6 s to 3 min) he wants to direct step by step: picking between 2-3 still options at each decision, a storyboard page he can pin notes on, then the animated film (launch, explainer, brand, demo, social, event or data video) | video-director (see "Outside toolkits") | |
 | Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
 | Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
@@ -130,7 +130,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Math, science, physics, philosophy diagrams, equations | Manim | Remotion or FFmpeg for titles/music |
 | 3D objects, product spins, abstract 3D, particles, space | Three.js inside Remotion | postprocessing, three.quarks |
 | Photoreal 3D stills or slow beauty shots | three-gpu-pathtracer in a page captured by Remotion, or Blender Cycles | |
-| Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building | Remotion for overlays |
+| Scene modelling, real 3D animation, rigs, final 3D renders | Blender: headless `bpy` scripts for renders, blender-mcp for interactive building. For a software interface or screen inside a 3D scene: build the UI as an HTML page, screenshot it at 3x as the texture, cut it into one slab per panel, keep every layout number in one `timeline.py` that the HTML, the Blender scene and the synthesized sound all read, and hide the big area lights from glossy rays (UI specular about 0.1, roughness about 0.3) or the screens mirror them as white blocks | Remotion for overlays |
+| A history or geography story that moves across one engraved paper map: flying camera, halftone cut-outs, marker ink, ransom-note numbers, all in code | the `map-story-collage` skill (Python, NumPy, OpenCV, Pillow, Natural Earth data; tested in the cloud 2026-12-07) | Remotion with D3 maps |
 | An exact hard-surface prop (instrument, gear, vessel, lettered plaque) or a part for the 3D printer, made in seconds | Forma (see "Outside toolkits") to GLB or STL, then Three.js or Blender | Blender modelling for organic shapes |
 | A themed vertical reel from a storyboard, or Raul's or Carina's talking-head take cut, face-tracked and dressed (text behind the head, themed captions, overlays), with a storyboard page to approve and a review page to leave notes per moment | ContentSkills (see "Outside toolkits") | video-editor-architect or CLIdeo for his learned reel style |
 | Data-driven charts, maps, networks | D3 in Remotion | |
@@ -142,7 +143,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Gaussian-splat scenes | Spark in Three.js | |
 | Music visualizer, beat-synced cuts | Essentia for tempo, beats and key (see `video-studio-cloud` 3e; no Windows wheels, so run it in WSL or in a cloud session), librosa for onsets and envelopes | Demucs to isolate vocals for lyric timing |
 | Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
-| Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction |
+| Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction; Chatterbox Multilingual V3 (github.com/resemble-ai/chatterbox, MIT, 0.5B, zero-shot cloning from a short reference, every output carries Resemble's inaudible PerTh watermark) as a third option, untested: check its Spanish against Qwen3-TTS before using it |
 | Photoreal generated shots: cinematic B-roll, establishing shots, an impossible image for NNHC, a still brought to life as a 3-15 s clip | Google Flow via flow-mcp (4t): stills free, clips on AI Plus credits | `image-prompt`, `veo-3` for prompt craft; QA 4g |
 | A short paper-collage B-roll clip that assembles itself under one narrated line | the gbro method on Flow (end of 4t) | Vox-style collage in code |
 | A heavy GPU job the 4 GB card can't take: free generated clips with Wan 2.2 (an approved still brought to life, slow background shots), a long upscale, a bigger model | Google Colab on the AI Plus account (4x) | Flow (4t) when motion or speed matter; Higgsfield |
@@ -163,6 +164,9 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Convert a recording or a TTS line into Raul's own voice, including singing | RVC (4l), only with his voice or someone's explicit consent | |
 | Music bed | `suno` / `suno-v6`, Flow Music, or Raul's tracks; free and local: ACE-Step 1.5 (4n) | |
 | A song he already has (Flow Music, Suno, his own) cut to the video: sections changing on the cuts, stems in and out per shot, exact length | music-fit (4w) | ReelCue's finish for the mix when installed |
+| An analogue look on footage or a finished clip: worn VHS tape, colour lag, tracking bands, a picture tube, halftone, film grain and print wear, tape and glitch transitions | VHS Productions (see "Outside toolkits") | crt-vector-video for our own phosphor-CRT engine |
+| Find every cut in a finished video or in footage (for music-fit cues, style-clone, picking Shorts) | PySceneDetect (BSD-3, `pip install scenedetect opencv-python-headless`; `scenedetect -i in.mp4 detect-adaptive list-scenes -n`). Tested 2026-12-05 in the cloud: both cuts of an 11.5 s test found to the frame in 2 s | FFmpeg scene detection; ReelCue's `video_analyzer.py` |
+| Follow several people across a shot when reframing to 9:16 (more than the one face MediaPipe tracks) | Ultralytics YOLO tracking (AGPL-3.0 code and weights: fine for running on our own videos, never ship it inside something we distribute) | MediaPipe for a single face |
 | An original score composed for the cut from samples and synthesis, in the feel of a reference video, with synced SFX and dialogue kept | ReelCue (see "Outside toolkits") | |
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (4o), then master to target (4d) | |
 | A real recorded sound, ambience or music track under a free licence (rain, a bell, a crowd, a period instrument) | Openverse search (4p) | Stable Audio SFX (4k) when nothing fits |
@@ -411,7 +415,7 @@ These prices are a fallback. Before quoting, call `flow_models` (free): it retur
 5. Call `flow_wait` in a loop until `finished` is true. Jobs run one at a time, with a random 25-70 s pause between them. Measured on 2026-12-04: about 108 s per image and about 94 s for an 8 s clip at 720p. Every job reports `charged` (yes / no / maybe) and, when it fails, `next_action`: follow it. "maybe" means it failed after submitting: check `flow_assets` and use `flow_download` if the clip is there, never generate it again first. An "unusual activity" refusal is not charged and is retried once automatically from a reloaded page; if it fails again, stop generating for 30-60 minutes.
 6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the studio project folder. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
 
-**Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
+**Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For collage work, generate empty rooms and backgrounds apart from the people and objects, and put each person or object on a flat bright green background (white backgrounds cut out badly); key it out with FFmpeg `colorkey` or rembg. Keep the same style line and light direction in every prompt. Music notes, symbols and icons drawn from font glyphs read as fake: generate them hand-drawn instead. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
 
 **Output and finishing**
 - Specs: video comes out at 1280×720, 24 fps, H.264, with its own generated ambient sound (AAC). Images come out at 1376×768 (16:9) or 768×1376 (9:16).
@@ -465,7 +469,7 @@ Tested and approved by ear 2026-12-05 on the laptop: Flow Music "Futuro Cotidian
 ### 4x. Google Colab GPUs (Wan 2.2 and other heavy jobs)
 Since 2026-09-22 Google AI plans include premium Colab. AI Plus gives priority access to faster accelerators (T4, L4, A100 when free), but no Premium GPUs and no background execution (Ultra only): keep the browser tab open and jobs under about an hour. Use the Google account that holds AI Plus (the Somos Ryzen account); outputs go to that account's Drive.
 
-**How it runs.** As notebooks Raul opens in the browser: Claude writes the `.ipynb` into `C:\Users\hp\Videos\colab-wan22\` (or the project folder), Raul uploads it in Colab, picks the runtime and runs all. The official CLI (github.com/googlecolab/google-colab-cli, Apache-2.0) is Linux and macOS only and its hosts (colab.research.google.com, colab.pa.googleapis.com, oauth2.googleapis.com, accounts.google.com) are blocked in both the cloud and the laptop sandbox; it becomes an option only if Raul allows those hosts. Colab itself reaches Hugging Face, so models download there (about 31 GB for Wan 2.2 5B, a few minutes; set an `HF_TOKEN` secret for faster downloads). Read results back with the Google Drive connector when it is on that account.
+**How it runs.** As notebooks Raul opens in the browser: Claude writes the `.ipynb` into `C:\Users\hp\Videos\colab-wan22\` (or the project folder), Raul uploads it in Colab, picks the runtime and runs all. The official CLI (github.com/googlecolab/google-colab-cli, Apache-2.0) is Linux and macOS only. Raul allowed its hosts for the cloud sandbox on 2026-12-07, so a cloud session can drive his Colab directly (`video-studio-cloud` 3f19): SDXL levels for an infinite zoom (about 13 s per image on an L4) and GPU capture of heavy three.js scenes (0.10 s per 1080p-wide frame, tested 2026-12-08). From the laptop, notebooks remain the route. Colab itself reaches Hugging Face, so models download there (about 31 GB for Wan 2.2 5B, a few minutes; set an `HF_TOKEN` secret for faster downloads). Read results back with the Google Drive connector when it is on that account.
 
 **Notebook rules (learned the hard way).** Set `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` in the first cell, before importing torch. Generate with `output_type='latent'` and `torch.save` the latents to Drive before decoding, so a failure at the end doesn't lose the run; then free the transformer and text encoder, move the VAE (float32) to the GPU, `vae.enable_tiling()`, undo the latent normalisation (`latents / (1/latents_std) + latents_mean`) and decode. Without tiling the VAE ran out of memory on an L4 after 17 minutes of generation. Export with `export_to_video(..., fps=24, quality=9)`: the default quality 5 gave a 138 KB file for 5 s. Log every step and every error to a `log.txt` in Drive. A T4 (16 GB, no real bfloat16) is not worth it for Wan at 720p: wait for an L4.
 
@@ -714,6 +718,9 @@ github.com/bmz404/ReelCue (MIT code and docs; its example films are not MIT; v1.
 
 Analyzer and finish tested 2026-12-05 inside music-fit (read-only use); its own composition workflow not yet run.
 
+### VHS Productions (69 analogue filters for any footage)
+github.com/dmitrykurash/vhs-productions (MIT). The filters, the stack address grammar, the export recipe and its timings are in `video-studio-cloud` 3f18 (tested there 2026-12-07). On the laptop run `npm start` in its folder and use the editor in Chrome, where the RTX makes previews and exports much faster than the cloud's 0.85 s per frame; Raul can also use vhs.productions directly, since his file never leaves the browser. Same rule: never use its sample footage in our videos.
+
 ### ContentSkills (themed reels and talking-head edits from a storyboard)
 github.com/blotato/contentskills (MIT). Full rules, exclusions and the tested cloud recipe are in `video-studio-cloud` 3f15. On the laptop run the full `npm run setup` (about 2.5 GB in `.tools/`, Node 22+, FFmpeg, uv; watch for Windows Smart App Control blocking its Python): that adds the transcriber, so `npm run cut <name> <raw.mp4> -- --list` removes stumbles and silences, `npm run footage <name> clean.mp4 words.json --theme historical` finds the face and writes a starter storyboard, and `npm run voice <name> -- --from <recording>` times a Spanish voice take. Pass `--model small` (multilingual) wherever it transcribes, since `small.en` is English only. `npm run dashboard` serves the storyboard and review pages at localhost:4600. Same exclusions as in the cloud: no gta6, no look-alike app kits, no mushroom presenter, no paid generate or scheduler.
 
@@ -921,3 +928,37 @@ Tested in the cloud 2026-11-17 (a 67 s sample analysed in 5.6 min on 2 CPUs); no
 ## 6. Handoffs to existing skills
 
 Script/hook: `short-form-video-script`, `hook-writer`, `youtube-shorts`. Thumbnails: `thumbnail-design`. Captions craft: `captions-and-clipping`. Voice direction: `ai-voiceover`. Music: `suno-v6`. Publishing metadata: `youtube-publishing-and-metadata`. Use them for the words and strategy; this skill owns the building and rendering.
+
+### CinemaOS handoff (llamada a CinemaOS)
+
+**Fuente de dirección:** la skill instalada `cinemaos-produccion`. Cargá su entrada vigente cuando haga falta resolver la puesta en imagen de un guion o una idea. En un entorno con activación de skills, usá esa función para pedir `cinemaos-produccion`. Si el entorno trabaja con archivos, leé el `SKILL.md` vigente de esa skill y las referencias que indique. En un proyecto configurado con ambos archivos, usá el CinemaOS que el proyecto identifique como fuente.
+
+### Qué le pasa Video Studio
+
+- Guion o idea, audiencia, formato, duración, estética fijada y los materiales inspeccionados.
+- Inventario de la sesión y rutas pertinentes del router activo. Marcá qué herramientas y entradas están verificadas, pendientes o no disponibles.
+- Pedile a CinemaOS que defina la función de cada bloque y el soporte visual que la cumple, con una justificación y un criterio de prueba. Esta llamada termina en un encargo de dirección; Video Studio retoma la ejecución después.
+
+| ID y tiempo | Función narrativa | Soporte y acción visible | Recursos, evidencia o procedencia | Prueba observable |
+|---|---|---|---|---|
+| B01 · estimado | Qué debe entender o sentir el público | Qué ve al entrar, qué cambia y qué ve al salir | Referencia, material, dato o condición por confirmar | Cómo comprobar la intención con la prueba más pequeña razonable |
+
+### Qué retoma Video Studio
+
+Validá la ruta con tu inventario y las recetas de tu versión. Registrá herramienta primaria, alternativa viable y prueba previa al render. Si el soporte propuesto requiere algo no disponible, conservá su función y adaptá la ejecución. Usá el encargo recibido si CinemaOS ya lo produjo en este trabajo. Una edición técnica definida, como recorte, conversión o reencuadre, entra directamente a su ruta.
+
+Si `cinemaos-produccion` no está disponible, señalalo. Podés preparar una recomendación provisional con la tabla del Studio o continuar una ejecución ya especificada. El próximo encargo creativo vuelve a cargar la skill cuando esté disponible.
+
+### CinemaOS laptop routing notes (selección de herramientas en la laptop)
+
+Pedile primero la dirección del soporte gráfico a la skill instalada siguiendo la llamada a CinemaOS (sección anterior). Esta tabla amplía las opciones de ejecución para Video Studio local. Elegí según la función del plano que devuelva CinemaOS, el inventario de la sección 2 y la tabla del router.
+
+| Necesidad de la pieza | Ruta local | Prueba y alternativa |
+|---|---|---|
+| Rótulos, composición 2D, datos o animación precisa | Remotion, D3 o Manim según el tipo de información. Usá las unidades, etiquetas y fuente del dato. | Probá el estado inicial, el cambio y el estado final. Si hay problemas de navegador o rendimiento, conservá el dato y el diseño en estados fijos, o dibujalos con Pillow y componelos con FFmpeg si están disponibles. |
+| Pieza en 3D con geometría, cámara y luz que necesiten control | Blender con blender-forge cuando haga falta una escena editable o un render con materiales. Three.js o webgl-film para escenas de código cuando eso favorezca la integración. | Confirmá el renderizador efectivo y hacé un fotograma o un fragmento con la geometría representativa. Si el efecto depende solo del encuadre, un diagrama, un modelo simplificado o un paralaje pueden sostener el mismo plano. |
+| Acabado generado para una metáfora, un fondo o una reconstrucción identificada | ComfyUI para material generado cuando el modelo y su memoria quepan en el equipo. Para planos que requieran otra capacidad, considerá las rutas de servicio externo ya descritas en Video Studio, según disponibilidad y autorización. | Validá primero un fotograma o clip breve. Antes de comprometer duración o costo, comprobá modelos y recursos, y mantené el encargo medio-independiente. Un gráfico, maqueta o rodaje propio puede conservar la función del plano. |
+| Datos documentales, personas o archivo | Material propio o autorizado que sostenga la afirmación. Usá gráficos precisos para relaciones y archivo con su contexto. | Registrá procedencia y permiso. Una animación o imagen generada puede ilustrar una idea o una reconstrucción identificada. Cuando falte evidencia, mantené la afirmación pendiente o reformulala. |
+| Material grabado que necesita otro soporte | Editá el material propio con las rutas de montaje del router. Si hay un pedido técnico definido, entrá directo por edición, conversión o reencuadre. | Conservá la decisión estética aprobada. Si se agrega un apoyo visual, indicá qué aclara y comprobá voz, legibilidad y continuidad en el encuadre final. |
+
+Si la laptop no está accesible o la ruta elegida no es viable, llevá a Cloud el mismo encargo de CinemaOS. Volvé a comprobar herramientas y activos en el destino nuevo. Mantené la función visual, las restricciones editoriales y la prueba, aunque cambie la implementación.

@@ -231,6 +231,9 @@ github.com/bmz404/ReelCue (MIT code and docs; its example films are not MIT; v1.
 
 Analyzer and finish tested 2026-12-05 inside music-fit (read-only use); its own composition workflow not yet run.
 
+### VHS Productions (69 analogue filters for any footage)
+github.com/dmitrykurash/vhs-productions (MIT). The filters, the stack address grammar, the export recipe and its timings are in `video-studio-cloud` 3f18 (tested there 2026-12-07). On the laptop run `npm start` in its folder and use the editor in Chrome, where the RTX makes previews and exports much faster than the cloud's 0.85 s per frame; Raul can also use vhs.productions directly, since his file never leaves the browser. Same rule: never use its sample footage in our videos.
+
 ### ContentSkills (themed reels and talking-head edits from a storyboard)
 github.com/blotato/contentskills (MIT). Full rules, exclusions and the tested cloud recipe are in `video-studio-cloud` 3f15. On the laptop run the full `npm run setup` (about 2.5 GB in `.tools/`, Node 22+, FFmpeg, uv; watch for Windows Smart App Control blocking its Python): that adds the transcriber, so `npm run cut <name> <raw.mp4> -- --list` removes stumbles and silences, `npm run footage <name> clean.mp4 words.json --theme historical` finds the face and writes a starter storyboard, and `npm run voice <name> -- --from <recording>` times a Spanish voice take. Pass `--model small` (multilingual) wherever it transcribes, since `small.en` is English only. `npm run dashboard` serves the storyboard and review pages at localhost:4600. Same exclusions as in the cloud: no gta6, no look-alike app kits, no mushroom presenter, no paid generate or scheduler.
 

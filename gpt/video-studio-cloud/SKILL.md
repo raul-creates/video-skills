@@ -1,5 +1,5 @@
 ---
-name: video-studio-cloud
+name: "video-studio-cloud"
 description: "Video production in a cloud sandbox, when the session is not running on Raul's Windows laptop. Use to direct, build, edit, and render explainers, Shorts, motion graphics, and 3D with CinemaOS and the tools available in the session. On the laptop use video-studio instead."
 ---
 
@@ -49,7 +49,7 @@ When a request needs something missing here, say so in one line and offer the fa
 
 ## 1a. CinemaOS · Choose visual support from the script
 
-When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the cloud capability check. Send it the script, constraints and the pertinent candidates from this router. Follow the [CinemaOS handoff](references/cinemaos.md) to get a visual brief. Then use the current routing table to confirm the builder and fallback. For planning, report pending capabilities. For production, use the brief to drive the test render and final QA.
+When a script or idea needs a visual treatment, load the installed `cinemaos-produccion` skill and read its current instructions after the cloud capability check. Send it the script, constraints and the pertinent candidates from this router. Follow the CinemaOS handoff (the section "CinemaOS handoff" at the end of this file) to get a visual brief. Then use the current routing table to confirm the builder and fallback. For planning, report pending capabilities. For production, use the brief to drive the test render and final QA.
 
 Keep any given visual treatment or channel brief. For a trim, conversion or other specified technical edit, go directly to that route. If CinemaOS already supplied a brief, use it and reconcile any tooling differences with this session.
 
@@ -114,7 +114,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A history, philosophy or biography documentary built from public-domain engravings, paintings and maps moved in step with the voice, recut as upright Shorts; also a paper-puppet story or an explorable map | Papermorph (see "Outside toolkits") | narrated-explainer when the visuals are drawn in code |
 | Final polish on a motion-graphics piece that looks like a moving slide deck | motionmaxxing (see "Outside toolkits") | |
 | A cinematic short, an ad or product film, a music video on his own song, or a long documentary built entirely in code with real camera language, 3D light and designed sound | cinecode (see "Outside toolkits") | |
-| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture is slow here on SwiftShader, give a time estimate | narrated-explainer around it |
+| A hero 3D moment in true film light built from hand-written shaders with an HDR bloom and grade chain (fire, molten metal, glass, plasma, a zoom from a beach to an atom, a glowing circuit city), or a short interactive 3D film to publish as an artifact | `webgl-film` skill (1-3 scenes by default; cost estimate to Raul before more); capture is slow here on SwiftShader, give a time estimate. For a landscape or hero structure from a reference image (sky, clouds, golden hour, filmed camera), its threejs-cinematic-scenes section | narrated-explainer around it |
 | A short (6 s to 3 min) he wants to direct step by step: picking between 2-3 still options at each decision, a storyboard page he can pin notes on, then the animated film (launch, explainer, brand, demo, social, event or data video) | video-director (see "Outside toolkits") | |
 | Isometric cut-away figure of a machine, instrument or mechanism that comes apart (an engine, a clock, a concept shown as a physical device) | Anatomy (see "Outside toolkits") | anatomy-reveal when it has to be a finished film of one object |
 | Quiet isometric line figure as B-roll or a section card (a field of pillars, layered window, conveyor, turntable, an idea as a minimal object) | hairline (see "Outside toolkits") | |
@@ -155,6 +155,9 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Talking-head take into a vertical reel | laptop only (video-editor-architect and CLIdeo need Whisper); here only the render of an edit already made (see "Outside toolkits") | |
 | Music bed | `suno` / `suno-v6` skills, or Raul's own tracks; free local generation (ACE-Step 1.5) only on the laptop | Google Flow Music drafts and temp beds only on the laptop (`video-studio` 4t2; no clear commercial licence, so not for monetized uploads) |
 | A song Raul already has (Flow Music, Suno, his own) cut to the video's cuts from its stems | music-fit (3f17) | |
+| A history or geography story that moves across one engraved paper map: flying camera, halftone cut-outs, marker ink, ransom-note numbers, all drawn in code | the `map-story-collage` skill. Tested here 2026-12-07: fonts from Google Fonts and Natural Earth data from GitHub download fine, 5 QC stills in 16 s; its look and story rules are in its own SKILL.md (one yellow accent on paper, period borders and names, no likenesses, every date and number checked) | Remotion with D3 maps; the Vox-style collage route |
+| An analogue look on footage or a finished clip: worn VHS tape, colour lag, tracking bands, a picture tube or monochrome monitor, halftone, film grain and print wear, tape and glitch transitions | VHS Productions (3f18) | crt-vector-video for our own phosphor-CRT engine |
+| Find every cut in a finished video or in footage (for music-fit cues, style-clone, picking Shorts) | PySceneDetect (BSD-3, `pip install --break-system-packages scenedetect opencv-python-headless`; `scenedetect -i in.mp4 detect-adaptive list-scenes -n`). Tested here 2026-12-05: both cuts of an 11.5 s test found to the frame in 2 s | FFmpeg scene detection |
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (3f), then master to target (3b) | |
 | A real recorded sound, ambience or music track under a free licence | Openverse on the laptop (`video-studio` 4p; its API is blocked here): ask Raul to attach CC0 or CC BY files, or use Suno | |
 | Any voice or final mix | Pedalboard chain + pyloudnorm (3b) | |
@@ -182,3 +185,23 @@ Section references such as 3b or 3g point into those files.
 ## 5. Handoffs to existing skills
 
 Script/hook: `short-form-video-script`, `hook-writer`, `youtube-shorts`. Thumbnails: `thumbnail-design`. Captions craft: `captions-and-clipping`. Voice direction: `ai-voiceover`. Music: `suno-v6`. Publishing metadata: `youtube-publishing-and-metadata`. Use them for the words and strategy; this skill owns the building and rendering.
+
+### CinemaOS handoff (llamada a CinemaOS)
+
+**Fuente de dirección:** la skill instalada `cinemaos-produccion`. Cargá su entrada vigente cuando haga falta resolver la puesta en imagen de un guion o una idea. En un entorno con activación de skills, usá esa función para pedir `cinemaos-produccion`. Si el entorno trabaja con archivos, leé el `SKILL.md` vigente de esa skill y las referencias que indique. En un proyecto configurado con ambos archivos, usá el CinemaOS que el proyecto identifique como fuente.
+
+### Qué le pasa Video Studio
+
+- Guion o idea, audiencia, formato, duración, estética fijada y los materiales inspeccionados.
+- Inventario de la sesión y rutas pertinentes del router activo. Marcá qué herramientas y entradas están verificadas, pendientes o no disponibles.
+- Pedile a CinemaOS que defina la función de cada bloque y el soporte visual que la cumple, con una justificación y un criterio de prueba. Esta llamada termina en un encargo de dirección; Video Studio retoma la ejecución después.
+
+| ID y tiempo | Función narrativa | Soporte y acción visible | Recursos, evidencia o procedencia | Prueba observable |
+|---|---|---|---|---|
+| B01 · estimado | Qué debe entender o sentir el público | Qué ve al entrar, qué cambia y qué ve al salir | Referencia, material, dato o condición por confirmar | Cómo comprobar la intención con la prueba más pequeña razonable |
+
+### Qué retoma Video Studio
+
+Validá la ruta con tu inventario y las recetas de tu versión. Registrá herramienta primaria, alternativa viable y prueba previa al render. Si el soporte propuesto requiere algo no disponible, conservá su función y adaptá la ejecución. Usá el encargo recibido si CinemaOS ya lo produjo en este trabajo. Una edición técnica definida, como recorte, conversión o reencuadre, entra directamente a su ruta.
+
+Si `cinemaos-produccion` no está disponible, señalalo. Podés preparar una recomendación provisional con la tabla del Studio o continuar una ejecución ya especificada. El próximo encargo creativo vuelve a cargar la skill cuando esté disponible.

@@ -1,5 +1,15 @@
 # Cambios
 
+## 2026-12-08
+- Google Colab desde la nube (video-studio-cloud 3f19): la línea de comandos de Colab maneja la GPU de la cuenta Somos Ryzen. Hay comandos, tiempos medidos y una receta para usar la GPU NVIDIA en Chrome.
+- El 3D pesado se captura en una L4 de Colab: 0,10 s por cuadro contra 2,35 s por software, unas 23 veces más rápido. Un tráiler de 64 s se renderizó en unos 3 minutos. Hay que fijar la resolución y proteger los shaders contra NaN, que la GPU NVIDIA produce y el modo por software esconde.
+- webgl-film: método de escenas cinematográficas desde una imagen de referencia (threejs-cinematic-scenes, MIT): valores de color, luz, cámara y desenfoque de movimiento ya calibrados, un catálogo de errores y un circuito de revisión con Nano Banana.
+
+## 2026-12-07
+- VHS Productions: 69 filtros analógicos para cualquier material (probado: 4 s de clip en 99 s).
+- PySceneDetect para encontrar los cortes de un video; seguimiento de varias personas con YOLO y voces con Chatterbox como opciones en la laptop.
+- Pasaje de CinemaOS a Video Studio, y notas para elegir herramientas en la laptop.
+
 ## 2026-12-06
 - Las descripciones de video-studio y video-studio-cloud vuelven a decir cuál usar en la laptop y cuál en la nube.
 - Video Studio Cloud y Video Studio local consultan la skill instalada `cinemaos-produccion` para elegir soporte visual por bloque. El router activo ejecuta el encargo según las capacidades comprobadas de la sesión.
