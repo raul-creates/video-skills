@@ -92,6 +92,8 @@ ff.stdin.close(); assert ff.wait() == 0   # then rename film.tmp.mp4 -> film.mp4
 
 ## Verification: measure, don't assume
 
+**Real GPU before delivery.** SwiftShader hides NaNs that NVIDIA cards produce (tested on a Colab L4, 2026-12-08). From day one, end every post pass with `if (any(isnan(o)) || any(isinf(o))) o = vec4(0,0,0,1);` and do the same at the end of scene materials, and in capture mode disable any adaptive resolution. Before an MP4 is called done, render at least six moments on a real GPU (Colab or the laptop RTX) and look for black blotches or blocks.
+
 Run this before calling an MP4 done. Write each check as a script in `tools/` and save its result as JSON next to the film.
 
 - **Determinism.** Render about 10 frames in order and the same frames in shuffled order through `renderAt`; the PNG bytes must match.

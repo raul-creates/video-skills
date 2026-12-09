@@ -138,6 +138,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Cut one of his long videos (NNHC episode, Carina session, livestream) into stand-alone vertical Shorts | `clips` from Melvynx (see "Outside toolkits", Vox-style collage section) | |
 | Paper-collage segment (halftone cut-out, torn paper, stop-motion) for history or philosophy | Vox-style collage (see "Outside toolkits") | |
 | A specific vertical reel format around Raul speaking (trial reels A/B, graphics behind him, tier list, orbiting photos) | Talking-head reel styles (see "Outside toolkits") | |
+| One calm, single effect on a moment of a talking-head reel or podcast clip (ABRAZO, NNHC, Carina): huge words as said, small middle captions, a title behind the head, proof photos behind the head, pictures of named things popping in a row, a stacked three-word title, the clip as a card on a cutting mat or on cream | Naomi's editing cookbook (see "Outside toolkits") | Talking-head reel styles, ContentSkills |
 | Kinetic text, titles, lower thirds, social promos, data/charts animating, templated series | Remotion | Anime.js, Motion or GSAP; Lottie |
 | Raul asks to try raea, or the trial below has passed and a Remotion-style piece needs a much faster GPU render | raea (experimental, see "Outside toolkits") | |
 | Math, science, physics, philosophy diagrams, equations | Manim | Remotion or FFmpeg for titles/music |

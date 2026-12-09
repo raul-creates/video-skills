@@ -248,6 +248,16 @@ These prices are a fallback. Before quoting, call `flow_models` (free): it retur
 - Sound: replace the generated sound or duck it under the mix, and master with 4d.
 - QA: run 4g, and look through every camera move at about 8 frames a second, since morphs happen mid-move.
 
+**Animated AI shorts on Flow: character first.** Ideas taken from the @linusscales free kit (3 skills and a 10-prompt PDF, 2026-12-08; no licence, so ideas only: never copy its prompts or skills into the shared repo). The package can be written in any session; only the generation needs the laptop.
+- **Character reference first.** Make one sheet of the main character on a plain paper ground: full body front, three-quarter, a neutral medium close-up and a close-up with the story's emotion. Give the character one simple, high-contrast signature detail that never changes (a red scarf, a bandaged arm, a hat). Generate 4 variations (free), keep one, and pass it as the reference or first frame of every shot (`flow_character` or `first_frame: "asset:..."`). This is what stops faces and outfits drifting between shots.
+- **Package order:** 3 title options; the script for the ear at about 2.5 words a second; a shot table (number, seconds, narration line, what we see, camera, reason to cut); the style-lock prompt; one prompt per shot; voice direction; one line of music; the edit. Raul approves titles and script before the shot prompts are written.
+- **Shot prompts:** 4-6 s, one action, light and camera named, "in the exact style of the reference image", and always no on-screen text, logos or speech. Captions only in the edit. Draft at 360p, finals at 720p plus the free upscale.
+- **Story rules:** the first 2 seconds show the strangest or most emotional image of the whole piece, never a logo or a slow establishing shot ("In 1963..." goes on screen in shot 3 or 4, not first). One question opened by the hook and answered in the last 3 seconds. Pick stories with one unforgettable physical detail.
+- **Three starting formats** (always with our own cast, palette and look, never a channel's characters):
+  - 2D cel true story with a twist, 30-60 s: held poses with small movements, slow push-ins, a crash zoom on the key moment, faces do the acting. Fits ABRAZO and Archivo Gerardo stories about real seekers and history. The free, code-drawn alternative is the `ink-cel-cartoon` skill.
+  - A simple character in a toy-like 3D world explaining "why X works", 40-60 s: the obvious fix fails physically, then the clever fix appears as a diagram inside the world, with a cut every 1-2 s.
+  - A warm 3D everyday moment, 15-25 s, often with music and ambience only: a face with a clear emotion, a small disappointment, one gesture, then hold the payoff.
+
 **Rules**
 - YouTube requires the "altered or synthetic content" disclosure for realistic generated footage: remind Raul when an NNHC upload uses Flow shots.
 - A character made from a photo of a real-looking person can make stills, but Flow may refuse video with it. Draw characters from a description with `flow_character`.

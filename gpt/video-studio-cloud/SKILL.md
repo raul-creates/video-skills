@@ -133,6 +133,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Cut one of his long videos (NNHC episode, Carina session, livestream) into stand-alone vertical Shorts | `clips` from Melvynx (see "Outside toolkits", Vox-style collage section) | |
 | Paper-collage segment (halftone cut-out, torn paper, stop-motion) for history or philosophy | Vox-style collage (see "Outside toolkits") | |
 | A specific vertical reel format around Raul speaking (trial reels A/B, graphics behind him, tier list, orbiting photos) | Talking-head reel styles (see "Outside toolkits") | |
+| One calm effect on a talking-head or podcast clip (cutting-mat card, clip on cream, stacked title, slide-up with pictures, title behind the head) | Naomi's editing cookbook (`video-studio`, "Outside toolkits"; own licence, never copied into the shared repo). Tested here 2026-12-08: `gridmat`, `titlestack`, `clipsonwhite`, `slideup` run fast; cut-out recipes run but slowly on CPU (about 3 s per frame); caption recipes need faster-whisper models from Hugging Face, which this sandbox blocks: do those on the laptop | |
 | Kinetic text, titles, lower thirds, social promos, data/charts animating, templated series | Remotion | Anime.js, Motion or GSAP for easing, Lottie for prebuilt animations |
 | Math, science, physics, philosophy diagrams, equations building up | Manim | Remotion or FFmpeg to add titles/music |
 | 3D objects, product spins, abstract 3D, particles, space scenes | Three.js inside Remotion | postprocessing (bloom, DOF), three.quarks (particles) |

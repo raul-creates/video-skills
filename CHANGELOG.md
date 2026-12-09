@@ -1,6 +1,9 @@
 # Cambios
 
 ## 2026-12-08
+- Captura en la GPU de Colab, render completo probado: hay que fijar la resolución adaptativa y proteger cada pasada contra NaN, porque la GPU NVIDIA los produce y el modo por software los esconde. webgl-film suma la regla de probar en una GPU real antes de entregar.
+- Recetario de edición de Naomi Metzger (video-studio y la versión nube): 11 efectos sobrios, uno por momento, para reels con alguien hablando a cámara. Tiene licencia propia: libre para editar videos propios, monetizados incluidos, pero sin redistribución. Por eso acá solo queda el enlace; cada uno lo instala desde el repo de ella.
+- Cortos animados con Flow, empezando por el personaje (sección 4t de video-studio): primero una hoja del personaje con un detalle fijo, después el paquete con títulos, guion, tabla de tomas y un prompt por toma, más tres formatos de partida. Son ideas del kit de @linusscales, que no tiene licencia, así que no se copió nada de su texto.
 - Google Colab desde la nube (video-studio-cloud 3f19): la línea de comandos de Colab maneja la GPU de la cuenta Somos Ryzen. Hay comandos, tiempos medidos y una receta para usar la GPU NVIDIA en Chrome.
 - El 3D pesado se captura en una L4 de Colab: 0,10 s por cuadro contra 2,35 s por software, unas 23 veces más rápido. Un tráiler de 64 s se renderizó en unos 3 minutos. Hay que fijar la resolución y proteger los shaders contra NaN, que la GPU NVIDIA produce y el modo por software esconde.
 - webgl-film: método de escenas cinematográficas desde una imagen de referencia (threejs-cinematic-scenes, MIT): valores de color, luz, cámara y desenfoque de movimiento ya calibrados, un catálogo de errores y un circuito de revisión con Nano Banana.
