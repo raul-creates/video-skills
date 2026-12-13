@@ -1,5 +1,16 @@
 # Cambios
 
+## 2026-12-13
+- Colab por la API oficial (video-studio-cloud 3f18b y video-studio 4x): el entorno con GPU queda listo en segundos, el código se ejecuta y uno puede reengancharse si pasa de 10 minutos, y los archivos van y vienen por HTTP. Con esto se renderizó el outro de ABRAZO en una T4: 270 cuadros a 1080p en 23 s.
+- Scarlet: en la laptop se maneja por su servidor MCP y en Colab corre su motor sin interfaz. Ahí se compiló, pasó su prueba completa y exportó un archivo real.
+- Revisión de los 104 repos citados (3f20, con una receta para repetirla):
+  - Forma pasó a GPL-3.0 y ahora se llama Sculta.
+  - simcraft tiene licencia MIT.
+  - CLIdeo ya no está en GitHub; para reels a cámara quedan video-editor-architect y Scarlet.
+  - El repo de OpenFilm es privado, pero el paquete npm sigue publicado.
+- HyperFrames 0.10.40 vuelto a probar: ya no necesita el arreglo de GSAP.
+- webgl-film suma las skills de Meng To (MIT): oficio de cine y piezas de escena en three.js.
+
 ## 2026-12-08
 - givemotion (MIT): motor de video en HTML pensado para agentes. Revisa la página antes de renderizar, ubica las escenas sobre las palabras de la narración, mezcla el audio en la página, saca capas transparentes y en las correcciones re-renderiza solo las partes que cambiaron. Probado en la nube: 1080p a unos 28 cuadros por segundo, unas diez veces más rápido que Remotion acá.
 - Captura en la GPU de Colab, render completo probado: hay que fijar la resolución adaptativa y proteger cada pasada contra NaN, porque la GPU NVIDIA los produce y el modo por software los esconde. webgl-film suma la regla de probar en una GPU real antes de entregar.

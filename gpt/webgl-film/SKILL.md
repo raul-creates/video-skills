@@ -109,6 +109,14 @@ Run this before calling an MP4 done. Write each check as a script in `tools/` an
 - Seed the synthesis and confirm two renders give the same WAV hash.
 - Claude can't listen: say plainly that Raul should listen before publishing.
 
+## Meng To's three.js craft skills (MIT)
+
+github.com/MengTo/Skills (MIT, Meng To; about 120 short skills, checked 2026-12-09). Each is 20-60 lines of tested craft from his own pages, games and films. Clone it when a scene needs one and read only that SKILL.md; never reuse his scenes or films.
+
+- **Film craft** (`agent-skills/procedural-film/`): `direct-procedural-short-films` (give a gesture an intention, let the cut and sound carry it), `design-motion-for-shot-transitions` (carry a shot into the next through a reflection, a matched shape or a change of speed), `block-first-person-camera-motion`, `light-photorealistic-threejs-sets` (fix silhouette and support first, material second, wear third; wear where things touch; judge at delivery size after the encode), and `animate-chrome-wordmarks` (liquid metal beads that form a supplied logo, with a baker for our own lettering: a logo sting for ABRAZO).
+- **Scene pieces** (`agent-skills/3d/`): `3d-sky-rays`, `3d-underwater-god-rays`, `3d-ultra-realistic-water`, `3d-harbour-water`, `3d-falling-leaves`, `3d-four-seasons`, `animate-procedural-birds`, `ride-particles-and-clouds`, `3d-paper-material`, `3d-wood-material`, `3d-construction-sequence`, `hover-particle-dissolve`, `interactive-topography`, `scroll-fisheye-dolly-zoom`, `control-camera-lenses`.
+- **Illustration looks** (`agent-skills/illustration/`): 15 prompt styles (ink sketch, grainy gouache, halftone line, one line, vintage emblem and more) for Flow or Nano Banana stills and texture plates.
+
 ## Cinematic scene from a reference image (threejs-cinematic-scenes, MIT)
 
 github.com/michaelheina/threejs-cinematic-skill-for-agents (MIT, Michael Heina, 2026-12): a skill plus the full source of a 64 s, 12-shot real-time trailer (three.js r187, about 4,500 lines; trees from ez-tree, MIT). Use it when the piece is a landscape or a hero structure with sky, light, weather and a camera that reads as filmed, not a single shader moment. Our architecture above stays; this adds tuned numbers and a review method. Study its example, never reuse its tower, world or story, and never its `music-a.mp3` (ElevenLabs) or its sound names.
