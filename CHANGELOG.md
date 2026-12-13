@@ -10,6 +10,7 @@
   - El repo de OpenFilm es privado, pero el paquete npm sigue publicado.
 - HyperFrames 0.10.40 vuelto a probar: ya no necesita el arreglo de GSAP.
 - webgl-film suma las skills de Meng To (MIT): oficio de cine y piezas de escena en three.js.
+- Forma se llama ahora Sculta (comandos `sculta`, npm `sculta-3d`): los dos video-studio quedan alineados con blender-forge, que manda para modelar.
 
 ## 2026-12-08
 - givemotion (MIT): motor de video en HTML pensado para agentes. Revisa la página antes de renderizar, ubica las escenas sobre las palabras de la narración, mezcla el audio en la página, saca capas transparentes y en las correcciones re-renderiza solo las partes que cambiaron. Probado en la nube: 1080p a unos 28 cuadros por segundo, unas diez veces más rápido que Remotion acá.
