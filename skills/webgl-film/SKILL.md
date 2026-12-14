@@ -100,6 +100,30 @@ Run this before calling an MP4 done. Write each check as a script in `tools/` an
 - Seed the synthesis and confirm two renders give the same WAV hash.
 - Claude can't listen: say plainly that Raul should listen before publishing.
 
+## Volumetric clouds, after Cloud Lab (ideas only)
+
+github.com/lovisdotio/cloud-lab (Lovis Odin, 2026-12-12; WebGL 2, about 1,800 lines, no dependencies; live at cloud-lab-lovis.vercel.app, with a film at `?film=1`). The README invites copying `engine/`, but the repo has **no licence file**, so treat it as ideas only until the author adds one; never copy its shaders or noise tile. When a film needs clouds you can fly into (a sky to cross, a sunset rim, a storm opening), build ours this way:
+
+- **Form apart from light.** A cloud family (cumulus, cumulonimbus, cirrus, lenticular, mammatus, stratocumulus, supercell, a sea of clouds) and a lighting rig (gold, silver backlight, moonlight and so on) are separate choices over the same seed, so the light can change without the cloud or the wind phase jumping.
+- **Pipeline:** seeded ellipsoids baked into a coarse signed distance field (about 112 x 80 x 112), eroded per family with tileable 3D noise into a density volume (about 160 x 112 x 160), then a smaller light cache (about 96 x 72 x 96) holding optical depth, upper and lower visibility and lit mass, then the ray march: local extinction, a mix of several Henyey-Greenstein lobes for forward scattering, a few attenuated orders for multiple scattering, then air shafts, temporal accumulation, tone mapping, bloom and grain.
+- **Keep a fixed step through clear air.** Warped density can't bound the distance to the next cloud, and skipping ahead loses thin backlit filaments.
+- **Motion** comes from a time-varying coordinate field, not a fluid solver: cheap and seed-stable.
+- **Debug passes worth having:** a cut section through the density, direct light against the final composite, the seed ellipsoids and a voxel slice. Also a stability test that measures light flicker over ten frames of a moving backlit wisp.
+- Volumetric ray marching is heavy: preview at low resolution and capture on the Colab GPU (`video-studio-cloud` 3f18b); temporal accumulation must be driven by `FILM.step`, never by wall time.
+
+## Production method from Watershed (ideas only)
+
+github.com/Leonxlnx/watershed (Leon, author of ESCAPEMENT and Earshot; checked 2026-12-13; **no licence**, so ideas only: never copy its code, shaders or takes, and never reuse its world). A 40 s, 8-shot landscape film (river, alpine lake, surf, reef, islands at sunset) in 4K 60 fps from Python + ModernGL + GLSL, built with an agent from four reference images; 2,400 frames at about 20 s each on an integrated laptop GPU. What to take into our films:
+
+- **A production plan file** (`takes.json` there): per shot the first and last frame, shutter, samples per frame, chunk size and the code revision it was rendered with. Render in chunks of about 60 frames, save each as a checkpoint, and on a rerun reuse every chunk whose settings and revision still match. This makes long renders resumable, which matters on Colab, where a runtime can end mid-job.
+- **A cue list** (`cues.csv`): every cut as a frame on the music's beat grid plus one line of intent ("pull out to the whole lake basin"). Cut on the pulse; let one motif (there, water) carry across the cuts.
+- **Order of work:** proof stills of key shots, then a low-resolution pilot of the whole edit with the soundtrack (20 fps), and only then the full render. The first complete draft took 2 h 40 m; the master took another 15 h.
+- **Samples per shot, not per film:** more sub-frames where fine sparkle aliases (sunlit water), fewer on calm shots; combine sub-frames in linear light, with the subpixel pattern tuned to the camera move.
+- **A verification script after delivery:** frame count and duration, no exact duplicate frames, large frame-to-frame changes only at the planned cuts, BT.709 tags, loudness and true peak, checksums of the files sent.
+- **Laptop courtesy:** a duty-cycle pause between GPU draws keeps the machine usable during an overnight render (worth copying on the RTX 3050).
+- **Another engine, untested by us:** Python with ModernGL and GLSL compute shaders renders headless with no browser. It should run on Colab's GPU through EGL; consider it when a film outgrows the browser capture.
+- Its music, "Vastness" by Andrew Ev, comes from Mixkit under the Mixkit Stock Music Free License, which covers YouTube and social video but not TV, radio, games or discs, and forbids registering the track in Content ID.
+
 ## Meng To's three.js craft skills (MIT)
 
 github.com/MengTo/Skills (MIT, Meng To; about 120 short skills, checked 2026-12-09). Each is 20-60 lines of tested craft from his own pages, games and films. Clone it when a scene needs one and read only that SKILL.md; never reuse his scenes or films.
