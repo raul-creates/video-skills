@@ -1,5 +1,10 @@
 # Cambios
 
+## 2026-12-15
+- Shader Skills y GLSL Studies (MIT): mil shaders animados con una librería probada, un empaquetador y un verificador, para tomas de apoyo y momentos simbólicos hechos en código: una flor, luz entre árboles, agua, materiales. Probado de punta a punta: tres shaders validados sin errores y renderizados a 1080p en una T4 de Colab.
+- webgl-film suma, de First Song, ideas para hacer animales y cuerpos orgánicos sin modelos 3D (cortes transversales a lo largo de una columna) y para la luz bajo el agua. No tiene licencia, así que no se copió código.
+- blender-forge: ruta charbaby (experimental), que arma un humano digital realista y con rig a partir de fotos de una persona que dio su consentimiento.
+
 ## 2026-12-13
 - Colab por la API oficial (video-studio-cloud 3f18b y video-studio 4x): el entorno con GPU queda listo en segundos, el código se ejecuta y uno puede reengancharse si pasa de 10 minutos, y los archivos van y vienen por HTTP. Con esto se renderizó el outro de ABRAZO en una T4: 270 cuadros a 1080p en 23 s.
 - Scarlet: en la laptop se maneja por su servidor MCP y en Colab corre su motor sin interfaz. Ahí se compiló, pasó su prueba completa y exportó un archivo real.

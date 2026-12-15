@@ -109,6 +109,27 @@ Run this before calling an MP4 done. Write each check as a script in `tools/` an
 - Seed the synthesis and confirm two renders give the same WAV hash.
 - Claude can't listen: say plainly that Raul should listen before publishing.
 
+## Shader Skills and GLSL Studies (MIT): a library of 1,000 shaders
+
+github.com/gokayfem/shader-skills (MIT, 2026-12-14; skill `shader-art-coding`) and github.com/gokayfem/glsl-studies (MIT; 653 studies in 44 collections plus 347 showcases, 1,000 animated GLSL ES 3.00 shaders: mechanical parts, materials, fur, fibres, leaves, terrain, volumes, fluids, food, ice, astronomy and more). Both are original code with sources credited, and they deliberately copy nothing from Shadertoy, whose shaders default to CC BY-NC-SA. Code reuse is fine, with credit in the description.
+
+- **Use first, before writing a shader from scratch.** Find a study by subject in the glsl-studies README, then open its source. In the skill folder: `python3 scripts/glsl_tools.py search <words>` and `examples <name>` find tested helpers (275 functions in 25 modules: SDFs checked on the GPU, noise, PBR, volumes, atmosphere, temporal); write the shader calling helpers by name; then `bundle shader.glsl -o out.glsl` inlines exactly what it uses, and `check out.glsl --standalone` compiles it (install `glslang-tools`).
+- **Harness:** each output is a Shadertoy image pass (`mainImage`, `iTime`, `iResolution`, `iFrame`). Wrap it in a WebGL2 page with a fullscreen triangle, set the uniforms from `FILM.step`, read frames with `toDataURL` after `gl.finish()`. Many set `#define AA 3`; lower it for previews.
+- **Tested 2026-12-14:** a poppy (`domPolarSector`), a morpho butterfly on a leaf and a sunlit brook (`phaseIsotropic`) bundled and checked with 0 errors; on SwiftShader here 3-6 s per 960x540 still; on a Colab T4 at 1080p, 120 frames took 10-14 s per shader (0.08-0.12 s a frame).
+- **Its review method** (`references/cinematic-shots.md`, `shader-workflow.md`): stage the action with a frame before, at and after each event; check silhouettes at thumbnail size; track contacts across consecutive frames; fix the largest visible error first and confirm on a second angle or time. `prompts/video-to-shader-prompt.md` recreates a reference clip as one shader: use it on footage only to learn technique, never to copy another creator's piece.
+- **Where it fits:** B-roll and symbolic moments for Archivo Gerardo and ABRAZO (a flower opening, light through trees, water, a butterfly, materials up close), motifs for CinemaOS, and backgrounds under givemotion titles. For a full 3D world with characters and camera moves, the three.js route above is still better.
+
+## Living creatures and underwater light, after First Song (ideas only)
+
+github.com/gokayfem/first-song (gokayfem, 2026-12-14; no licence file, so ideas only: never copy its shaders, its whales or its score). A 30 s film of a humpback mother and calf in about 2,000 lines of plain WebGL 2 and GLSL, with no models or textures; only the music is a recording. Worth taking when a piece needs an animal or an organic body:
+
+- **A body from cross sections, not a model.** A grid wrapped around a spine; a table of about 17 (height, width, offset) profiles along the spine, interpolated with a Catmull-Rom curve, gives the silhouette. Fins and flukes are their own swept shapes; the spine bends in the vertex shader, and the shadow pass reuses exactly the same deformation so shadows never slip.
+- **An eye as a hero detail.** Lid displacement, iris fibres, and a cornea that reflects the moving sea. The close-up on the eye, then the pull-back that reveals the calf, is the film's whole emotional beat: one reveal per film.
+- **Underwater light:** wave heights and slopes in one shared function, used both by the surface and by the light below it; light scattered along each camera ray through shadow, with moving caustics brightening the shafts; drifting particles; then lens blur, bloom, a tone curve and exposure in the grade.
+- **Second character by rhythm, not by model:** the calf is the same body scaled down with its own stroke rhythm.
+- **As a live page:** 24 fps target, one time sample per frame, lower mesh density and adaptive resolution to keep pace with the score; the player opens on the first frame and waits for a click so the sound starts with the picture. For an MP4, use our capture with several sub-frames and adaptive resolution off.
+- Fits Archivo Gerardo and ABRAZO for symbolic nature moments (a whale and her calf, a bird in flight, a seed opening); never a real person.
+
 ## Volumetric clouds, after Cloud Lab (ideas only)
 
 github.com/lovisdotio/cloud-lab (Lovis Odin, 2026-12-12; WebGL 2, about 1,800 lines, no dependencies; live at cloud-lab-lovis.vercel.app, with a film at `?film=1`). The README invites copying `engine/`, but the repo has **no licence file**, so treat it as ideas only until the author adds one; never copy its shaders or noise tile. When a film needs clouds you can fly into (a sky to cross, a sunset rim, a storm opening), build ours this way:
