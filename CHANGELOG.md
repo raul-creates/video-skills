@@ -1,6 +1,8 @@
 # Cambios
 
 ## 2026-12-15
+- C++ 3D Styles (MIT, crédito a Peter Gostev): 630 estilos de cine en 3D, cada uno con su video, su receta y su código C++, más 15 cortos. Renderiza sin GPU: el estilo #503 sacó 6 s a 1024x576 en 1 min 51 s acá en la nube. Está en video-studio-cloud 3f21 y en la tabla de rutas de la laptop.
+- FormFrame (AGPL; lo usamos como programa local y lo que genera es nuestro), experimental: modelado, rig, captura de movimiento, efectos, motion graphics y render fotorrealista en RTX. Probado en la nube con su ejemplo de motion graphics y uno de efectos.
 - Shader Skills y GLSL Studies (MIT): mil shaders animados con una librería probada, un empaquetador y un verificador, para tomas de apoyo y momentos simbólicos hechos en código: una flor, luz entre árboles, agua, materiales. Probado de punta a punta: tres shaders validados sin errores y renderizados a 1080p en una T4 de Colab.
 - webgl-film suma, de First Song, ideas para hacer animales y cuerpos orgánicos sin modelos 3D (cortes transversales a lo largo de una columna) y para la luz bajo el agua. No tiene licencia, así que no se copió código.
 - blender-forge: ruta charbaby (experimental), que arma un humano digital realista y con rig a partir de fotos de una persona que dio su consentimiento.
