@@ -1,5 +1,7 @@
 # video-skills
 
+https://github.com/raul-creates/video-skills
+
 Las skills de video de Raul (NNHC) para Claude. Son 8 y trabajan juntas: conviene tenerlas todas.
 
 | Skill | Para qué |
@@ -34,7 +36,7 @@ Claude lee el repo y te muestra una tarjeta con cada skill actualizada; tocás g
 
 Cloná el repo y copiá las carpetas de `skills/` a tu carpeta de skills (`~/.claude/skills/` en Claude Code, `~/.agents/skills/` en Codex). Para actualizar: `git pull` y volvé a copiar.
 
-Para ChatGPT o Codex hay una copia adaptada en `gpt/` (instrucciones en `gpt/README.md`).
+Para ChatGPT, Codex, Antigravity o Gemini hay una copia adaptada en `gpt/` (instrucciones en [`gpt/README.md`](gpt/README.md)).
 
 ## Notas
 

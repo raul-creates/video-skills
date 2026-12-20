@@ -5,24 +5,25 @@ description: "Video production on Raul's Windows laptop with GPU. Use to direct,
 
 # Video Studio (laptop, full power)
 
-> **Portability.** Written for Claude; this copy is adapted for ChatGPT and Codex. Where the text still names a Claude tool, translate it:
-> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex);
+> **Read it whole.** Antigravity preloads only the first 24,000 bytes of a skill and cuts the rest. If you can't see the line `End of SKILL.md` at the bottom, open this file from disk and read on in parts (at most 800 lines or 45 KB each) before choosing a route. Search the files in `references/` for the section you need and read only that part.
+> **Portability.** Written for Claude; this copy is adapted for ChatGPT, Codex, Antigravity and Gemini. Source and latest version: https://github.com/raul-creates/video-skills (folder `gpt/`). Where the text still names a Claude tool, translate it:
+> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex and Antigravity);
 > an "artifact" = one self-contained HTML page: hand over the .html file (claude.ai artifact links open only for Raul);
-> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
-> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
-> a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`; Antigravity: `~/.gemini/config/skills`, on Windows `%USERPROFILE%\.gemini\config\skills`, or `.agents/skills` inside one project);
+> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list); in Antigravity, an entry under `mcpServers` in `~/.gemini/config/mcp_config.json`;
+> a Claude Code plugin (`/plugin install ...`) doesn't install here: clone its repo and read its SKILL.md files directly.
 > "Claude in Chrome" = this platform's browser tool in Raul's own signed-in browser, or else give him the model, settings and prompt to paste;
 > the Adobe connector's tools, when this platform doesn't have them = search stock.adobe.com/free in the browser with the same filters;
 > Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
 > Licences, the channel rules and the no-likeness rules are the same on every platform.
 
-Raul describes a video; you pick the tools, build it, and send or save the MP4. This version runs in a local agent session (Claude Code or Codex) on his Windows laptop, with the GPU and the open internet. Render discipline: one source file and one render per scene, join scenes with `ffmpeg -f concat -c copy` (same codec, size and fps), look at 3-4 frames of each scene before the full render, and never re-encode a file twice.
+Raul describes a video; you pick the tools, build it, and send or save the MP4. This version runs in a local agent session (Claude Code, Codex or Antigravity) on his Windows laptop, with the GPU and the open internet. Render discipline: one source file and one render per scene, join scenes with `ffmpeg -f concat -c copy` (same codec, size and fps), look at 3-4 frames of each scene before the full render, and never re-encode a file twice.
 
 **Check first:** if `uname` shows plain Linux with no `nvidia-smi` (the cloud workspace or the desktop app's Linux VM), you're not on the laptop; use `video-studio-cloud` instead.
 
-## 0. Codex on Windows
+## 0. Codex or Antigravity on Windows
 
-Commands here are written for Git Bash (`/c/Users/hp/...` = `C:\Users\hp\...`). If Codex runs in PowerShell, translate them, or run them through `bash -lc "..."` when Git Bash is installed. Run the inventory in section 2 before anything else, as written.
+Commands here are written for Git Bash (`/c/Users/hp/...` = `C:\Users\hp\...`). If the agent runs in PowerShell, translate them, or run them through `bash -lc "..."` when Git Bash is installed. Run the inventory in section 2 before anything else, as written.
 
 ## 1. The machine
 
@@ -254,3 +255,5 @@ Pedile primero la dirección del soporte gráfico a la skill instalada siguiendo
 | Material grabado que necesita otro soporte | Editá el material propio con las rutas de montaje del router. Si hay un pedido técnico definido, entrá directo por edición, conversión o reencuadre. | Conservá la decisión estética aprobada. Si se agrega un apoyo visual, indicá qué aclara y comprobá voz, legibilidad y continuidad en el encuadre final. |
 
 Si la laptop no está accesible o la ruta elegida no es viable, llevá a Cloud el mismo encargo de CinemaOS. Volvé a comprobar herramientas y activos en el destino nuevo. Mantené la función visual, las restricciones editoriales y la prueba, aunque cambie la implementación.
+
+End of SKILL.md

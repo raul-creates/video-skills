@@ -5,12 +5,13 @@ description: "Raul's CRT-vector video engine: his SVGs, footage, photos and text
 
 # CRT vector video
 
-> **Portability.** Written for Claude; this copy is adapted for ChatGPT and Codex. Where the text still names a Claude tool, translate it:
-> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex);
+> **Read it whole.** Antigravity preloads only the first 24,000 bytes of a skill and cuts the rest. If you can't see the line `End of SKILL.md` at the bottom, open this file from disk and read on in parts (at most 800 lines or 45 KB each) before choosing a route. Search the files in `references/` for the section you need and read only that part.
+> **Portability.** Written for Claude; this copy is adapted for ChatGPT, Codex, Antigravity and Gemini. Source and latest version: https://github.com/raul-creates/video-skills (folder `gpt/`). Where the text still names a Claude tool, translate it:
+> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex and Antigravity);
 > an "artifact" = one self-contained HTML page: hand over the .html file (claude.ai artifact links open only for Raul);
-> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
-> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
-> a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`; Antigravity: `~/.gemini/config/skills`, on Windows `%USERPROFILE%\.gemini\config\skills`, or `.agents/skills` inside one project);
+> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list); in Antigravity, an entry under `mcpServers` in `~/.gemini/config/mcp_config.json`;
+> a Claude Code plugin (`/plugin install ...`) doesn't install here: clone its repo and read its SKILL.md files directly.
 > "Claude in Chrome" = this platform's browser tool in Raul's own signed-in browser, or else give him the model, settings and prompt to paste;
 > the Adobe connector's tools, when this platform doesn't have them = search stock.adobe.com/free in the browser with the same filters;
 > Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
@@ -568,3 +569,5 @@ if __name__ == '__main__':
     if '--half' in args: args.remove('--half'); kw['half'] = True
     render(args[0], args[1], **kw)
 ```
+
+End of SKILL.md

@@ -5,12 +5,13 @@ description: "Video production in a cloud sandbox, when the session is not runni
 
 # Video Studio (cloud)
 
-> **Portability.** Written for Claude; this copy is adapted for ChatGPT and Codex. Where the text still names a Claude tool, translate it:
-> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex);
+> **Read it whole.** Antigravity preloads only the first 24,000 bytes of a skill and cuts the rest. If you can't see the line `End of SKILL.md` at the bottom, open this file from disk and read on in parts (at most 800 lines or 45 KB each) before choosing a route. Search the files in `references/` for the section you need and read only that part.
+> **Portability.** Written for Claude; this copy is adapted for ChatGPT, Codex, Antigravity and Gemini. Source and latest version: https://github.com/raul-creates/video-skills (folder `gpt/`). Where the text still names a Claude tool, translate it:
+> questions to Raul = ask in chat, short options he can pick; "send the file" = give him the file (a download link in ChatGPT, the saved path in Codex and Antigravity);
 > an "artifact" = one self-contained HTML page: hand over the .html file (claude.ai artifact links open only for Raul);
-> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
-> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
-> a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`; Antigravity: `~/.gemini/config/skills`, on Windows `%USERPROFILE%\.gemini\config\skills`, or `.agents/skills` inside one project);
+> `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list); in Antigravity, an entry under `mcpServers` in `~/.gemini/config/mcp_config.json`;
+> a Claude Code plugin (`/plugin install ...`) doesn't install here: clone its repo and read its SKILL.md files directly.
 > "Claude in Chrome" = this platform's browser tool in Raul's own signed-in browser, or else give him the model, settings and prompt to paste;
 > the Adobe connector's tools, when this platform doesn't have them = search stock.adobe.com/free in the browser with the same filters;
 > Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
@@ -20,7 +21,7 @@ Raul describes a video; you pick the tools, build it, and send the MP4. This is 
 
 **Check first:** if `uname` reports Windows/MINGW or `nvidia-smi` works, you're on his laptop; use the `video-studio` skill instead, since it has the GPU routes.
 
-## 0. Which sandbox you're in (ChatGPT, Codex cloud)
+## 0. Which sandbox you're in (ChatGPT, Codex cloud, Gemini app)
 
 Section 1 describes the Claude cloud sandbox this skill was tested in. ChatGPT's and Codex cloud's differ, so probe once before routing:
 
@@ -34,6 +35,7 @@ git ls-remote https://github.com/remotion-dev/remotion HEAD >/dev/null && echo G
 
 - **npm, pip and GitHub work** (Codex cloud with internet access on in the environment settings, ChatGPT agent mode): the routes work as written; install as section 3 says.
 - **No package network** (ChatGPT's usual code tool): only what is preinstalled, usually Python with Pillow, NumPy, matplotlib, OpenCV and often ffmpeg. Routes that still work: frames drawn in Python (NumPy or Pillow, piped to ffmpeg), matplotlib animations, ffmpeg filters, cutting and mastering. Remotion, Playwright capture, Manim, Kokoro and anything cloned from GitHub wait for Codex on the laptop (`video-studio`). Tell Raul in one line which route can't run here and offer the closest one that can.
+- **No code tool at all, or one that can't write video** (often the case in the Gemini app): do the script, the direction plan and the prompts, and leave the render for Antigravity or Codex on the laptop.
 - Keep test renders short (720p, a few seconds); downloads from ChatGPT have size limits.
 
 ## 1. What this environment can and can't do
@@ -214,3 +216,5 @@ Script/hook: `short-form-video-script`, `hook-writer`, `youtube-shorts`. Thumbna
 Validá la ruta con tu inventario y las recetas de tu versión. Registrá herramienta primaria, alternativa viable y prueba previa al render. Si el soporte propuesto requiere algo no disponible, conservá su función y adaptá la ejecución. Usá el encargo recibido si CinemaOS ya lo produjo en este trabajo. Una edición técnica definida, como recorte, conversión o reencuadre, entra directamente a su ruta.
 
 Si `cinemaos-produccion` no está disponible, señalalo. Podés preparar una recomendación provisional con la tabla del Studio o continuar una ejecución ya especificada. El próximo encargo creativo vuelve a cargar la skill cuando esté disponible.
+
+End of SKILL.md
