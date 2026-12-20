@@ -151,6 +151,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
 | Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction; Chatterbox Multilingual V3 (github.com/resemble-ai/chatterbox, MIT, 0.5B, zero-shot cloning from a short reference, every output carries Resemble's inaudible PerTh watermark) as a third option, untested: check its Spanish against Qwen3-TTS before using it |
 | Photoreal generated shots: cinematic B-roll, establishing shots, an impossible image for NNHC, a still brought to life as a 3-15 s clip | Google Flow via flow-mcp (4t): stills free, clips on AI Plus credits | `image-prompt`, `veo-3` for prompt craft; QA 4g |
+| A photoreal hero shot, a generated take longer than 8 s, or a shot built from many references (Seedance 2.5), and B-roll on the 4,000 monthly Adobe credits (Kling 3.0, Veo 3.1 Lite) | Adobe Firefly in Chrome (4u), cost told first | Flow via flow-mcp (4t); QA 4g |
 | A short paper-collage B-roll clip that assembles itself under one narrated line | the gbro method on Flow (end of 4t) | Vox-style collage in code |
 | A heavy GPU job the 4 GB card can't take: free generated clips with Wan 2.2 (an approved still brought to life, slow background shots), a long upscale, a bigger model | Google Colab on the AI Plus account (4x) | Flow (4t) when motion or speed matter; Higgsfield |
 | AI-generated images or B-roll that must run locally (offline, a custom model or LoRA, no credits) | ComfyUI (4f) | `flux`, `image-prompt` for prompts |
@@ -462,6 +463,40 @@ Full test report (all 23 tools, errors, timings): `C:\Users\hp\Videos\flow-test\
 **Plan B if flow-mcp breaks for good:** gflow-cli (github.com/ffroliva/gflow-cli, MIT, PyPI `gflow-cli`, CLI and MCP server, actively maintained). It sends most image and video requests as direct HTTP with the browser only minting the reCAPTCHA token, documents which commands were measured headless, and has credit caps (`--max-credits`) and `movie run` manifests. Not installed or tested yet (checked 2026-12-05); try it with free stills before any paid clip.
 
 **Collage B-roll on Flow (the gbro method).** github.com/pyang5166/gbro-collage-broll (MIT) makes a ~5 s editorial halftone paper-collage clip for one narrated line: elements slide in and lock into place from an empty field, stop-motion style, on a flat colour paper ground. Its three approval gates are the part worth keeping: (1) only the visual metaphor in words (core idea, key objects, ground colour, assembly order), no generation; (2) the finished collage still plus a contact sheet; (3) the video from an empty first frame and that still as the last frame, then per-second frame QA. Its own scripts call Codex `image_gen` and the paid Gemini API; run the same gates on Flow instead (stills free, then a first/last-frame clip with `flow_continue` or `first_frame`, cost told first). NNHC grounds instead of its four sample colours; halftone sources only from public domain or our own photos. The Vox-style collage route stays the code-only option.
+
+### 4u. Adobe Firefly (web, through Claude in Chrome): video on the Adobe credits
+firefly.adobe.com/generate/video on Raul's Adobe account: 4,000 premium credits a month, which expire at each reset and don't roll over. Checked on 2026-12-20 by opening the page and reading models, prices and balance; no clip has been generated yet, so record what differs on the first real one.
+
+The Adobe connector in Claude does NOT generate images or video. Its only generative tool is `image_generative_expand` (extends a picture's borders). It is useful for background removal, vectorizing, voice cleanup, video resize and Stock search. Generation goes through the web page.
+
+**Which model** (credits per second, from Adobe's price table, 2026-12-20; several are limited-time rates):
+
+| Use | Model | Credits per second | Notes |
+|---|---|---|---|
+| Hero shot, long take, many references | Seedance 2.5 | 480p 45, 720p 95, 1080p 230 | Up to 30 s in one pass. Firefly rejects reference images or videos with real human faces |
+| Everyday B-roll (default) | Kling 3.0 | 720p 20, 1080p 25; with audio 25 and 35 | Up to 15 s |
+| Drafts and simple backgrounds | Veo 3.1 Lite | 10 | 8 s clips |
+| A step up from Lite | Veo 3.1 Fast | 20 | |
+| A person speaking, synced sound | Veo 3.1 | 50 | 8 s clips |
+| Animating a photo with a real face | Kling or Veo, never Seedance | | Only people who agreed |
+
+Also listed: Seedance 2.0 (90 at 720p) and 2.0 Fast (50 at 720p), Kling 3.0 Omni (same as Kling 3.0), Kling 2.5 Turbo (15 at 1080p), Firefly Video (100 at 1080p, 50 at 720p; Adobe's commercially safe model). Skip Runway Gen-4.5: 40 credits for 720p only. Kling 4.0 is in Adobe's price table (1080p with audio, 50) but was not in this account's menu; if it shows up, compare it with Seedance 2.5.
+
+Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two shots per video. For a cheap first try compare with Flow (4t), whose stills are free.
+
+**Workflow**
+1. Use Claude in Chrome with Raul's own session. If it is signed out, he signs in; never type his password.
+2. Read the balance in the account menu (top right).
+3. Set model, resolution, ratio, duration and audio, then read the credit number next to Generate. That number is the real quote; the table is only for planning. The model menu scrolls, so check which model is selected after each pick.
+4. Tell Raul model, seconds, resolution, credits and what will be left, and wait for his yes. One clip at a time; no retries or variants without a new yes. Never press Get Credits or Buy.
+5. Download the MP4 (ask first unless he already said so), copy it to the project folder, conform fps and size, replace or duck any generated sound, then QA (4g).
+6. Prompts follow 4t: one shot, one named camera move, what stays still, no text. Remind Raul of YouTube's altered or synthetic content disclosure for realistic footage. Partner models are not covered by Adobe's commercially safe claim.
+
+### 4u2. Adobe After Effects (by hand only for now)
+Raul has a licence and installed it on 2026-12-20. Decision that day: no MCP. The community servers (best candidate: github.com/kumoproductions/mcp-aftereffects, MIT, After Effects 2024-2026, Node 24+) handle text, shapes, masks, keyframes, effects and expressions, which our code tools already cover, and its docs mention no tracking or rotoscoping.
+- Use it by hand: Raul does camera tracking or Roto Brush in After Effects, exports, and the result goes into our pipeline.
+- Reconsider the community server only for customizing an .aep template he owns, or a base he will finish by hand.
+- Adobe announced an official local MCP for Photoshop, Illustrator, Premiere and After Effects at MAX 2026, private beta in early 2027. When it ships, check whether it exposes camera tracking and Roto Brush; if it does, test it as a route.
 
 ### 4t2. Google Flow Music (flow-mcp): songs and beds on Raul's AI Plus plan
 Google Flow Music (flowmusic.app, the former ProducerAI, model Lyria 3.5) is a separate app from Flow video, signed in with the same Google account in the same flow-mcp Chrome profile. Raul's Google AI Plus includes its Starter plan: 3000 Flow Music credits a month, about 5 per song, a balance separate from Flow video credits. The same flow-mcp server (4t, branch `windows-fixes`, commit 28dd379 or later) drives it with three tools:
