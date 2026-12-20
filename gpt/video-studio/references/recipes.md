@@ -6,7 +6,7 @@ Part of the `video-studio` skill; SKILL.md has the routing table.
 
 ### 4a. Remotion
 ```bash
-cd /c/Users/hp/Videos/studio/<project> && npm init -y >/dev/null
+cd /c/Produccion/<CANAL>/<id>/04_proyecto && npm init -y >/dev/null
 npm i remotion @remotion/cli react react-dom
 npm i three @react-three/fiber @remotion/three                 # 3D
 npm i animejs @remotion/lottie lottie-web                      # as needed
@@ -245,7 +245,7 @@ These prices are a fallback. Before quoting, call `flow_models` (free): it retur
 3. Tell Raul the credit total before queueing video. Set `max_credits` on each scene to its expected quote: the default of 25 blocks a 10 s clip at 720p. To check settings for free, set `max_credits: 0`; the scene goes through the settings and the quote, then is skipped.
 4. **Clip from a still.** Use `first_frame: "asset:<title>"`. Titles come from `flow_assets`, and finished items are renamed `<folder>-scene-NN`. This avoids uploading the file again. For a continuous take across clips use `chain_previous`; for one longer shot use `flow_extend`. When a start frame and a character must stay locked together, use `flow_continue`.
 5. Call `flow_wait` in a loop until `finished` is true. Jobs run one at a time, with a random 25-70 s pause between them. Measured on 2026-12-04: about 108 s per image and about 94 s for an 8 s clip at 720p. Every job reports `charged` (yes / no / maybe) and, when it fails, `next_action`: follow it. "maybe" means it failed after submitting: check `flow_assets` and use `flow_download` if the clip is there, never generate it again first. An "unusual activity" refusal is not charged and is retried once automatically from a reloaded page; if it fails again, stop generating for 30-60 minutes.
-6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the studio project folder. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
+6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the project's `02_assets`. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
 
 **Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For collage work, generate empty rooms and backgrounds apart from the people and objects, and put each person or object on a flat bright green background (white backgrounds cut out badly); key it out with FFmpeg `colorkey` or rembg. Keep the same style line and light direction in every prompt. Music notes, symbols and icons drawn from font glyphs read as fake: generate them hand-drawn instead. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
 
@@ -305,7 +305,7 @@ Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two sh
 2. Read the balance in the account menu (top right).
 3. Set model, resolution, ratio, duration and audio, then read the credit number next to Generate. That number is the real quote; the table is only for planning. The model menu scrolls, so check which model is selected after each pick.
 4. Tell Raul model, seconds, resolution, credits and what will be left, and wait for his yes. One clip at a time; no retries or variants without a new yes. Never press Get Credits or Buy.
-5. Download the MP4 (ask first unless he already said so), copy it to the project folder, conform fps and size, replace or duck any generated sound, then QA (4g).
+5. Download the MP4 (ask first unless he already said so), copy it to the project's `02_assets`, conform fps and size, replace or duck any generated sound, then QA (4g).
 6. Prompts follow 4t: one shot, one named camera move, what stays still, no text. Remind Raul of YouTube's altered or synthetic content disclosure for realistic footage. Partner models are not covered by Adobe's commercially safe claim.
 
 ### 4u3. Adobe Stock free collection (real filmed B-roll)

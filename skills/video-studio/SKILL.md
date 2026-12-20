@@ -13,7 +13,15 @@ Raul describes a video; you pick the tools, build it, and send or save the MP4. 
 
 Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Bash) on Windows: use forward slashes, `/c/Users/hp/...` paths, and `python` or `py` rather than `python3` (check which exists). Desktop doesn't read PowerShell profiles, so anything missing from PATH must be added to the Windows environment variables, then the desktop app restarted.
 
-Working folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`), one subfolder per project. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
+Projects: `C:\Produccion\<CANAL>\<id>` (`/c/Produccion/...`), one folder per video, created and archived with the `produccion-videos` skill (Raisen's shared system: ABRAZO, NNHC, ARCHIVO_GERARDO; archive to Google Drive `G:\Mi unidad`). Start every new video with its `nuevo` command, never by making a folder by hand; for a video already in progress elsewhere, use its `adoptar`. Inside a project:
+- `01_guion`: script, notes, SRT.
+- `02_assets`: footage, stills, generated clips (Flow, ComfyUI, Higgsfield). Camera footage stays in Drive's `04 Crudos de cámara\<aaaa-mm>`; copy what the video uses into `02_assets`.
+- `03_audio`: voice, music, stems, SFX.
+- `04_proyecto`: the editable build (Remotion, Manim, Blender, HyperFrames, a cloned toolkit's project).
+- `05_renders`: scene renders, drafts, contact sheets. Not archived, because they can be regenerated.
+- `06_final`: the delivered MP4 and the thumbnail, and nothing else. Archiving takes this as the final.
+
+Tools folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`) keeps only shared tools: the `_<toolkit>` clones below, `ENVIRONMENT.md`, `_styles`. No new projects go there. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
 
 4 GB VRAM reality: image models (SD 1.5, SDXL, Flux GGUF Q4) work with `--lowvram`, slowly; small video models (Wan 2.1 1.3B class) only with offloading and short clips; Wan 2.2 TI2V-5B (Apache-2.0, text or image to video) as GGUF in ComfyUI with the ComfyUI-GGUF node: Q3_K_M (2.6 GB) or Q4_K_M (3.4 GB) in `models/unet`, the umt5-xxl text encoder in fp8 kept on CPU, the Wan 2.2 VAE, `--lowvram`; start at 480p and 2-3 s (24 fps), and try the Turbo GGUF for fewer steps; expect tens of minutes per clip; the Wan 2.2 A14B models (27B MoE) don't fit; Whisper large-v3 int8 and Qwen3-TTS 0.6B fit. The 64 GB RAM makes CPU offloading viable. Warn Raul before promising anything heavier. When the laptop can't deliver photoreal generated footage, use Google Flow through flow-mcp (4t) on his AI Plus credits; Higgsfield (4s) and the cloud-model briefs (`ai-video`, `kling`, `veo-3`) are the other paid routes.
 
@@ -191,7 +199,7 @@ When a request mixes several, build each part in its best tool, render each to M
 
 ### 4a. Remotion
 ```bash
-cd /c/Users/hp/Videos/studio/<project> && npm init -y >/dev/null
+cd /c/Produccion/<CANAL>/<id>/04_proyecto && npm init -y >/dev/null
 npm i remotion @remotion/cli react react-dom
 npm i three @react-three/fiber @remotion/three                 # 3D
 npm i animejs @remotion/lottie lottie-web                      # as needed
@@ -430,7 +438,7 @@ These prices are a fallback. Before quoting, call `flow_models` (free): it retur
 3. Tell Raul the credit total before queueing video. Set `max_credits` on each scene to its expected quote: the default of 25 blocks a 10 s clip at 720p. To check settings for free, set `max_credits: 0`; the scene goes through the settings and the quote, then is skipped.
 4. **Clip from a still.** Use `first_frame: "asset:<title>"`. Titles come from `flow_assets`, and finished items are renamed `<folder>-scene-NN`. This avoids uploading the file again. For a continuous take across clips use `chain_previous`; for one longer shot use `flow_extend`. When a start frame and a character must stay locked together, use `flow_continue`.
 5. Call `flow_wait` in a loop until `finished` is true. Jobs run one at a time, with a random 25-70 s pause between them. Measured on 2026-12-04: about 108 s per image and about 94 s for an 8 s clip at 720p. Every job reports `charged` (yes / no / maybe) and, when it fails, `next_action`: follow it. "maybe" means it failed after submitting: check `flow_assets` and use `flow_download` if the clip is there, never generate it again first. An "unusual activity" refusal is not charged and is retried once automatically from a reloaded page; if it fails again, stop generating for 30-60 minutes.
-6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the studio project folder. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
+6. Files land in `C:\Users\hp\flow-mcp-out\<folder>\scene-NN.ext`. Copy them into the project's `02_assets`. If a clip finished but the file is missing, use `flow_download` (free). Never generate it again and pay twice.
 
 **Prompts.** Write in English: one shot and one named camera move per scene, in the order subject and action, shot and camera, place, style, light, sound. For collage work, generate empty rooms and backgrounds apart from the people and objects, and put each person or object on a flat bright green background (white backgrounds cut out badly); key it out with FFmpeg `colorkey` or rembg. Keep the same style line and light direction in every prompt. Music notes, symbols and icons drawn from font glyphs read as fake: generate them hand-drawn instead. For video the server adds a no-subtitles clause itself. NNHC look block (tested, it looked right): "Cinematic noir, cold desaturated steel-blue palette, deep crushed shadows, high contrast chiaroscuro, photorealistic, 35mm film grain, anamorphic look. No text." For slow moves state what stays still ("the figure stands completely still", "the room stays unchanged").
 
@@ -490,7 +498,7 @@ Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two sh
 2. Read the balance in the account menu (top right).
 3. Set model, resolution, ratio, duration and audio, then read the credit number next to Generate. That number is the real quote; the table is only for planning. The model menu scrolls, so check which model is selected after each pick.
 4. Tell Raul model, seconds, resolution, credits and what will be left, and wait for his yes. One clip at a time; no retries or variants without a new yes. Never press Get Credits or Buy.
-5. Download the MP4 (ask first unless he already said so), copy it to the project folder, conform fps and size, replace or duck any generated sound, then QA (4g).
+5. Download the MP4 (ask first unless he already said so), copy it to the project's `02_assets`, conform fps and size, replace or duck any generated sound, then QA (4g).
 6. Prompts follow 4t: one shot, one named camera move, what stays still, no text. Remind Raul of YouTube's altered or synthetic content disclosure for realistic footage. Partner models are not covered by Adobe's commercially safe claim.
 
 ### 4u3. Adobe Stock free collection (real filmed B-roll)
@@ -1044,7 +1052,7 @@ Tested in the cloud 2026-11-17 (a 67 s sample analysed in 5.6 min on 2 CPUs); no
 - Encode: H.264 `-crf 18 -preset veryfast -pix_fmt yuv420p`, AAC 192k, `-movflags +faststart`; for long footage `-c:v h264_nvenc -cq 21 -preset p5` is much faster.
 - Default length unless told: Shorts 30-45 s.
 - Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
-- Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Save the final MP4 in the project folder and tell Raul the path.
+- Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Render scenes and drafts into `05_renders`; save the final MP4 (and the thumbnail) in `06_final` and tell Raul the path. When he says it's done, offer to archive it with `produccion-videos` (it frees the disk; nothing is deleted without his yes).
 
 ## 6. Handoffs to existing skills
 

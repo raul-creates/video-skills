@@ -1,6 +1,7 @@
 # Cambios
 
 ## 2026-12-20
+- video-studio y narrated-explainer: los proyectos nuevos van a `C:\Produccion\<CANAL>\<id>` con la estructura de la skill `produccion-videos` (guion, assets, audio, proyecto, renders, final), que los archiva en Drive al terminar. `Videos\studio` queda solo para las herramientas clonadas, `ENVIRONMENT.md` y `_styles`. El render final va en `06_final`.
 - La copia de `gpt/` ahora también sirve para Antigravity y la app de Gemini: carpetas, MCP, pasos de instalación y link al repo en cada skill. Como Antigravity corta las skills largas, la nota inicial pide leer el archivo completo. Todavía no se probó en la laptop.
 - Adobe Firefly (video-studio 4u): ruta de video generado con los créditos de Adobe, manejada desde el navegador. Guía de modelos con costos: Veo 3.1 Lite para borradores, Kling 3.0 para B-roll y Seedance 2.5 para el plano estrella. El conector de Adobe no genera video. Se revisaron menú y precios; todavía no se generó ningún clip.
 - Adobe Stock gratis (video-studio 4u3): tomas filmadas reales de la colección gratuita, buscadas desde el chat, con las reglas de licencia. La búsqueda está probada; la descarga todavía no.

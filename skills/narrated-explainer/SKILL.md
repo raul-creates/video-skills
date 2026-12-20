@@ -82,7 +82,7 @@ If Raul says "just do it", skip the stops but still do the work behind each one 
 6. **Render**: `npx remotion render src/index.ts Main out/vN.tmp.mp4 --concurrency=2` (cloud: add `--browser-executable=/usr/bin/google-chrome`), rename when it exits 0. Keep every version.
 7. **Check**: `python shot_check.py out/vN.mp4 public/timeline.json` (longest still per shot ≤ 3 s, hold before exit ≥ 15 frames), the general QA pass from the router skill (contact sheet, black/frozen runs), audio duration = video duration, loudness -14 ±1 LUFS. Fix, re-render, re-check.
 8. **Review round** for important videos: run the jury review below (an independent subagent if available, otherwise yourself, strictly), apply the fixes, render the next version.
-9. **Deliver** (add `assets/gen/log.md` with credits spent if any shot was generated): final MP4, `research.md` with sources, the script, and a short note of what was checked.
+9. **Deliver** (add `assets/gen/log.md` with credits spent if any shot was generated): final MP4, `research.md` with sources, the script, and a short note of what was checked. On the laptop the Remotion project lives in the video's `04_proyecto` (see `video-studio` 1): copy the approved MP4 to `06_final` and the script and `research.md` to `01_guion`, so `produccion-videos` archives them; `out/` is not archived.
 
 ## Jury review
 
