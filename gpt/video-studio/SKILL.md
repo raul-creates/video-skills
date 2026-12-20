@@ -29,7 +29,15 @@ Commands here are written for Git Bash (`/c/Users/hp/...` = `C:\Users\hp\...`). 
 
 Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Bash) on Windows: use forward slashes, `/c/Users/hp/...` paths, and `python` or `py` rather than `python3` (check which exists). Desktop doesn't read PowerShell profiles, so anything missing from PATH must be added to the Windows environment variables, then the desktop app restarted.
 
-Working folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`), one subfolder per project. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
+Projects: `C:\Produccion\<CANAL>\<id>` (`/c/Produccion/...`), one folder per video, created and archived with the `produccion-videos` skill (Raisen's shared system: ABRAZO, NNHC, ARCHIVO_GERARDO; archive to Google Drive `G:\Mi unidad`). Start every new video with its `nuevo` command, never by making a folder by hand; for a video already in progress elsewhere, use its `adoptar`. Inside a project:
+- `01_guion`: script, notes, SRT.
+- `02_assets`: footage, stills, generated clips (Flow, ComfyUI, Higgsfield). Camera footage stays in Drive's `04 Crudos de cámara\<aaaa-mm>`; copy what the video uses into `02_assets`.
+- `03_audio`: voice, music, stems, SFX.
+- `04_proyecto`: the editable build (Remotion, Manim, Blender, HyperFrames, a cloned toolkit's project).
+- `05_renders`: scene renders, drafts, contact sheets. Not archived, because they can be regenerated.
+- `06_final`: the delivered MP4 and the thumbnail, and nothing else. Archiving takes this as the final.
+
+Tools folder: `C:\Users\hp\Videos\studio` (`/c/Users/hp/Videos/studio`) keeps only shared tools: the `_<toolkit>` clones below, `ENVIRONMENT.md`, `_styles`. No new projects go there. Raul's footage lives under `Videos` (OBS recordings in `Videos\OBS`, captures in `Videos\Captures`).
 
 4 GB VRAM reality: image models (SD 1.5, SDXL, Flux GGUF Q4) work with `--lowvram`, slowly; small video models (Wan 2.1 1.3B class) only with offloading and short clips; Wan 2.2 TI2V-5B (Apache-2.0, text or image to video) as GGUF in ComfyUI with the ComfyUI-GGUF node: Q3_K_M (2.6 GB) or Q4_K_M (3.4 GB) in `models/unet`, the umt5-xxl text encoder in fp8 kept on CPU, the Wan 2.2 VAE, `--lowvram`; start at 480p and 2-3 s (24 fps), and try the Turbo GGUF for fewer steps; expect tens of minutes per clip; the Wan 2.2 A14B models (27B MoE) don't fit; Whisper large-v3 int8 and Qwen3-TTS 0.6B fit. The 64 GB RAM makes CPU offloading viable. Warn Raul before promising anything heavier. When the laptop can't deliver photoreal generated footage, use Google Flow through flow-mcp (4t) on his AI Plus credits; Higgsfield (4s) and the cloud-model briefs (`ai-video`, `kling`, `veo-3`) are the other paid routes.
 
@@ -216,7 +224,7 @@ Section references such as 4f or 4l point into those files.
 - Encode: H.264 `-crf 18 -preset veryfast -pix_fmt yuv420p`, AAC 192k, `-movflags +faststart`; for long footage `-c:v h264_nvenc -cq 21 -preset p5` is much faster.
 - Default length unless told: Shorts 30-45 s.
 - Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
-- Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Save the final MP4 in the project folder and tell Raul the path.
+- Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Render scenes and drafts into `05_renders`; save the final MP4 (and the thumbnail) in `06_final` and tell Raul the path. When he says it's done, offer to archive it with `produccion-videos` (it frees the disk; nothing is deleted without his yes).
 
 ## 6. Handoffs to existing skills
 
