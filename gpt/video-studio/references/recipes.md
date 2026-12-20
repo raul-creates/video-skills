@@ -280,10 +280,10 @@ Full test report (all 23 tools, errors, timings): `C:\Users\hp\Videos\flow-test\
 
 **Collage B-roll on Flow (the gbro method).** github.com/pyang5166/gbro-collage-broll (MIT) makes a ~5 s editorial halftone paper-collage clip for one narrated line: elements slide in and lock into place from an empty field, stop-motion style, on a flat colour paper ground. Its three approval gates are the part worth keeping: (1) only the visual metaphor in words (core idea, key objects, ground colour, assembly order), no generation; (2) the finished collage still plus a contact sheet; (3) the video from an empty first frame and that still as the last frame, then per-second frame QA. Its own scripts call Codex `image_gen` and the paid Gemini API; run the same gates on Flow instead (stills free, then a first/last-frame clip with `flow_continue` or `first_frame`, cost told first). NNHC grounds instead of its four sample colours; halftone sources only from public domain or our own photos. The Vox-style collage route stays the code-only option.
 
-### 4u. Adobe Firefly (web, in Raul's browser): video on the Adobe credits
+### 4u. Adobe Firefly (web, through Claude in Chrome): video on the Adobe credits
 firefly.adobe.com/generate/video on Raul's Adobe account: 4,000 premium credits a month, which expire at each reset and don't roll over. Checked on 2026-12-20 by opening the page and reading models, prices and balance; no clip has been generated yet, so record what differs on the first real one.
 
-The Adobe connector (checked in Claude) does NOT generate images or video. Its only generative tool is `image_generative_expand` (extends a picture's borders). It is useful for background removal, vectorizing, voice cleanup, video resize and Stock search. Generation goes through the web page.
+The Adobe connector in Claude does NOT generate images or video. Its only generative tool is `image_generative_expand` (extends a picture's borders). It is useful for background removal, vectorizing, voice cleanup, video resize and Stock search. Generation goes through the web page.
 
 **Which model** (credits per second, from Adobe's price table, 2026-12-20; several are limited-time rates):
 
@@ -301,7 +301,7 @@ Also listed: Seedance 2.0 (90 at 720p) and 2.0 Fast (50 at 720p), Kling 3.0 Omni
 Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two shots per video. For a cheap first try compare with Flow (4t), whose stills are free.
 
 **Workflow**
-1. Use the session's browser tool with Raul's own signed-in browser. If it is signed out, he signs in; never type his password. With no browser tool, give Raul the model, settings and prompt to paste.
+1. Use Claude in Chrome with Raul's own session. If it is signed out, he signs in; never type his password.
 2. Read the balance in the account menu (top right).
 3. Set model, resolution, ratio, duration and audio, then read the credit number next to Generate. That number is the real quote; the table is only for planning. The model menu scrolls, so check which model is selected after each pick.
 4. Tell Raul model, seconds, resolution, credits and what will be left, and wait for his yes. One clip at a time; no retries or variants without a new yes. Never press Get Credits or Buy.
@@ -313,7 +313,7 @@ The Adobe connector searches Adobe Stock from the chat. Creative Cloud Pro inclu
 
 **Use it before generating** when the shot is something cameras film every day. Generate (4u, 4t) only what stock doesn't have: impossible images, a fixed look, the same character across shots.
 
-1. If the session has no Adobe connector, search stock.adobe.com/free in the browser with the same filters. With the connector: call `adobe_mandatory_init` once, then `asset_search` with `entityScope: "StockAsset"` and `filters: {"pricing": "free", "contentType": "Video"}`. Queries in English, short and broad (two words); narrow by looking at the thumbnails. Skip results with `isGenTech: true` when real footage is the point.
+1. Call `adobe_mandatory_init` once, then `asset_search` with `entityScope: "StockAsset"` and `filters: {"pricing": "free", "contentType": "Video"}`. Queries in English, short and broad (two words); narrow by looking at the thumbnails. Skip results with `isGenTech: true` when real footage is the point.
 2. Show Raul the options and let him pick. Never use thumbnails in an edit.
 3. `asset_license_and_download_stock` with the id and `size` 1080 (or 2160). If it answers with a quote or `confirmationRequired`, the asset is not free: stop, tell Raul the price and wait for his yes. The link lasts 1 hour.
 4. Save the file in the project's `assets/stock/` and add a line to `CREDITS.txt`: asset id, title, licence, date.

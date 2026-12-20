@@ -11,6 +11,8 @@ description: "Raul's own pipeline for narrated explainer videos (NNHC style: phi
 > `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
 > `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
 > a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> "Claude in Chrome" = this platform's browser tool in Raul's own signed-in browser, or else give him the model, settings and prompt to paste;
+> the Adobe connector's tools, when this platform doesn't have them = search stock.adobe.com/free in the browser with the same filters;
 > Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
 > Licences, the channel rules and the no-likeness rules are the same on every platform.
 

@@ -11,6 +11,8 @@ description: "Video production on Raul's Windows laptop with GPU. Use to direct,
 > `~/.claude/skills` = this platform's skills folder (Codex: `~/.agents/skills`, on Windows `%USERPROFILE%\.agents\skills`);
 > `claude mcp add` = `codex mcp add <name> -- <command>` (or a `[mcp_servers.<name>]` table in `~/.codex/config.toml`, `args` as a list);
 > a Claude Code plugin (`/plugin install ...`) has no Codex equivalent: clone its repo and read its SKILL.md files directly.
+> "Claude in Chrome" = this platform's browser tool in Raul's own signed-in browser, or else give him the model, settings and prompt to paste;
+> the Adobe connector's tools, when this platform doesn't have them = search stock.adobe.com/free in the browser with the same filters;
 > Skills named in backticks that aren't installed here (`suno-v6`, `hook-writer`, `ai-video`, `flux`...): do that part yourself.
 > Licences, the channel rules and the no-likeness rules are the same on every platform.
 
@@ -164,8 +166,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
 | Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction; Chatterbox Multilingual V3 (github.com/resemble-ai/chatterbox, MIT, 0.5B, zero-shot cloning from a short reference, every output carries Resemble's inaudible PerTh watermark) as a third option, untested: check its Spanish against Qwen3-TTS before using it |
 | Photoreal generated shots: cinematic B-roll, establishing shots, an impossible image for NNHC, a still brought to life as a 3-15 s clip | Google Flow via flow-mcp (4t): stills free, clips on AI Plus credits | `image-prompt`, `veo-3` for prompt craft; QA 4g |
-| Real filmed B-roll of common subjects (fog, forests, cities, sea, hands, skies) without spending credits | Adobe Stock free collection (4u3) | Firefly (4u) or Flow (4t) when the shot doesn't exist in stock |
-| A photoreal hero shot, a generated take longer than 8 s, or a shot built from many references (Seedance 2.5), and B-roll on the 4,000 monthly Adobe credits (Kling 3.0, Veo 3.1 Lite) | Adobe Firefly in Raul's browser (4u), cost told first | Flow via flow-mcp (4t); QA 4g |
+| Real filmed B-roll of common subjects (fog, forests, cities, sea, hands, skies) without spending credits | Adobe Stock free collection through the Adobe connector (4u3) | Firefly (4u) or Flow (4t) when the shot doesn't exist in stock |
+| A photoreal hero shot, a generated take longer than 8 s, or a shot built from many references (Seedance 2.5), and B-roll on the 4,000 monthly Adobe credits (Kling 3.0, Veo 3.1 Lite) | Adobe Firefly in Chrome (4u), cost told first | Flow via flow-mcp (4t); QA 4g |
 | A short paper-collage B-roll clip that assembles itself under one narrated line | the gbro method on Flow (end of 4t) | Vox-style collage in code |
 | A heavy GPU job the 4 GB card can't take: free generated clips with Wan 2.2 (an approved still brought to life, slow background shots), a long upscale, a bigger model | Google Colab on the AI Plus account (4x) | Flow (4t) when motion or speed matter; Higgsfield |
 | AI-generated images or B-roll that must run locally (offline, a custom model or LoRA, no credits) | ComfyUI (4f) | `flux`, `image-prompt` for prompts |
