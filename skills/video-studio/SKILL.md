@@ -151,6 +151,7 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Captions / subtitles | Raul's existing Whisper → SRT/word timestamps → Remotion captions (animated) or FFmpeg burn-in | WhisperX (BSD-2, `pip install whisperx`) when word timing must be exact (karaoke, word-by-word reveals): faster-whisper plus wav2vec2 forced alignment; Spanish has an alignment model. Skip its diarization (pyannote, gated on Hugging Face) unless Raul asks for speaker labels. Use `--compute_type int8` on the 4 GB card |
 | Narration / voiceover | Qwen3-TTS (4e), Kokoro as the fast fallback | `ai-voiceover` for script and direction; Chatterbox Multilingual V3 (github.com/resemble-ai/chatterbox, MIT, 0.5B, zero-shot cloning from a short reference, every output carries Resemble's inaudible PerTh watermark) as a third option, untested: check its Spanish against Qwen3-TTS before using it |
 | Photoreal generated shots: cinematic B-roll, establishing shots, an impossible image for NNHC, a still brought to life as a 3-15 s clip | Google Flow via flow-mcp (4t): stills free, clips on AI Plus credits | `image-prompt`, `veo-3` for prompt craft; QA 4g |
+| Real filmed B-roll of common subjects (fog, forests, cities, sea, hands, skies) without spending credits | Adobe Stock free collection through the Adobe connector (4u3) | Firefly (4u) or Flow (4t) when the shot doesn't exist in stock |
 | A photoreal hero shot, a generated take longer than 8 s, or a shot built from many references (Seedance 2.5), and B-roll on the 4,000 monthly Adobe credits (Kling 3.0, Veo 3.1 Lite) | Adobe Firefly in Chrome (4u), cost told first | Flow via flow-mcp (4t); QA 4g |
 | A short paper-collage B-roll clip that assembles itself under one narrated line | the gbro method on Flow (end of 4t) | Vox-style collage in code |
 | A heavy GPU job the 4 GB card can't take: free generated clips with Wan 2.2 (an approved still brought to life, slow background shots), a long upscale, a bigger model | Google Colab on the AI Plus account (4x) | Flow (4t) when motion or speed matter; Higgsfield |
@@ -491,6 +492,25 @@ Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two sh
 4. Tell Raul model, seconds, resolution, credits and what will be left, and wait for his yes. One clip at a time; no retries or variants without a new yes. Never press Get Credits or Buy.
 5. Download the MP4 (ask first unless he already said so), copy it to the project folder, conform fps and size, replace or duck any generated sound, then QA (4g).
 6. Prompts follow 4t: one shot, one named camera move, what stays still, no text. Remind Raul of YouTube's altered or synthetic content disclosure for realistic footage. Partner models are not covered by Adobe's commercially safe claim.
+
+### 4u3. Adobe Stock free collection (real filmed B-roll)
+The Adobe connector searches Adobe Stock from the chat. Creative Cloud Pro includes the free collection (over a million assets, videos up to 4K among them); the rest of the catalogue needs a separate paid Stock plan, and Firefly credits don't work there. Search tested 2026-12-20 ("forest fog" gave 306 free videos, a narrower query gave none); licensing and download not tested yet.
+
+**Use it before generating** when the shot is something cameras film every day. Generate (4u, 4t) only what stock doesn't have: impossible images, a fixed look, the same character across shots.
+
+1. Call `adobe_mandatory_init` once, then `asset_search` with `entityScope: "StockAsset"` and `filters: {"pricing": "free", "contentType": "Video"}`. Queries in English, short and broad (two words); narrow by looking at the thumbnails. Skip results with `isGenTech: true` when real footage is the point.
+2. Show Raul the options and let him pick. Never use thumbnails in an edit.
+3. `asset_license_and_download_stock` with the id and `size` 1080 (or 2160). If it answers with a quote or `confirmationRequired`, the asset is not free: stop, tell Raul the price and wait for his yes. The link lasts 1 hour.
+4. Save the file in the project's `assets/stock/` and add a line to `CREDITS.txt`: asset id, title, licence, date.
+5. Conform fps and size, grade it with the rest of the piece (4f2), drop its sound unless it helps, then QA (4g).
+
+**Licence.**
+- Videos, templates and 3D carry the Enhanced licence: no cap on copies or viewers, so they suit the monetized channel.
+- Most photos, vectors and illustrations carry the Standard licence: 500,000 copies or viewers. Sources disagree on whether YouTube views count, so prefer video, or check again if a piece nears that number.
+- Never use assets marked Editorial Use Only.
+- Never redistribute a file on its own, inside a template, or in the shared skills repo, and never sell it as a product.
+- Free assets have no Adobe indemnity and the licence says nothing about Content ID: the id in `CREDITS.txt` is the proof in a dispute.
+- Stock footage of people doesn't make them say or endorse anything: keep it as generic illustration.
 
 ### 4u2. Adobe After Effects (by hand only for now)
 Raul has a licence and installed it on 2026-12-20. Decision that day: no MCP. The community servers (best candidate: github.com/kumoproductions/mcp-aftereffects, MIT, After Effects 2024-2026, Node 24+) handle text, shapes, masks, keyframes, effects and expressions, which our code tools already cover, and its docs mention no tracking or rotoscoping.

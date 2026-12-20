@@ -2,6 +2,7 @@
 
 ## 2026-12-20
 - Adobe Firefly (video-studio 4u): ruta de video generado con los créditos de Adobe, manejada desde el navegador. Guía de modelos con costos: Veo 3.1 Lite para borradores, Kling 3.0 para B-roll y Seedance 2.5 para el plano estrella. El conector de Adobe no genera video. Se revisaron menú y precios; todavía no se generó ningún clip.
+- Adobe Stock gratis (video-studio 4u3): tomas filmadas reales de la colección gratuita, buscadas desde el chat, con las reglas de licencia. La búsqueda está probada; la descarga todavía no.
 - After Effects (video-studio 4u2): solo a mano, para tracking y rotoscopía. Los MCP de la comunidad repiten lo que ya hacemos por código. Se revisa cuando salga el MCP oficial de Adobe.
 - Cinetic Studio v3 (MIT): la skill nueva de Cinetic, con herramientas propias en Python, para tipografía animada, títulos, idents y loops. Se probó en la nube sin GPU: un loop de 4 s y un salto de tinta de 5 s, los dos en 1080p60 en menos de un minuto. Sale de la lista de descartados.
 - Modelos de video abiertos (video-studio-cloud 3f22): tabla con la licencia de los pesos de Wan 2.2, LTX-2, HunyuanVideo 1.5 (no vale en la UE, el Reino Unido ni Corea del Sur), FramePack, Open-Sora, CogVideoX, AnimateDiff y SVD. Wan2GP para la laptop, con modelos desde 4 GB.

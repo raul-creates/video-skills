@@ -308,6 +308,25 @@ Rule: draft on Veo 3.1 Lite, finals on Kling 3.0, Seedance 2.5 for one or two sh
 5. Download the MP4 (ask first unless he already said so), copy it to the project folder, conform fps and size, replace or duck any generated sound, then QA (4g).
 6. Prompts follow 4t: one shot, one named camera move, what stays still, no text. Remind Raul of YouTube's altered or synthetic content disclosure for realistic footage. Partner models are not covered by Adobe's commercially safe claim.
 
+### 4u3. Adobe Stock free collection (real filmed B-roll)
+The Adobe connector searches Adobe Stock from the chat. Creative Cloud Pro includes the free collection (over a million assets, videos up to 4K among them); the rest of the catalogue needs a separate paid Stock plan, and Firefly credits don't work there. Search tested 2026-12-20 ("forest fog" gave 306 free videos, a narrower query gave none); licensing and download not tested yet.
+
+**Use it before generating** when the shot is something cameras film every day. Generate (4u, 4t) only what stock doesn't have: impossible images, a fixed look, the same character across shots.
+
+1. If the session has no Adobe connector, search stock.adobe.com/free in the browser with the same filters. With the connector: call `adobe_mandatory_init` once, then `asset_search` with `entityScope: "StockAsset"` and `filters: {"pricing": "free", "contentType": "Video"}`. Queries in English, short and broad (two words); narrow by looking at the thumbnails. Skip results with `isGenTech: true` when real footage is the point.
+2. Show Raul the options and let him pick. Never use thumbnails in an edit.
+3. `asset_license_and_download_stock` with the id and `size` 1080 (or 2160). If it answers with a quote or `confirmationRequired`, the asset is not free: stop, tell Raul the price and wait for his yes. The link lasts 1 hour.
+4. Save the file in the project's `assets/stock/` and add a line to `CREDITS.txt`: asset id, title, licence, date.
+5. Conform fps and size, grade it with the rest of the piece (4f2), drop its sound unless it helps, then QA (4g).
+
+**Licence.**
+- Videos, templates and 3D carry the Enhanced licence: no cap on copies or viewers, so they suit the monetized channel.
+- Most photos, vectors and illustrations carry the Standard licence: 500,000 copies or viewers. Sources disagree on whether YouTube views count, so prefer video, or check again if a piece nears that number.
+- Never use assets marked Editorial Use Only.
+- Never redistribute a file on its own, inside a template, or in the shared skills repo, and never sell it as a product.
+- Free assets have no Adobe indemnity and the licence says nothing about Content ID: the id in `CREDITS.txt` is the proof in a dispute.
+- Stock footage of people doesn't make them say or endorse anything: keep it as generic illustration.
+
 ### 4u2. Adobe After Effects (by hand only for now)
 Raul has a licence and installed it on 2026-12-20. Decision that day: no MCP. The community servers (best candidate: github.com/kumoproductions/mcp-aftereffects, MIT, After Effects 2024-2026, Node 24+) handle text, shapes, masks, keyframes, effects and expressions, which our code tools already cover, and its docs mention no tracking or rotoscoping.
 - Use it by hand: Raul does camera tracking or Roto Brush in After Effects, exports, and the result goes into our pipeline.
