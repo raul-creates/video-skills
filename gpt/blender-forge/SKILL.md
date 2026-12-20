@@ -1,6 +1,6 @@
 ---
 name: "blender-forge"
-description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations). Orchestrates Blender MCP, blender-* skills, image-to-3D, measured image-to-sculpt, photo-to-digital-human, Sculta and build123d parametric modeling, auto-rigging, mesh cleanup, a render critic loop and Graphify memory."
+description: "Single entry point for creating anything in Blender (props, characters, scenes, renders, animations, physics and destruction shots, captured splat scenes). Orchestrates Blender MCP, blender-* skills, image-to-3D, image-to-sculpt, charbaby, Sculta/build123d, Physika, Gaussian splats, auto-rigging, mesh cleanup, a render critic and Graphify memory."
 ---
 
 # Blender Forge
@@ -34,6 +34,13 @@ One pipeline that chains seven open-source pieces. Each piece does one job; this
 | **Material Maker** | Procedural PBR maps from `.ptex` graphs, CLI export | Local app | Optional texture source |
 | **image-to-sculpt** (gokayfem, MIT, separate skill) | One image to a watertight sculpt fitted and measured against that image (normals, outline, metric depth), generated side views registered and screened, every step recorded and replayed in Blender as a timelapse | Local CPU (numpy/scipy) + fal for maps and views (~$2/case) | Figurines, busts, characters for print, when fidelity must be proven |
 | **charbaby** (directed-games, MIT code, CC0 base meshes; **experimental**) | Reference photos of a real person to a rigged, textured realistic human: CC0 base with fixed quad topology, 53-bone skeleton, 67 morph targets (52 ARKit + 15 visemes), 4-layer eyes, 4K PBR skin baked from the photos, strand hair; GLB/FBX/USD out; MCP server + director playbook with 3 human checkpoints | Local, Windows-first; Blender 5.3 + MPFB2 extension; NVIDIA CUDA (built on 24 GB), `--cpu-only` path | Realistic digital humans whose face must animate (lipsync, expressions) |
+| **Physika** (voyager-so; engine MIT/Apache-2.0, Blender add-on GPL-3.0) | Rigid-body engine for agents: bakes Blender's own rigid bodies and constraints faster and without the pre-impact sag, plus fracture (precut or on impact), debris chips and dust (OpenVDB). Also a Blender-free Python API (`physika.Scene`) and a headless CLI with JSON reports | Local CPU, no GPU; Blender 4.5+; Windows, Linux, Apple Silicon | Destruction, collapses, dominoes, crowds of falling objects |
+| **gsplat** (nerfstudio-project) + Blender 5.3 native splat import | Real places and objects captured from photos or phone video as 3D Gaussian splats, imported into Blender as point clouds and rendered in Workbench, EEVEE and Cycles | Training: NVIDIA CUDA (about 4.3 GB at 7k iterations on a standard scene, so marginal on 4 GB) or a phone scanning app / cloud; Blender 5.3 imports PLY, SPZ, USD, glTF splats | Real backdrops and props from capture, not generation |
+| **model-viewer** (Google) | One HTML tag that shows a GLB with orbit, AR on phones and poster image | Any web page | Web/AR delivery of a finished asset |
+
+Already covered, do not add again: Manifold is built into Blender 4.5+ as the Boolean solver (modifier and Mesh Boolean node, manifold input only); CadQuery uses the same OpenCASCADE kernel as build123d; OpenSCAD and FreeCAD overlap Sculta and build123d; TripoSR and InstantMesh are superseded by TRELLIS.2, Hunyuan 3.x and Tripo; Open3D overlaps PyMeshLab/trimesh; the original 3DGS code and nerfstudio are research trainers (gsplat is the practical one). LivePortrait animates 2D portraits: it belongs to the video skills, not here. Three.js and Lygia belong to the webgl-film skill.
+
+Looked at on 2026-12-18, kept for later: **Humanoit** (github.com/azakhary/humanoit; code MIT, very new and changing daily). A browser editor (three.js) for realistic invented humans: body and face sliders, strand hair grooming, sewn-pattern clothing with cloth simulation, eye motion; exports GLB and OBJ for Blender. It has a local MCP (pair with a one-time code, `humanoit_inspect`, `humanoit_list_controls`, `humanoit_set_controls` with expected values, `humanoit_capture` triptych of the face) and a matching SKILL.md. Licence traps: only the code and three skin maps are MIT; the character models and rig come from the user's own Epic/MetaHuman pack under the Unreal Engine EULA (free for us below USD 1 M revenue per product, read it before a paid job); photo-to-hair (SAFE-Hair) is internal non-commercial research only, so never use it; skip the stocking and textile add-ons, whose sources are unclear. Needs the Companion app running locally and Chrome or Edge, so it is a laptop route, untested; the 4 GB card may struggle with hair and cloth. Invented faces only, never a real person's likeness. For stylised characters stay with our current routes.
 
 Not in the automated pipeline (GUI tools an agent cannot drive): RetopoFlow (manual hero retopo), ArmorPaint (hand texture painting), the Tripo Blender add-on (blender-mcp `generate_3d` and the SDK cover it). Building Tools (building generator add-on) targets Blender 4.0; test it on 5.x before relying on it, otherwise use geometry nodes + `blender-environment-kits` modular kits.
 
@@ -103,6 +110,9 @@ Go down the ladder per asset. Do not jump to modeling by hand to save time, and 
    | Generate + rig + low-poly in one provider | Tripo SDK: `image_to_model` / `multiview_to_model`, then `smart_lowpoly(face_limit=..., smart_uv=True)` | async client, `wait_for_task`, `download_task_models` |
    | Sculpt that must match the image and prove it (figurine, bust, creature, toy, statue; 3D print) | **image-to-sculpt** skill: `i2s.py new CASE --input IMG --subject "..."` then `i2s.py run CASE` | read its SKILL.md first; it posts a check sheet per stage |
    | Realistic human from photos, face rigged for animation | **charbaby** (experimental, see below) | `charbaby init` / `build --pipe deterministic` / `deliver` |
+   | A real place or object as backdrop, captured not generated | **Gaussian splat**: capture, train with gsplat (or a phone scanning app that exports PLY/SPZ), import in Blender 5.3 | see splat lane below |
+   - **Splat lane.** Capture: 150-300 sharp photos or a slow phone video orbiting the subject, fixed exposure, no moving people, overlap between frames. Train: gsplat on a CUDA GPU (cameras from COLMAP first), or a scanning app or cloud service that hands back PLY/SPZ; on the 4 GB laptop keep scenes small or use the app/cloud. Clean floaters before import (SuperSplat in the browser, by hand). Import: Blender 5.3 File > Import PLY/SPZ creates a Gaussian-splat point cloud; the Import PLY and Import SPZ Geometry Nodes do the same procedurally. Use it as background or set: put meshes in front of it, light the meshes to match it, render in EEVEE or Cycles.
+   - Splats are not meshes: no UVs, no Booleans, no physics, no rigging, and Blender 5.3 cannot export them (an add-on is needed for that). Lighting is baked into the capture, so the splat keeps the light it was shot in. If you need a mesh of the object, use image-to-3D or photogrammetry instead; blender-mcp's `generate_gaussian_world` is the generated, not captured, alternative.
    - **charbaby lane** (photos of a real person to a digital human). Use it only when the face must animate realistically (lipsync, ARKit expressions) and the person in the photos agreed to be built; for stylized characters, creatures or figurines use the generators above or image-to-sculpt. Its state as of December 2026: author marks it work in progress, no part has passed human visual review, hair is the weakest stage, a fresh end-to-end build is its next roadmap item. Treat every output as a draft and judge it yourself.
      - References: one folder, files named by view (`front.png`, `three_quarter_left.png`, `profile_left.png`, `back.png`; optional `left-eye.png`, `smile.png`, `blink.png`). Even light, neutral expression, hair off the face if possible. Missing views show up in `missing_recommended_views`; get them before building.
      - Run: `charbaby doctor` (Blender path, MPFB2, CUDA, ComfyUI busy) then `charbaby init out/<name> <refs> --name <name>`, `charbaby build out/<name> --from ingest --to eval --pipe deterministic` (always deterministic: same inputs, same geometry), `charbaby deliver out/<name>`. Look at `05_eval/compare_sheet.png` and `metrics.json` before anything else.
@@ -148,6 +158,24 @@ Rules that matter most (from blender-core; it has the full list):
 - Blender 5.x broke old tutorials: `scene.node_tree` is `scene.compositing_node_group`, `BLENDER_EEVEE_NEXT` is `BLENDER_EEVEE`, fcurves live in channelbags, bone layers are bone collections. On AttributeError, read `blender-core/references/api-changes-5x.md` before guessing.
 - The open file is the user's work: never `read_factory_settings`, never delete what you did not create, `save_as_mainfile(copy=True)` backup before destructive batches.
 - Save to `<project>/<name>.blend` after every stage.
+
+**Physics and destruction shots: Physika** (rigid bodies only: falling, colliding, breaking, dust; no cloth, fluids, soft bodies or hair, those stay with Blender's own solvers and blender-skills).
+- Build the scene with normal Blender rigid bodies, worlds, constraints and cache range; Physika bakes those. Leave meshes that must break **without** a rigid body so Physika uses the material density (an existing body's mass, even the default 1 kg, gets divided among the pieces).
+- Script, run headless with `blender -b scene.blend --python-exit-code 1 -P script.py`:
+  ```python
+  import bpy, physika as v
+  wall = bpy.data.objects["Wall"]
+  v.fracture(wall, material="concrete", count=200, seed=1)   # bonded pieces, breaks under load
+  # or local damage: v.fracture(wall, mode="impact", material="concrete", min_size=0.05)
+  v.debris(wall); v.smoke(wall)
+  bpy.ops.wm.save_mainfile(); report = v.bake(); bpy.ops.wm.save_mainfile()
+  v.preview([1, 48, 96], "stills")
+  ```
+  `v.help("fracture")` / `"debris"` / `"smoke"` for presets. Close-ups: `count=64, detail=4, relief=1.2` (precut only).
+- Loop: look at the stills, change the scene, `v.clear()` (keeps the declarations), rebake. Read `report` numbers (`broken`, `chips`, `moving`, `fast`, `outside`) as well as the pictures: `outside`/`fast` lists usually mean a body escaped or exploded. On failure, read `v.Error.report` and do what its `fix` says.
+- Pipelines: `uvx physika bake scene.blend -o result.blend --json` (refuses to overwrite without `--overwrite`). Blender-free previs or USD/Alembic for other apps: `physika.Scene` (`box`, `sphere`, `mesh`, `joint`, `fracture`, `bake`, `export`), with `pip install "physika[usd]"` for USD.
+- Debris writes an external PC2 cache and smoke an external OpenVDB sequence: keep both folders beside the .blend and ship them with it, or the render loses them.
+- The critic loop (Step 7) applies: render stills at the key frames (before impact, impact, settle) and compare against the target.
 
 ## Step 6: Rig (Character mode)
 
@@ -195,6 +223,7 @@ Required before saying "done" (blender-core verify rule):
    - `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp` (add `ktx2` for GPU textures; needs `toktx` installed). `npx @gltf-transform/cli inspect out.glb` prints the size, draw calls and texture memory report.
    - LOD chain: `npx gltfpack -i in.glb -o lod1.glb -si 0.5 -cc` (`-si` = keep ratio; repeat 0.25, 0.1). Or keep `make_lods.py` in Blender when the engine wants LODs in one FBX.
    - Gate: re-open the optimized file (Blender import or `inspect`) and check it still looks right; meshopt and simplify can break skinned meshes, so test skins and morph targets after optimizing.
+4c. Web/AR showcase: one HTML page with `<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>` and `<model-viewer src="out.glb" camera-controls auto-rotate ar shadow-intensity="1" poster="poster.webp"></model-viewer>`. Use the optimized GLB from 4b; add `ios-src` with a USDZ for iPhone AR. Check the current version on its site before pinning. Publish it as an artifact when the user wants to share it.
 5. Deliver: the `.blend`, the export, the final render or turntable, and the critic sheets for Hero work. Credit CC-BY assets.
 
 ## Step 9: Remember (Graphify)
@@ -220,6 +249,7 @@ Required before saying "done" (blender-core verify rule):
 - Generation: a fal.ai key in `FAL_KEY`, or a Hugging Face token for Spaces via `pip install gradio_client`. blender-mcp's own generators (Tripo, Meshy, Hunyuan on Tencent Cloud) take keys in its addon preferences.
 - Graphify: `uv tool install graphifyy` then `graphify install`.
 - Sculta: nothing to install for the CLI (`npx -y sculta-3d eval --strict --out part.glb --render part.png part.sculta`); MCP: `{"command":"npx","args":["-y","-p","sculta-3d","sculta-mcp"]}`. The `forma-3d` npm package is deprecated (renamed); replace any old Forma MCP entry. npm can lag the GitHub release; if a feature from the repo is missing, run `node bin/sculta.mjs` from a clone.
+- Physika: `uvx physika install-blender` (installs the extension into the Blender 4.5+ profile), then `uvx physika doctor --json` and fix what it reports. Agent manual: `npx skills add voyager-so/physika`. Standalone: `pip install "physika[usd]"` (without `[usd]`, `export` fails with `No module named 'pxr'`).
 - charbaby (Windows, PowerShell): `git clone https://github.com/directed-games/charbaby`, `python -m venv .venv`, activate, `python -m pip install -e ".[dev,gpu]"`; install the MPFB2 extension (`blender_org.mpfb`) in Blender 5.3; set `CHARBABY_BLENDER` if Blender is not found. Its `[dev]` extra alone is not enough even for the non-GPU tests: they also import PyTorch. Optional: the Vitruvian CC0 base needs its assets fetched into `.cache/vitruvian_cc0/`.
 - image-to-sculpt: in Claude Code `claude plugin marketplace add gokayfem/image-to-sculpt` then `claude plugin install image-to-sculpt@image-to-sculpt`; `pip install numpy scipy scikit-image Pillow fal-client matplotlib`; `ffmpeg` on PATH.
 - Mesh tools: `pip install pymeshlab xatlas trimesh build123d "tripo3d>=1.0.0,<2.0.0"`. AutoRemesher: Windows zip from its GitHub releases. glTF tools run through `npx` (Node 18+). Material Maker (optional): CLI export is `material_maker --export -t <target> -o <dir> --size <px> file.ptex`; check `--help` on the installed version first.
@@ -233,6 +263,8 @@ Required before saying "done" (blender-core verify rule):
 - UniRig weights depend on the skeleton; a missing tail bone ruins the whole skin pass.
 - Poly Pizza CC-BY needs visible credit. The importer stores it; the manifest lists it; the deliverable must show it.
 - The critic sees pictures, not code. If it keeps asking for the same thing, the fix is not landing: check the render settings and camera before changing materials again.
+- Blender 4.5+ Boolean solver "Manifold" is the fastest and cleanest, but refuses non-manifold input. Generated meshes usually need `mesh_fix.py` first; otherwise fall back to Exact.
+- Physika takes: frames are indexed from 0, so a 600-frame bake reads `take.poses(599)` for the last frame (`poses(600)` raises "Unpublished tick"). Bodies that roll off the floor keep falling for the whole bake; give the ground enough margin or a kill plane.
 - charbaby builds a real person's likeness. Only from photos of someone who agreed to it (the user, or someone who gave permission); never from a public figure's or a stranger's photos.
 - image-to-sculpt's generated side views are invented. The held-out view measures consistency, not truth: say so when presenting its numbers, and treat the back of a front-only subject as a guess.
 - Tools that look like a pipeline step but need a human (RetopoFlow, ArmorPaint) are not automation. Offer them for hero work the user wants to do by hand; never plan an unattended step around them.

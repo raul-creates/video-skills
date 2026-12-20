@@ -1,5 +1,15 @@
 # Cambios
 
+## 2026-12-20
+- Cinetic Studio v3 (MIT): la skill nueva de Cinetic, con herramientas propias en Python, para tipografía animada, títulos, idents y loops. Se probó en la nube sin GPU: un loop de 4 s y un salto de tinta de 5 s, los dos en 1080p60 en menos de un minuto. Sale de la lista de descartados.
+- Modelos de video abiertos (video-studio-cloud 3f22): tabla con la licencia de los pesos de Wan 2.2, LTX-2, HunyuanVideo 1.5 (no vale en la UE, el Reino Unido ni Corea del Sur), FramePack, Open-Sora, CogVideoX, AnimateDiff y SVD. Wan2GP para la laptop, con modelos desde 4 GB.
+- Edición de material filmado: video-edit-skill (Apache) para reels a cámara en español y MakeMyClip (MIT) para sacar pausas y tomas repetidas. Concat (AGPL), un editor local con MCP para dejar una línea de tiempo que se pueda retocar a mano.
+- Voz: Fish Speech Drama 3, gratis para uso comercial con facturación menor a 500 mil dólares al año. Los pesos S2-Pro quedan fuera.
+- ink-cel-cartoon: bocas sincronizadas con Rhubarb Lip Sync (MIT, modo fonético para español). Herramientas de animación de dibujos en 3f23 (ToonCrafter en Colab, AnimatedDrawings).
+- webgl-film: océano y bajo el agua (ideas de AnyWater, sin licencia), receta del loop de mar perfecto (zerolang), formato antología de cuatro planos por shader (ideas de Silverscreen) y Ultra Water (MIT) como océano listo para usar.
+- blender-forge: Humanoit, anotado para más adelante. Las licencias de MetaHuman y SAFE-Hair lo limitan.
+- Notas del método de Cinematic Video Master para escribir prompts de clips generados, y last30days para investigar temas.
+
 ## 2026-12-15
 - C++ 3D Styles (MIT, crédito a Peter Gostev): 630 estilos de cine en 3D, cada uno con su video, su receta y su código C++, más 15 cortos. Renderiza sin GPU: el estilo #503 sacó 6 s a 1024x576 en 1 min 51 s acá en la nube. Está en video-studio-cloud 3f21 y en la tabla de rutas de la laptop.
 - FormFrame (AGPL; lo usamos como programa local y lo que genera es nuestro), experimental: modelado, rig, captura de movimiento, efectos, motion graphics y render fotorrealista en RTX. Probado en la nube con su ejemplo de motion graphics y uno de efectos.

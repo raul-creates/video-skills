@@ -180,6 +180,40 @@ github.com/michaelheina/threejs-cinematic-skill-for-agents (MIT, Michael Heina, 
   - Never overwrite a version: `versions/vN/`, and always show labelled before/after crops.
   - Offline master: sub-frames per frame for true motion blur; encode in 2 s chunks straight to MP4 and join with the concat demuxer (raw H.264/HEVC concat jumps back).
 
+## Ocean and underwater shots (ideas from AnyWater, checked 2026-12-17)
+
+github.com/apekshik/anywater has **no licence**: study the method, never copy its code, shaders or vendored sea.js. Its pages ran in the cloud under SwiftShader (live ocean and the 12 s dive both drew correctly), so this kind of water is within reach of our capture path. The method, to rebuild in our own code:
+
+- **FFT ocean in cascades.** Several FFT wave tiles at different scales (four in AnyWater) summed in the vertex shader, with an analytic sum-of-waves fallback when float render targets are missing. Sea states as presets (calm harbour, wind sea, squall) that only change spectrum, wind and choppiness.
+- **Camera that rides the water.** Sample the displaced surface under the camera, including the sideways displacement, to know its true depth each frame; use it for buoyancy above water and to time the waterline crossing.
+- **Crossing the waterline.** One mesh, front and back faces sharing the same waves; at the crossing a lens pass adds a radial glow, a short contrast drop and droplets, then bubbles that separate as the camera sinks.
+- **Under the surface.** Snell's window: looking up, the sky fits in a cone of about 97 degrees (refractive index 1.333) and the rest of the underside reflects dark water; the window's edge breaks up with the waves. Caustics by projecting sun rays through the surface normals onto one plane, plus light shafts; depth attenuation toward blue-green.
+- **Real references per frame range.** A table of what to check at which frames against filmed references (free stock footage, a Snell's window photo), kept beside the shot.
+- **Same shot in three renderers** (three.js, Blender, Unreal) from shared camera poses and recorded wave data: a good QA idea when a three.js shot must match a Blender one.
+
+Assets: the orca and beluga meshes it uses are CC0 from the Innerscene 3D library: download them from innerscene.com, not from the repo. Beluga calls from NOAA Fisheries are US government recordings; check the page's terms before use.
+
+## Seamless ocean loop (recipe noted 2026-12-18 from the zerolang ocean example)
+
+vercel-labs/zerolang (Apache-2.0) is an experiment in writing programs as raw x86-64 bytes; its `examples/ocean` shows that a convincing open sea needs only a known recipe, which we rebuild in GLSL or C (never in hex):
+
+- Two FFT wave cascades of 256x256 from a JONSWAP + Phillips spectrum, inverse 2D FFT per frame, choppy horizontal displacement.
+- **Exact loop:** round every wave's angular frequency to a multiple of 2*pi/T (T = 10 s). Frame T is then identical to frame 0, so the clip loops without a seam: ideal for background plates, channel idents and long ambient beds.
+- Raymarch the displaced heightfield with a coarse grid of per-block maximum heights to skip empty space (or, in three.js, displace a dense plane in the vertex shader).
+- Shading: sky gradient with a two-exponential sun bloom, Fresnel reflection of sky, subsurface tint on crests, GGX sun glint, multi-scale foam on steep crests, distance haze, ACES then sRGB.
+- Cost reference: about 2 s per 1200x1200 frame on one CPU core; a GPU three.js page is much faster, and our cloud SwiftShader capture sits in between.
+
+## Fifty-film anthology format (ideas from Silverscreen, checked 2026-12-19)
+
+github.com/gokayfem/silverscreen (same author as First Song) has **no licence** for its own code: ideas only, never copy its shaders, engine or score. It is 50 films of 30 s, each one fragment shader per landscape (space station, aurora fjord, volcano, cathedral, night train on a viaduct, storm fields), all very high quality. The format is worth stealing as a method:
+
+- **One film = one shader, four shots.** Cuts at 7, 14 and 21 s. The shader gets the film clock, the shot number, the shot's progress 0 to 1, and a slower continuous environment clock, so clouds, water and light keep flowing across cuts while the camera jumps. Each shot gets its own slow focal push or pull from a tiny lens pass.
+- **Shared modules, many films.** One engine with a float optical pass, shared terrain, trees, atmosphere and an optional spectral ocean; each new film is just a new GLSL file. A cheap way to make a series of short contemplative pieces (Archivo Gerardo interludes, ABRAZO channel breaks).
+- **Generative score per film.** Web Audio with nine shared instrumental palettes; each film picks its own pitch sequence and rhythm; seeking rebuilds the voices at that time, so captures are deterministic.
+- **Review sheets.** Sample nine moments per film and save a four-shot contact sheet before shipping.
+
+**Licensed pieces we can use directly** (both MIT): **Ultra Water** (github.com/Humpalumps/Ultra-Water), a real-time three.js WebGL2 ocean with shots for open sea, golden hour, aerial, underwater, breakers, lagoon and floating props, about 3 to 6 ms a frame on an RTX 3060; keep its THIRD_PARTY_NOTICES with any code we take. And Sebastien Hillaire's sky-atmosphere reference (github.com/sebh/UnrealEngineSkyAtmosphere, MIT) for physically based skies. Prefer Ultra Water over rebuilding AnyWater's ocean, which has no licence.
+
 ## Raul's defaults
 
 When it goes into NNHC: dark ground, one warm accent, serif titles, Spanish (Rioplatense) captions and narration unless he asks for English, natural fluid phrasing, no characters, logos or likenesses of real people, sourced facts, -14 LUFS.

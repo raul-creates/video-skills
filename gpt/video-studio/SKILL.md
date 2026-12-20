@@ -192,6 +192,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | Any voice or final mix | Pedalboard + pyloudnorm (4d) | |
 | Every delivery | QA pass (4g) | |
 
+Fish Speech (github.com/fishaudio/fish-speech, checked 2026-12-18): since October 2026 the code and the Fish Audio Drama 3 weights are under the Fish Audio Community License: free commercial use while total yearly revenue stays under USD 500,000 (Raul is under it; tell Fish Audio within 30 days if that ever changes), outputs are ours, no hosted service, no cloning a real person's voice without consent. The S2-Pro weights stay research-only: never use them. Untested; a fourth voice option behind our current ones.
+
 Audio models not to use on the monetized channel: MusicGen/AudioGen (weights CC-BY-NC 4.0), XTTS-v2 from Coqui (non-commercial weights, no licence for sale), so-vits-svc (AGPL, archived; RVC covers it). Bark (MIT) works but is unmaintained and weaker than Qwen3-TTS. Not used: Theatre.js and cables.gl (visual editors for humans), Babylon.js (Three.js covers it), OpenToonz, Audacity and Subtitle Edit (desktop apps Raul can use himself for hand fixes), OBS (Raul records), LosslessCut (FFmpeg does it), Tweakpane (only for previews he tweaks himself), Puppeteer (Remotion drives Chrome), Jolt Physics (only if a scene genuinely needs rigid-body physics; prefer Rapier then: `@dimforge/rapier3d-compat` or `@react-three/rapier`, MIT, deterministic with a fixed step. Simulate offline at one step per frame, save positions to JSON, have Remotion read them; never on its own loop. Untested). Tone.js only for a one-off synthetic sound effect.
 
 When a request mixes several, build each part in its best tool, render each to MP4 at the same size/fps, and join with FFmpeg.

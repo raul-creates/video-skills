@@ -153,6 +153,19 @@ github.com/sarpstar/cinecode (MIT, by Sarp Yıldız, actively maintained): a com
 5. **Raul's defaults on top:** Spanish or English as asked, facts sourced, -14 LUFS (it masters there already), QA pass 3c. Its direction board uses real film stills for mood only; never put them in a frame.
 6. **Cloud.** Tested 2026-11-04: Quick mode works as shipped (`make.py draft` of the starter: 8 s at 540x960 in 26 s, and its QC flagged what it should). Film mode's three.js scene loads its libraries from jsDelivr, which is blocked here: `npm i three@0.186.1 postprocessing@6.39.5`, copy both packages into `engine/vendor/` and point the import map there (its `references/looks.md` §6), and pass software WebGL to the capture: `--flags "--use-angle=swiftshader --enable-unsafe-swiftshader --use-gl=angle"`. With that the starter scene rendered fine (lit 3D, shadows, grain), slowly on CPU, so keep cloud films short. Its archive and stock sources (Wikimedia Commons, Internet Archive, NASA, Pixabay, Freesound, FilmGrab) are blocked here: ask Raul to attach material, or make that step on the laptop.
 
+### Checked 2026-12-17 from a 12-tool "short-video studio" list
+
+Already covered: LottieFiles motion-design skill, Remotion and its official skills, librosa beat detection, Openverse, our frame-by-frame QA pass.
+
+- **Cinematic Video Master** (tianlaiyinge, MIT): a text-only skill for prompting generated video clips. Ideas worth keeping when writing prompts for Wan, LTX or a paid model: decide text-to-video or image-to-video before writing, one main camera path per 10 s shot, a camera-risk grade (low, medium, high) per move, a continuity bible across shots, judging beauty and instruction-following separately, and adaptive frame checks at about 0, 20, 40, 60, 80 and 95 % of the clip's measured length plus wherever it changes. Its realistic-portrait engine is for real faces: not for us.
+- **Concat** (jub0t, AGPL-3.0): local editor with its own MCP; laptop route, see `video-studio`.
+- **last30days** (mvanhorn, MIT): research skill that reads the last 30 days of Reddit, YouTube, Hacker News and other sources, many with no key, into a cited report. Useful for picking topics for Archivo Gerardo or ABRAZO; install it only if Raul asks; X, TikTok and Instagram need paid ScrapeCreators keys.
+- Not used: Nuwa (MIT, distils a named real person's thinking into a skill: against the rule of never imitating creators or real people), Social Media Research (needs the paid ScrapeCreators API), Scrapling (BSD-3, a scraper; only for public pages whose terms allow it, and our needs are covered by WebFetch), the Xiaohongshu publishing trio (not our platforms).
+
+### Footage editors checked 2026-12-18
+
+For a talking-head reel from footage Raul attaches, **video-edit-skill** (yerinsabraham, Apache-2.0) and **MakeMyClip Editor** (MIT) both run on FFmpeg and whisper.cpp with no keys, so they can run here too if their installers can fetch the model (check the network first; otherwise do it on the laptop). Use a multilingual whisper model and Spanish. Details, and the ones not used (Premiere/Resolve Studio bridges, claudepipe, OpenClip, Daydream), are in the laptop router `video-studio`.
+
 ### Motion principles (LottieFiles motion-design skill)
 github.com/LottieFiles/motion-design-skill (MIT): one SKILL.md of motion principles (timing, easing, choreography, Disney's principles adapted to screen work). Not a renderer: read `skills/motion-design/SKILL.md` once before designing the motion of an important piece, whatever tool builds it. `git clone --depth 1 https://github.com/LottieFiles/motion-design-skill ~/motion-design`.
 
