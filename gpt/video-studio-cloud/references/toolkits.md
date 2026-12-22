@@ -157,6 +157,7 @@ github.com/sarpstar/cinecode (MIT, by Sarp Yıldız, actively maintained): a com
 
 Already covered: LottieFiles motion-design skill, Remotion and its official skills, librosa beat detection, Openverse, our frame-by-frame QA pass.
 
+- **ai-film-production** (iret77, MIT, v3.8.2): the fuller version of the same idea, with 25 sourced chapters, prompt lint scripts and a production bible; if installed, it leads the prompts for generated clips (details in `video-studio` 4t).
 - **Cinematic Video Master** (tianlaiyinge, MIT): a text-only skill for prompting generated video clips. Ideas worth keeping when writing prompts for Wan, LTX or a paid model: decide text-to-video or image-to-video before writing, one main camera path per 10 s shot, a camera-risk grade (low, medium, high) per move, a continuity bible across shots, judging beauty and instruction-following separately, and adaptive frame checks at about 0, 20, 40, 60, 80 and 95 % of the clip's measured length plus wherever it changes. Its realistic-portrait engine is for real faces: not for us.
 - **Concat** (jub0t, AGPL-3.0): local editor with its own MCP; laptop route, see `video-studio`.
 - **last30days** (mvanhorn, MIT): research skill that reads the last 30 days of Reddit, YouTube, Hacker News and other sources, many with no key, into a cited report. Useful for picking topics for Archivo Gerardo or ABRAZO; install it only if Raul asks; X, TikTok and Instagram need paid ScrapeCreators keys.

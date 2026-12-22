@@ -1,5 +1,12 @@
 # Cambios
 
+## 2026-12-22
+
+- blender-forge: Bob (MIT) como alternativa a probar para modelado por código; text-to-cad (MIT) para piezas; PartCrafter y SHARP (este último solo investigación); y el método de equipo de agentes del Relay Station de NVIDIA.
+- video-studio y video-studio-cloud: ai-film-production (MIT) como versión completa para películas generadas.
+- video-studio: Video2X (AGPL) para subir resolución y fps; notas sobre After Effects y librerías de animación web.
+- video-studio-cloud: seis alternativas gratis revisadas (sound-skill, motion-graphics, open-edits y otras), películas largas de C++ 3D Styles, y lo que se miró y no se usa (Prisma Engine, GPT-SoVITS sin español).
+
 ## 2026-12-20
 - video-studio y narrated-explainer: los proyectos nuevos van a `C:\Produccion\<CANAL>\<id>` con la estructura de la skill `produccion-videos` (guion, assets, audio, proyecto, renders, final), que los archiva en Drive al terminar. `Videos\studio` queda solo para las herramientas clonadas, `ENVIRONMENT.md` y `_styles`. El render final va en `06_final`.
 - La copia de `gpt/` ahora también sirve para Antigravity y la app de Gemini: carpetas, MCP, pasos de instalación y link al repo en cada skill. Como Antigravity corta las skills largas, la nota inicial pide leer el archivo completo. Todavía no se probó en la laptop.
