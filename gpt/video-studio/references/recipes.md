@@ -102,6 +102,12 @@ print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "|
 ```
 View the contact sheet before delivering; a frozen run may be an intentional hold. Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
 
+**Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
+
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+
+**Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
+
 ### 4h. Blender
 For renders, write a `bpy` script and run `blender -b -P scene.py -- <args>` (Cycles with `CUDA`/`OPTIX` device, or Eevee for speed). For building scenes interactively with Raul watching, use blender-mcp (`uvx blender-mcp` as the MCP server plus its addon installed in Blender); set it up only when he asks. For craft depth on any Blender job, use blender-skills (see "Outside toolkits").
 

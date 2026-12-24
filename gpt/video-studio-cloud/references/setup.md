@@ -127,6 +127,12 @@ print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "|
 ```
 Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
 
+**Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
+
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+
+**Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
+
 ### 3d. Voice (Kokoro, works in the cloud)
 
 Kokoro's model comes from GitHub, not Hugging Face, so it downloads here. Tested 2026-11-02 in Spanish and English on CPU (~10 s per sentence including load).

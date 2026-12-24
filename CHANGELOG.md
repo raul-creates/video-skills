@@ -1,5 +1,11 @@
 # Cambios
 
+## 2026-12-24
+
+- Formato de brief para encargar una pieza grande hecha en código, y método para cuando la arma un equipo de agentes (video-studio y video-studio-cloud).
+- Color al exportar: convertir y etiquetar en BT.709 (video-studio, video-studio-cloud y webgl-film).
+- Medir la costura de los loops y pulir de a un defecto, comparando a ciegas.
+
 ## 2026-12-22
 
 - blender-forge: Bob (MIT) como alternativa a probar para modelado por código; text-to-cad (MIT) para piezas; PartCrafter y SHARP (este último solo investigación); y el método de equipo de agentes del Relay Station de NVIDIA.

@@ -95,6 +95,24 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 4. **Look where films break.** First frame, last frame, both sides of every join, the fastest motion at full size, anything small that must be read. Name what a viewer would miss there, fix the cause, look again.
 5. **Check the delivered file, not the source.** It decodes cleanly (`ffmpeg -v error -xerror -i out.mp4 -f null -`), the length is right, sound lines up with picture, and loudness and true peak are measured on the MP4 (AAC can peak higher than the WAV). Decode frames from the MP4 at the places of step 4. Say what was checked and that the sound was measured, not heard.
 
+**Brief for handing a large code-made piece to another agent or a crew** (reference, our own words; the idea came from reading the PROMPT.md files in github.com/nanolize/code2video-nano, no licence, so copy nothing from it). Write one file with:
+
+- **The piece:** one sentence on what it is and its single location or world, plus total length, resolution, frame rate and frame count.
+- **Shot by shot:** start and end time, what is in frame, how the camera moves, what changes in the light, and how it ends (cut, fade).
+- **Sound:** what is heard, how it follows the picture, sample rate and how it is muxed.
+- **Tools and limits:** engine and versions, what it may use, what it may not (downloads, generated media, outside assets), one command that rebuilds everything.
+- **Checks before delivery:** run that command clean, read the file with ffprobe, and confirm every shot renders, is not blank and differs from the others.
+- **Cheap preview:** the renderer accepts a list of timestamps and writes those frames at half size, so shots are judged before the full render.
+
+**When a crew of agents builds it** (our own words; method seen in github.com/RezAIT00/agent-demos `prompts/backyard-pov`, no licence found, so copy nothing from it). Only for a large piece Raul has approved with its cost: that example reports 20 agents, over 7 hours and about US$332 in tokens at API prices.
+
+- **One shared contract plus one brief per agent.** Each agent owns one area and its files and never edits another's.
+- **One critic who builds nothing:** compares each frame with a real reference photo, scores it harshly and sends ranked notes to the owner.
+- **Name the three things that most give it away as computer graphics,** fix them, render again.
+- **Check motion in flat grey** before spending on the final render.
+- **Write hard rules so they can be measured** (for "never show the hands": project them through the camera in every frame and require zero pixels).
+- Agents cannot listen: Raul judges the sound.
+
 ## 2. Routing table
 
 | He asks for | Tool | Add-ons |

@@ -60,7 +60,8 @@ import subprocess
 from playwright.sync_api import sync_playwright
 W, H, FPS, SECS = 1920, 1080, 30, 8
 ff = subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-framerate',str(FPS),'-i','-',
-  '-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','film.tmp.mp4'], stdin=subprocess.PIPE)
+  '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+  '-c:v','libx264','-preset','veryfast','-crf','18','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','film.tmp.mp4'], stdin=subprocess.PIPE)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome',   # cloud: Playwright's own browsers aren't installed
         args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
