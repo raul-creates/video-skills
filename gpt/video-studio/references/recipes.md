@@ -63,6 +63,8 @@ voice = Pedalboard([HighpassFilter(80), LowShelfFilter(cutoff_frequency_hz=200, 
 if voice.shape[1] == 1: voice = np.repeat(voice, 2, 1)            # measure loudness in stereo, as delivered
 y, lufs = master(voice, sr, -14.0); print(lufs); sf.write('out.wav', y, sr)
 ```
+**Sound pass for films built from generated or animated shots** (plan it from the shot list, before mixing). Give each location one continuous ambience bed that runs unbroken through the scene, so the sound does not jump between clips; replace a video model's own audio when its voice or room changes from one clip to the next. Build upward: bed, then foley only for actions the viewer sees or needs, then voice, then music only where the picture cannot carry the moment. Keep a cue list (time, shot, layer, sound, level, reason) and drop rows with no reason. Choose one moment where nearly everything stops. Reuse one approved voice sample per character. Before delivery: follow the story with eyes closed, check every word on a phone speaker, and listen at each cut for a change in the room sound.
+
 TARGET -14 LUFS for YouTube/Shorts/Reels/TikTok, -16 for long narration. Music under voice: duck the bed ~12 dB under speech (the `mix.py` in `narrated-explainer` does it automatically), then master the sum. Add `Reverb(room_size=0.15, wet_level=0.05)` only if Raul wants a "space" feel; phone voice memos get `NoiseGate(threshold_db=-45)` before the compressor. Report the measured LUFS.
 Two traps found in testing: Pedalboard's `Limiter` adds make-up gain (it raised a test signal by about 5 dB), so don't use it as the final stage; and Pedalboard's `Resample` is a lo-fi effect, not a sample-rate converter (a 24 kHz voice written as 48 kHz played at double speed). Convert rates with `scipy.signal.resample_poly`, and assert the duration didn't change.
 
@@ -99,6 +101,12 @@ sheet.save(path.rsplit('.',1)[0]+'_sheet.jpg',quality=90)
 print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "| UNREADABLE" if read<n else "")
 ```
 View the contact sheet before delivering; a frozen run may be an intentional hold. Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
+
+**Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
+
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+
+**Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
 
 ### 4h. Blender
 For renders, write a `bpy` script and run `blender -b -P scene.py -- <args>` (Cycles with `CUDA`/`OPTIX` device, or Eevee for speed). For building scenes interactively with Raul watching, use blender-mcp (`uvx blender-mcp` as the MCP server plus its addon installed in Blender); set it up only when he asks. For craft depth on any Blender job, use blender-skills (see "Outside toolkits").
@@ -222,6 +230,9 @@ Other editing tools looked at on 2026-11-17 and not used: ProPainter (object rem
 Motion-design libraries looked at on 2026-11-18 and not used: tsParticles (own clock), Motion Canvas (renders from its own editor), Hydra (AGPL live-coding), LYGIA (Prosperity licence: non-commercial unless paid). Rough.js, Flubber, Zdog and WebGL Fluid are in `video-studio-cloud` 3g.
 
 ### 4t. Google Flow (flow-mcp): photoreal stills and clips on Raul's AI Plus credits
+
+Prompt method for any generated clip (Flow/Veo, vidIQ's MiniMax, Seedance or Veo, Kling): if the `ai-film-production` skill is installed (github.com/iret77/ai-film-production, MIT, v3.8.2, checked 2026-12-21), use it for the planning and the prompts: stills first, one field per aspect (scene context, references, camera, action, lighting, positive locks), a lint script before each render, repair the 10 % that failed instead of rerolling, and a production bible that carries approved cast, locations and looks across sessions. Its Veo 3.1 and Gemini Omni profiles apply to Flow. CinemaOS still sets the visual treatment; ai-film-production turns it into renderable prompts. Skip its Pixar-look chapter (imitating a studio's style) and keep to our rules on real likeness.
+
 The MCP server `flow` (tools `mcp__flow__*`; load them with ToolSearch "flow") drives Google Flow in its own Chrome window on the laptop. Laptop only: it needs that Chrome window open and the machine awake, so it never runs in the cloud.
 
 **Install and updates.** The code is in `C:\Users\hp\tools\flow-mcp` on branch `windows-fixes`, pushed to the private repo github.com/raul-creates/flow-mcp. `origin` is the upstream GTAI-1/flow-mcp. The branch carries fixes for Flow's December 2026 UI (the aspect-ratio picker, the one-time "Rights to use this image" dialog), reads credits and model prices from Flow's own data, and adds two free tools: `flow_models` and `flow_doctor`. The server is registered at user scope with `FLOW_MCP_AUTO_AGREE=1`, so it accepts that dialog itself (Raul's choice). To update it, run `git fetch origin && git rebase origin/main`, then `npm install && npm run build`. Then ask Raul to press Reconnect for `flow` in `/mcp`, because the running server keeps the old build. If the tools are missing, the server is down: Raul reconnects it. Sign-in lives in `C:\Users\hp\.flow-mcp\chrome-profile`. If `flow_status` says he isn't signed in, run `npm run login` in the repo and let Raul sign in by hand. Never type his password.
@@ -331,6 +342,9 @@ The Adobe connector searches Adobe Stock from the chat. Creative Cloud Pro inclu
 Raul has a licence and installed it on 2026-12-20. Decision that day: no MCP. The community servers (best candidate: github.com/kumoproductions/mcp-aftereffects, MIT, After Effects 2024-2026, Node 24+) handle text, shapes, masks, keyframes, effects and expressions, which our code tools already cover, and its docs mention no tracking or rotoscoping.
 - Use it by hand: Raul does camera tracking or Roto Brush in After Effects, exports, and the result goes into our pipeline.
 - Reconsider the community server only for customizing an .aep template he owns, or a base he will finish by hand.
+- Also seen (2026-12-21): Dakkshin/after-effects-mcp (MIT, last updated April 2026, compositions, layers, keyframes and expressions through a bridge panel). Older and narrower than kumoproductions'; same decision.
+
+Web UI animation libraries checked 2026-12-21, not added: Emil Kowalski's skills (MIT, taste for interface animation in apps), transitions.dev (MIT, CSS transitions for web apps), react-spring (MIT), React Bits (MIT plus Commons Clause: fine to use inside our videos and pages, never resell the components), Rive and Spline (MIT runtimes, but their editors are hosted commercial apps). They are for app and website interfaces; our video routes (Remotion, HyperFrames, Cinetic, GSAP) already cover motion for video. Keep them in mind for Raul's apps (RaulOS, Mi Plata web pages). tsParticles is already routed.
 - Adobe announced an official local MCP for Photoshop, Illustrator, Premiere and After Effects at MAX 2026, private beta in early 2027. When it ships, check whether it exposes camera tracking and Roto Brush; if it does, test it as a route.
 
 ### 4t2. Google Flow Music (flow-mcp): songs and beds on Raul's AI Plus plan

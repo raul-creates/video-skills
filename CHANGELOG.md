@@ -3,6 +3,20 @@
 ## 2026-12-25
 - Skill nueva, produccion-videos: crea los proyectos de video con una estructura fija, muestra qué hay en curso, archiva los terminados en Google Drive verificando cada archivo con SHA-256 y libera el disco solo con confirmación. Es la que ya usaban video-studio y narrated-explainer. Se probó con PowerShell 5.1.
 
+## 2026-12-24
+
+- Formato de brief para encargar una pieza grande hecha en código, y método para cuando la arma un equipo de agentes (video-studio y video-studio-cloud).
+- Color al exportar: convertir y etiquetar en BT.709 (video-studio, video-studio-cloud y webgl-film).
+- Medir la costura de los loops y pulir de a un defecto, comparando a ciegas.
+
+## 2026-12-22
+
+- blender-forge: Bob (MIT) como alternativa a probar para modelado por código; text-to-cad (MIT) para piezas; PartCrafter y SHARP (este último solo investigación); y el método de equipo de agentes del Relay Station de NVIDIA.
+- video-studio y video-studio-cloud: ai-film-production (MIT) como versión completa para películas generadas.
+- video-studio: Video2X (AGPL) para subir resolución y fps; notas sobre After Effects y librerías de animación web.
+- video-studio-cloud: seis alternativas gratis revisadas (sound-skill, motion-graphics, open-edits y otras), películas largas de C++ 3D Styles, y lo que se miró y no se usa (Prisma Engine, GPT-SoVITS sin español).
+- Pasada de sonido para películas armadas con planos generados o animados (video-studio y video-studio-cloud).
+
 ## 2026-12-20
 - video-studio y narrated-explainer: los proyectos nuevos van a `C:\Produccion\<CANAL>\<id>` con la estructura de la skill `produccion-videos` (guion, assets, audio, proyecto, renders, final), que los archiva en Drive al terminar. `Videos\studio` queda solo para las herramientas clonadas, `ENVIRONMENT.md` y `_styles`. El render final va en `06_final`.
 - La copia de `gpt/` ahora también sirve para Antigravity y la app de Gemini: carpetas, MCP, pasos de instalación y link al repo en cada skill. Como Antigravity corta las skills largas, la nota inicial pide leer el archivo completo. Todavía no se probó en la laptop.

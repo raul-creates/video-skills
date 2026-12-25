@@ -92,6 +92,8 @@ voice = Pedalboard([HighpassFilter(80), LowShelfFilter(cutoff_frequency_hz=200, 
 if voice.shape[1] == 1: voice = np.repeat(voice, 2, 1)            # measure loudness in stereo, as delivered
 y, lufs = master(voice, sr, -14.0); print(lufs); sf.write('out.wav', y, sr)
 ```
+**Sound pass for films built from generated or animated shots** (plan it from the shot list, before mixing). Give each location one continuous ambience bed that runs unbroken through the scene, so the sound does not jump between clips; replace a video model's own audio when its voice or room changes from one clip to the next. Build upward: bed, then foley only for actions the viewer sees or needs, then voice, then music only where the picture cannot carry the moment. Keep a cue list (time, shot, layer, sound, level, reason) and drop rows with no reason. Choose one moment where nearly everything stops. Reuse one approved voice sample per character. Before delivery: follow the story with eyes closed, check every word on a phone speaker, and listen at each cut for a change in the room sound.
+
 TARGET -14 LUFS for YouTube/Shorts/Reels/TikTok, -16 for long narration. Music under voice: duck the bed ~12 dB under speech (the `mix.py` in `narrated-explainer` does it automatically), then master the sum. Add `Reverb(room_size=0.15, wet_level=0.05)` only if Raul wants a "space" feel; phone voice memos get `NoiseGate(threshold_db=-45)` before the compressor. Report the measured LUFS.
 Two traps found in testing: Pedalboard's `Limiter` adds make-up gain (it raised a test signal by about 5 dB), so don't use it as the final stage; and Pedalboard's `Resample` is a lo-fi effect, not a sample-rate converter (a 24 kHz voice written as 48 kHz played at double speed). Convert rates with `scipy.signal.resample_poly`, and assert the duration didn't change.
 
@@ -124,6 +126,12 @@ sheet.save(path.rsplit('.',1)[0]+'_sheet.jpg',quality=90)
 print(f"{read}/{n} frames read @ {fps:g}fps", "| runs >=1s:", runs or "none", "| UNREADABLE" if read<n else "")
 ```
 Also confirm with `ffprobe` that size, fps, duration and audio stream match the plan, that the audio lasts as long as the video, and measure the final file's loudness. For dark videos the black check uses near-max brightness, so a dark frame with real content isn't flagged.
+
+**Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
+
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+
+**Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
 
 ### 3d. Voice (Kokoro, works in the cloud)
 
@@ -336,6 +344,7 @@ github.com/petergpt/cpp-3d-styles (Peter Gostev; MIT covers the code, viewer, sk
 - **Skill:** `skills/code-to-video-cpp` (or the 33 MB zip in Releases). From the repo root: `python3 styles.py find "<material, light or movement>"` (up to three matches; `--simple` for restraint), `show N` (one recipe), `code N` (entry points and what to keep), `extract N ./study` (an editable build), `sample N ./ref.mp4`. Its `references/filmmaking.md` sets the order: prove the hardest beat in motion first, keep approved work intact, verify the final encode, then an independent picture and sound review.
 - **Render:** `cd study && bash run.sh --preview 76` renders one frame (`src/<id>/scratch/c-076.png`); `bash run.sh` renders the whole clip to `clips/<id>.mp4`. Needs Bash, a C++20 compiler (clang++ or g++) and FFmpeg with libx264. No GPU.
 - **Tested here 2026-12-15:** style #503 "wet streets at night" (a tram passing through rain, neon reflections rippling on the road): compile plus one preview frame in 12 s; the full 6 s clip, 144 frames at 1024x576, in 1 min 51 s on this sandbox's 2 cores (0.77 s a frame). Looks like a finished film. For longer pieces, run it on a Colab CPU high-RAM runtime (more cores) through 3f18b.
+- **Longer films (rechecked 2026-12-21):** `films/` now holds 16 longer pieces with their C++ picture, shot lists and scores: Night Shift (13 shorts, 23 min 44 s), Twelve Steps from the Sea (20 shots and a score) and others. Study them for how a multi-shot film is structured, cut and scored in this engine. Two of them rebuild other companies' launch films (Parkour from Apple WWDC24, and Sora in C++, nine scenes from OpenAI's Sora launch): technique only, never their scenes or framing.
 - **How we use it:** pick a look with `find` (or let CinemaOS name one), adapt the technique to our own subject and story, never re-cut his films as ours. Fits Archivo Gerardo and ABRAZO: a lamp-lit room for a reflection, rain at night, bread and hands for a story about work, painted worlds. On the laptop, run it in WSL or Git Bash with clang++.
 
 ### 3f22. Open video models on Colab (checked 2026-12-16)
@@ -374,6 +383,17 @@ From a 16-repo anime pipeline list. Already covered: AnimateDiff, Anime.js, Moti
 github.com/Leonxlnx/cinetic, MIT, v3.0.0. Version 3 replaced the Remotion kit we had set aside: it is now one portable skill, `cinetic-studio`, with Python tools (skia-python, uharfbuzz, numpy, scipy, OpenCV, FFmpeg) and strong direction guides for launch films, feature demos, visual articles, kinetic type and VFX. Tested here on CPU: `pip install --break-system-packages skia-python uharfbuzz scipy opencv-python-headless`; the 4 s record-sleeve loop rendered at 1080p60 in 17 s, the 5 s ink-splash kinetic-type example in 35 s, both clean.
 
 If Raul has the `cinetic-studio` skill installed, use it for kinetic typography, logo and title moments, product-style explainers and seamless motion loops; keep its review step (`scripts/review.py`: momentum, readability timing, decoded frames, audio and colour). House rules still win over its defaults: Spanish text, our palettes and fonts (its default is sans serif throughout), credited music only, no other brands' marks. Its examples' artwork is theirs: build our own.
+
+Looked at on 2026-12-21, not used: **Prisma Engine** (github.com/Mdx2025/prisma-render), a header-only C++20 CPU path tracer for code-modelled objects (glazed knot turntable, perfume glass and liquid, metal rings, a raspberry rendered faster than Cycles). It has **no licence**, so its code cannot be used; C++ 3D Styles (MIT, 3f21) and Blender on Colab already cover CPU and GPU product renders. Revisit only if it adds a licence.
+
+### 3f25. Six "free alternatives" checked 2026-12-21
+
+- **sound** (github.com/ruminoob/sound-skill, MIT): a skill for designing sound in code (effects, UI sounds, impacts, whooshes, ambiences, jingles, loops) from what the ear hears as rich, cheap or tiring, with `dsp.py` to synthesise and `listen.py` to measure what was made (numpy, scipy, soundfile, pyloudnorm, pedalboard). Complements Earshot: use its method when a sound must be designed rather than picked; mix still to -14 LUFS. Not yet tried.
+- **motion-graphics** (github.com/Mort1d/motion-graphics-skills, MIT, no npm dependencies): promo films from code with three concepts first, nine looks, springs and motion blur at 60 fps, an original score cued on a beat grid and a self-critique loop to 8/10. Overlaps Cinetic Studio and huashu-motion; a third option for product-style promos only.
+- **open-edits** (kevinbadi, MIT): talking-head shorts drawn in Python. Its `reverse-engineer` idea is already in `style-clone`; do not use its asset fetchers (real logos, portraits of real people, Giphy frames) or its English-only Whisper default.
+- Already covered: MakeMyClip (footage editors, 2026-12-18), 99 named styles (Lemo-Opuscar). kevinbadi/blender-skills has no licence and needs the paid Meshy API: blender-forge covers product turntables. The other two, resolved later the same day:
+  - **FavStash Editing Studio** (github.com/alisadiq-ai/favstash-ai-video-editing-skills, Apache-2.0, 17 skills, local, no keys): its 99 film looks are adapted from MIT material we already have (Lemo-Opuscar). Worth borrowing on request: `breakout-card` (text behind the speaker; its person matte is macOS-only, so use RVM or SAM 2 instead), `adaptive-glass` (glass panels in CSS), `paper-grid` and `motion-effects` for on-camera reels, and `cartoon-character` (a 2D rig with lip-sync timing). `capture-style` adapts rea-video, which we already route. Skip `publish-and-analyze` (it posts through the FavStash service) and never use its sample characters (one is a cartoon of a real person, the maintainer). Not yet tried.
+  - **blender-product-showcase** (pengxiaoan): no licence, ideas only; blender-forge covers product models, turntables and renders.
 
 ### 3g. Small drawing libraries for pages
 All MIT; install from npm and copy the built file next to the page (nothing from a CDN here). Each must draw from `t` alone.
