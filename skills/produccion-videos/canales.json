@@ -1,0 +1,5 @@
+[
+  { "nombre": "ABRAZO",          "codigo": "ABR",  "drive": "02 ABRAZO",                "alias": ["abrazo"] },
+  { "nombre": "NNHC",            "codigo": "NNHC", "drive": "02 ABRAZO\\NNHC Podcast",  "alias": ["no nos hacemos cargo", "nnhc", "podcast"] },
+  { "nombre": "ARCHIVO_GERARDO", "codigo": "AG",   "drive": "01 Archivo Gerardo",       "alias": ["archivo gerardo", "gerardo"] }
+]

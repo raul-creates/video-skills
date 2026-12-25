@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-25
+- Skill nueva, produccion-videos: crea los proyectos de video con una estructura fija, muestra qué hay en curso, archiva los terminados en Google Drive verificando cada archivo con SHA-256 y libera el disco solo con confirmación. Es la que ya usaban video-studio y narrated-explainer. Se probó con PowerShell 5.1.
+
 ## 2026-12-20
 - video-studio y narrated-explainer: los proyectos nuevos van a `C:\Produccion\<CANAL>\<id>` con la estructura de la skill `produccion-videos` (guion, assets, audio, proyecto, renders, final), que los archiva en Drive al terminar. `Videos\studio` queda solo para las herramientas clonadas, `ENVIRONMENT.md` y `_styles`. El render final va en `06_final`.
 - La copia de `gpt/` ahora también sirve para Antigravity y la app de Gemini: carpetas, MCP, pasos de instalación y link al repo en cada skill. Como Antigravity corta las skills largas, la nota inicial pide leer el archivo completo. Todavía no se probó en la laptop.
