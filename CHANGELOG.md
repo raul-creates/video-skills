@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-25
+- Skill nueva, produccion-videos: crea los proyectos de video con una estructura fija, muestra qué hay en curso, archiva los terminados en Google Drive verificando cada archivo con SHA-256 y libera el disco solo con confirmación. Es la que ya usaban video-studio y narrated-explainer. Se probó con PowerShell 5.1.
+
 ## 2026-12-24
 
 - Formato de brief para encargar una pieza grande hecha en código, y método para cuando la arma un equipo de agentes (video-studio y video-studio-cloud).

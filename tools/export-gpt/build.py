@@ -49,6 +49,8 @@ Commands here are written for Git Bash (`/c/Users/hp/...` = `C:\\Users\\hp\\...`
 
 """
 
+PORTABLE = {"produccion-videos"}  # works on every platform as is, and carries scripts: no gpt/ copy
+
 EX = {"video-studio-cloud": "3b or 3g", "video-studio": "4f or 4l"}
 
 SPLITS = {  # skill: (heading that starts the moved block, file) in order; block ends at next listed heading or at keep_from
@@ -113,7 +115,7 @@ def zipdir(d, z):
 
 if __name__ == "__main__":
     shutil.rmtree(DL, ignore_errors=True); DL.mkdir(parents=True)
-    names = sorted(p.name for p in SRC.iterdir() if (p / "SKILL.md").exists())
+    names = sorted(p.name for p in SRC.iterdir() if (p / "SKILL.md").exists() and p.name not in PORTABLE)
     dirs = [build(n) for n in names]
     with zipfile.ZipFile(DL / "video-skills-gpt-todas.zip", "w", zipfile.ZIP_DEFLATED) as allz:
         for d in dirs:
