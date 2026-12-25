@@ -1,5 +1,7 @@
 [
   { "nombre": "ABRAZO",          "codigo": "ABR",  "drive": "02 ABRAZO",                "alias": ["abrazo"] },
-  { "nombre": "NNHC",            "codigo": "NNHC", "drive": "02 ABRAZO\\NNHC Podcast",  "alias": ["no nos hacemos cargo", "nnhc", "podcast"] },
-  { "nombre": "ARCHIVO_GERARDO", "codigo": "AG",   "drive": "01 Archivo Gerardo",       "alias": ["archivo gerardo", "gerardo"] }
+  { "nombre": "NNHC",            "codigo": "NNHC", "drive": "02 ABRAZO\\NNHC Podcast",  "alias": ["no nos hacemos cargo", "no nos hacemos cargo - podcast", "nnhc", "podcast"] },
+  { "nombre": "ARCHIVO_GERARDO", "codigo": "AG",   "drive": "01 Archivo Gerardo",       "alias": ["archivo gerardo", "gerardo"] },
+  { "nombre": "LETRA_CHICA",     "codigo": "LC",   "drive": "08 Letra chica",           "alias": ["letra chica"] },
+  { "nombre": "FRECUENCIA_2",    "codigo": "F2",   "drive": "09 Frecuencia 2",          "alias": ["frecuencia 2", "frecuencia2"] }
 ]

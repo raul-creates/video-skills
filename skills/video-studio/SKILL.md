@@ -13,7 +13,7 @@ Raul describes a video; you pick the tools, build it, and send or save the MP4. 
 
 Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Bash) on Windows: use forward slashes, `/c/Users/hp/...` paths, and `python` or `py` rather than `python3` (check which exists). Desktop doesn't read PowerShell profiles, so anything missing from PATH must be added to the Windows environment variables, then the desktop app restarted.
 
-Projects: `C:\Produccion\<CANAL>\<id>` (`/c/Produccion/...`), one folder per video, created and archived with the `produccion-videos` skill (Raisen's shared system: ABRAZO, NNHC, ARCHIVO_GERARDO; archive to Google Drive `G:\Mi unidad`). Start every new video with its `nuevo` command, never by making a folder by hand; for a video already in progress elsewhere, use its `adoptar`. Inside a project:
+Projects: `C:\Produccion\<CANAL>\<id>` (`/c/Produccion/...`), one folder per video, created and archived with the `produccion-videos` skill (a separate skill, Raisen's shared system: channels in its `canales.json`, ABRAZO first; archive to Google Drive `G:\Mi unidad`). Start every new video with its `nuevo` command, never by making a folder by hand; for a video already in progress elsewhere, use its `adoptar`. Inside a project:
 - `01_guion`: script, notes, SRT.
 - `02_assets`: footage, stills, generated clips (Flow, ComfyUI, Higgsfield). Camera footage stays in Drive's `04 Crudos de cámara\<aaaa-mm>`; copy what the video uses into `02_assets`.
 - `03_audio`: voice, music, stems, SFX.

@@ -1,6 +1,6 @@
 ---
 name: produccion-videos
-description: Organiza los videos en curso de Raisen (canales ABRAZO, NNHC Podcast, ARCHIVO_GERARDO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, o traer material que dejó alguien del equipo en Drive.
+description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, o traer material que dejó alguien del equipo en Drive.
 ---
 
 # Producción de videos: carpetas locales + archivo en Drive
@@ -37,7 +37,16 @@ Local, en cada máquina:
   01_guion  02_assets  03_audio  04_proyecto  05_renders  06_final  07_publicacion
   video.json        ficha del video (estado, autor, máquina, URL de YouTube...)
 ```
-Códigos: ABRAZO=ABR, NNHC=NNHC (es el podcast, vive dentro de ABRAZO), ARCHIVO_GERARDO=AG. Los canales y su carpeta en Drive están en `canales.json`; las demás rutas de Drive, en `estructura.json`.
+Canales y códigos:
+- **ABRAZO (ABR):** el canal nuevo, con todo el contenido propio.
+- **NNHC (NNHC):** "No Nos Hacemos Cargo - Podcast". Ya no es un canal: es un programa (playlist) dentro de ABRAZO.
+- **ARCHIVO_GERARDO (AG):** el canal de YouTube que se llamaba No Nos Hacemos Cargo, con el nombre nuevo. Ahí va solo lo relacionado con Gerardo Schmedling.
+- **LETRA_CHICA (LC):** "Letra chica", nombre tentativo.
+- **FRECUENCIA_2 (F2):** canal en planes.
+
+Si alguien pide un video "para NNHC", aclará si es del podcast (NNHC) o para el canal que ahora es Archivo Gerardo. Un explainer o ensayo propio va en ABRAZO.
+
+Los canales y su carpeta en Drive están en `canales.json`; las demás rutas de Drive, en `estructura.json`.
 
 En Drive (`G:\Mi unidad\`) se usa la estructura numerada del equipo:
 ```
@@ -48,6 +57,8 @@ En Drive (`G:\Mi unidad\`) se usa la estructura numerada del equipo:
 01 Archivo Gerardo\Videos\<año>\<id>\        archivados de ARCHIVO_GERARDO
 02 ABRAZO\Videos\<año>\<id>\                 archivados de ABRAZO
 02 ABRAZO\NNHC Podcast\Videos\<año>\<id>\   archivados de NNHC
+08 Letra chica\Videos\<año>\<id>\           archivados de LETRA_CHICA
+09 Frecuencia 2\Videos\<año>\<id>\          archivados de FRECUENCIA_2
 03 Branding\  05 Biblioteca\       recursos compartidos
 04 Crudos de cámara\<aaaa-mm>\     footage de cámara; se usa desde acá
 06 Herramientas\produccion-videos\ esta skill, la copia maestra

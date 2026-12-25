@@ -19,7 +19,7 @@ Cada uno trabaja los videos en curso en su disco. Al terminar uno, se archiva en
 
 ## Uso diario (hablándole a la IA)
 
-- "Nuevo video para NNHC: Tu mente te engaña"
+- "Nuevo video para ABRAZO: Tu mente te engaña"
 - "¿Qué tengo en curso?" / "¿Qué hay en todas las máquinas?"
 - "Archivá el de Jung": muestra qué sube y qué no, pregunta por los archivos pesados y sube verificando cada archivo.
 - "Liberame espacio": borra las carpetas locales ya archivadas, siempre preguntando antes.
@@ -41,7 +41,7 @@ Cada archivo se verifica con SHA-256. Archivar **no borra nada**: liberar es otr
 
 ## Dónde queda cada cosa en Drive
 
-- Videos archivados: `02 ABRAZO\Videos`, `02 ABRAZO\NNHC Podcast\Videos`, `01 Archivo Gerardo\Videos` (por año).
+- Videos archivados: `02 ABRAZO\Videos`, `02 ABRAZO\NNHC Podcast\Videos`, `01 Archivo Gerardo\Videos`, `08 Letra chica\Videos`, `09 Frecuencia 2\Videos` (por año).
 - Catálogo de todos los videos: `00 Media Team\Catalogo` (y `Catalogo.csv` para Sheets).
 
 ## Para quien solo entrega material
