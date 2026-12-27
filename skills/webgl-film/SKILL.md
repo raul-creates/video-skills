@@ -206,6 +206,13 @@ github.com/gokayfem/silverscreen (same author as First Song) has **no licence** 
 
 **Licensed pieces we can use directly** (both MIT): **Ultra Water** (github.com/Humpalumps/Ultra-Water), a real-time three.js WebGL2 ocean with shots for open sea, golden hour, aerial, underwater, breakers, lagoon and floating props, about 3 to 6 ms a frame on an RTX 3060; keep its THIRD_PARTY_NOTICES with any code we take. And Sebastien Hillaire's sky-atmosphere reference (github.com/sebh/UnrealEngineSkyAtmosphere, MIT) for physically based skies. Prefer Ultra Water over rebuilding AnyWater's ocean, which has no licence.
 
+## Rain, wet streets, sky and clouds (MIT, untested, checked 2026-12-27)
+
+- **Threejs-Awesome-Graphics-Agent-Skills** (github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills): first candidate for rain, puddles and wet streets; also snow, lava, glass. Study its examples, and check or replace their third-party HDRIs and models.
+- **three-geospatial** (github.com/takram-design-engineering/three-geospatial): physically based sky and volumetric clouds. Beta, pin versions.
+
+Details in the video studio skills, "Outside toolkits".
+
 ## Raul's defaults
 
 When it goes into NNHC: dark ground, one warm accent, serif titles, Spanish (Rioplatense) captions and narration unless he asks for English, natural fluid phrasing, no characters, logos or likenesses of real people, sourced facts, -14 LUFS.

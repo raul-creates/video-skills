@@ -129,9 +129,27 @@ Also confirm with `ffprobe` that size, fps, duration and audio stream match the 
 
 **Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
 
-**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile). For looped sound made in code, render three passes in a row and keep the middle one: the tails from the previous pass are already there at the start, so the join is not heard.
+
+**Current three.js:** for API details of recent releases, read the matching skill in github.com/CloudAI-X/threejs-skills (MIT, targets r188; reviewed 2026-12-27, not tested).
 
 **Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
+
+**Determinism check** for films drawn from code: pick three times, draw each one in a fresh page by jumping straight to it, then again in a page that has already drawn other frames, and compare the pixels. A difference means the picture depends on something besides time (unseeded random, wall clock, state left over from the previous frame), and the render can flicker.
+
+**Graphics over a talking head:** give each sentence one of three treatments before building: the speaker alone, a transparent layer beside the face, or a full-frame graphic over the continuing voice. Open and close on the speaker, and keep a full-frame stretch to a few seconds. Structure (axes, cards) may arrive about 6 frames before the words; a key figure lands on its word; a punchline or answer never appears before it is said. (Method from github.com/iart-ai/motion-skills, MIT.)
+
+**Cutting speech,** starting values: shorten silences over 0.45 s to about 0.12 s, keep 0.08 s before the first word and 0.15 s after the last, and put a 10 ms audio fade on each cut so none clicks.
+
+**Checks around a long render** (untested; they add to the workprint, join and delivered-file checks above):
+
+- **Jumps, before rendering:** export per-frame positions of hands, limbs, camera and hero objects, compare neighbours and fix outliers. A contact sheet does not show jumps.
+- **Cost:** time one heavy frame at final quality, multiply, tell Raul the hours and wait for his ok.
+- **Resumable order:** render every second frame first (a 60 fps film gives a complete 30 fps version early), then fill the rest, each frame saved to disk.
+- **Flicker, after rendering:** align neighbouring frames with optical flow, measure how much fine texture changes and compare with a reference clip. If ours is worse, average each frame with its 4 aligned neighbours. OpenCV DIS or Farneback first; RAFT only if that falls short.
+- **Full-size look:** every tenth final frame, all four corners and the far background, not only the hero.
+- **Stranger test:** give only the frames to a fresh agent with no context and ask what happens. A wrong story means fixing the film.
+- **Sound against events:** print loudness over time next to the event list; a big event with no change in loudness is missing from the mix.
 
 ### 3d. Voice (Kokoro, works in the cloud)
 
@@ -431,4 +449,21 @@ Looked at and not used (2026-11-18): tsParticles (runs on its own clock; three.q
 ### Review round (important videos)
 
 Before delivering anything that matters, run the jury review described in the `narrated-explainer` skill (a strict 1-10 score on idea, motion craft, design, finish, sound and technical spec, then 5-10 fixes with timecodes and numbers), apply the fixes, and render the next version. Use an independent subagent as the juror when one is available.
+
+Looked at on 2026-12-27 from @kabNFA's Motion Design Factory (159 repos) and not used: doorlessai/explainer-video (MIT; templates that recreate known YouTube channels' styles, against our no-imitation rule); co-tracker (CC BY-NC 4.0, non-commercial); its "Build the factory" prompt (duplicates our folders and rules). MMAudio and MusicGen weights were already out. The rest is covered here, overlaps something we use, or is general infrastructure.
+
+## Reviewed repos: verdicts and watch list (from 2026-12-21)
+
+Check here before re-reviewing a repo or list Raul sends. Verdicts not recorded elsewhere in this file.
+
+**Watch, not adopted yet**
+- **Bloodshot** (github.com/anomalyco/bloodshot, MIT, checked 2026-12-27): film studio written in code (3D path tracing, simulation, motion, edit, sound) in the Blood language. v0.1.0, no compatibility promise before 1.0, strongest on Mac, Windows experimental. Read, not run; building it downloads a prebuilt Blood compiler. Test when it reaches 1.0 or Windows stops being experimental.
+- **ashen-engineX** (github.com/halthinks/ashen-engineX, Apache-2.0 fork, checked 2026-12-27): Python GLB and PBR renderer. Ran in the cloud without GPU (1 s of 720p in 13 s); GPU figures unverified; changing daily. Possible use: batch renders of Blender GLB exports.
+- **Overtone** (github.com/fakerybakery/overtone, Apache-2.0 code, experimental, not tested): audio bandwidth extension. Try on a Suno or Flow track with a blind A/B; careful with old voice recordings, it invents highs.
+
+**Nothing to add**
+- **Ashen Engine** (nkieswetter/ashen-engine; Apache-2.0, images CC BY 4.0; Windows, release candidate): small procedural renderer, simple shapes.
+- **ai-motion-studio** (gmidave; MIT): catalog of 38 tools with licence notes plus short skills. Usable as a lookup list; verify each licence.
+- **18 director prompts** by @m4lkxx (no licence seen): only the three-pass audio loop, already above. CesiumJS 3D tiles carry their own service terms.
+- **Opused** skill by @Y0urDumble (no licence): ideas taken (determinism check, speech-cut values); do not copy its text or code.
 

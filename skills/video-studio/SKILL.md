@@ -110,6 +110,16 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 - **Write hard rules so they can be measured** (for "never show the hands": project them through the camera in every frame and require zero pixels).
 - Agents cannot listen: Raul judges the sound.
 
+**Motion, camera, light and sound starting values** (ideas from @kabNFA's Motion Design Factory, motion-factory-drop.deed.page, our own words, 2026-12-27; untested, judge by eye; no licence shown, so never copy its prompts):
+
+- **First-person walk:** about 2.7 cm of vertical bob twice per stride, 1.8 cm of side sway once per stride, about 3.6 degrees of nod in total, nose down at the top of the bounce. Below about 1.2 m/s keep the nod near zero; look down on purpose, not by rhythm.
+- **Looking:** on a big turn the eyes lead and the head follows 25 to 40 ms later; on a glance under 20 degrees the camera barely moves. On rough ground aim 2 to 3 steps ahead. Do not change camera direction in the first seconds.
+- **Body:** opposite hand and foot move together. A planted foot does not slide, and a hand holding something stays locked to it.
+- **Sun and exposure:** sun angular size 0.53 degrees for believable contact shadows. Auto-exposure moves at most 3 stops per second down and 1 up; precompute the whole curve from frame 0 so any frame renders alone.
+- **Air and distance:** sun shafts only where something blocks the sun (mask the sun with the foreground in black, smear away from the sun in linear light, add before tone mapping). Haze grows with distance, more in blue than red, towards the sky colour in that direction. Move distant things in metres per second, never pixels; one tiny far figure sets the scale.
+- **Single take:** plan something new every 6 to 8 seconds, with movement from frame 0.
+- **Sound:** build whole scenes of 5 to 12 s with timed actions, not isolated dry effects. Each hit has three layers: contact, body, and what stays in the room. Far sounds are quieter, darker and slightly later. Drop almost everything about one second before the biggest moment.
+
 ## 3. Routing table
 
 | He asks for | Tool | Add-ons |
@@ -205,6 +215,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (4o), then master to target (4d) | |
 | A real recorded sound, ambience or music track under a free licence (rain, a bell, a crowd, a period instrument) | Openverse search (4p) | Stable Audio SFX (4k) when nothing fits |
 | Any voice or final mix | Pedalboard + pyloudnorm (4d) | |
+| Realistic three.js rain, wet streets, snow, lava or glass | Threejs-Awesome-Graphics-Agent-Skills (see "Outside toolkits"; untested) | |
+| Physically based sky and volumetric clouds, aerial or Earth-from-space views | three-geospatial (see "Outside toolkits"; untested) | |
 | Every delivery | QA pass (4g) | |
 
 Fish Speech (github.com/fishaudio/fish-speech, checked 2026-12-18): since October 2026 the code and the Fish Audio Drama 3 weights are under the Fish Audio Community License: free commercial use while total yearly revenue stays under USD 500,000 (Raul is under it; tell Fish Audio within 30 days if that ever changes), outputs are ours, no hosted service, no cloning a real person's voice without consent. The S2-Pro weights stay research-only: never use them. Untested; a fourth voice option behind our current ones.
@@ -315,9 +327,27 @@ View the contact sheet before delivering; a frozen run may be an intentional hol
 
 **Colour when encoding frames made in code** (tested 2026-12-24): FFmpeg turns RGB into YUV with the BT.601 matrix unless told otherwise, while players read HD as BT.709, so colours shift. Convert and tag together: `-vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709`. Tags alone, without the conversion, are wrong. In unattended runs add `-nostdin`.
 
-**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile).
+**Loops:** the change from the last frame to the first should be no bigger than the change between most neighbouring frames (at or below the 90th percentile). For looped sound made in code, render three passes in a row and keep the middle one: the tails from the previous pass are already there at the start, so the join is not heard.
+
+**Current three.js:** for API details of recent releases, read the matching skill in github.com/CloudAI-X/threejs-skills (MIT, targets r188; reviewed 2026-12-27, not tested).
 
 **Polish rounds:** list the three worst tells, fix only the first, compare old and new without saying which is which, and keep the new one only if it clearly wins.
+
+**Determinism check** for films drawn from code: pick three times, draw each one in a fresh page by jumping straight to it, then again in a page that has already drawn other frames, and compare the pixels. A difference means the picture depends on something besides time (unseeded random, wall clock, state left over from the previous frame), and the render can flicker.
+
+**Graphics over a talking head:** give each sentence one of three treatments before building: the speaker alone, a transparent layer beside the face, or a full-frame graphic over the continuing voice. Open and close on the speaker, and keep a full-frame stretch to a few seconds. Structure (axes, cards) may arrive about 6 frames before the words; a key figure lands on its word; a punchline or answer never appears before it is said. (Method from github.com/iart-ai/motion-skills, MIT.)
+
+**Cutting speech,** starting values: shorten silences over 0.45 s to about 0.12 s, keep 0.08 s before the first word and 0.15 s after the last, and put a 10 ms audio fade on each cut so none clicks.
+
+**Checks around a long render** (untested; they add to the workprint, join and delivered-file checks above):
+
+- **Jumps, before rendering:** export per-frame positions of hands, limbs, camera and hero objects, compare neighbours and fix outliers. A contact sheet does not show jumps.
+- **Cost:** time one heavy frame at final quality, multiply, tell Raul the hours and wait for his ok.
+- **Resumable order:** render every second frame first (a 60 fps film gives a complete 30 fps version early), then fill the rest, each frame saved to disk.
+- **Flicker, after rendering:** align neighbouring frames with optical flow, measure how much fine texture changes and compare with a reference clip. If ours is worse, average each frame with its 4 aligned neighbours. OpenCV DIS or Farneback first; RAFT only if that falls short.
+- **Full-size look:** every tenth final frame, all four corners and the far background, not only the hero.
+- **Stranger test:** give only the frames to a fresh agent with no context and ask what happens. A wrong story means fixing the film.
+- **Sound against events:** print loudness over time next to the event list; a big event with no change in loudness is missing from the mix.
 
 ### 4h. Blender
 For renders, write a `bpy` script and run `blender -b -P scene.py -- <args>` (Cycles with `CUDA`/`OPTIX` device, or Eevee for speed). For building scenes interactively with Raul watching, use blender-mcp (`uvx blender-mcp` as the MCP server plus its addon installed in Blender); set it up only when he asks. For craft depth on any Blender job, use blender-skills (see "Outside toolkits").
@@ -609,9 +639,38 @@ Installed 2026-12-02: `@higgsfield/cli` 1.2.2 from npm (its postinstall download
 7. **Thumbnails.** `higgsfield-youtube-thumbnail` for NNHC and ABRAZO covers, same cost check first.
 8. **Cloud sessions.** Not set up there; the claude.ai Higgsfield connector only reads balance, catalogue and history, and imports Claude Motion MP4s.
 
+Looked at on 2026-12-27 from @kabNFA's Motion Design Factory (159 repos) and not used: doorlessai/explainer-video (MIT; templates that recreate known YouTube channels' styles, against our no-imitation rule); co-tracker (CC BY-NC 4.0, non-commercial); its "Build the factory" prompt (duplicates our folders and rules). MMAudio and MusicGen weights were already out. The rest is covered here, overlaps something we use, or is general infrastructure.
+
+## Reviewed repos: verdicts and watch list (from 2026-12-21)
+
+Check here before re-reviewing a repo or list Raul sends. Verdicts not recorded elsewhere in this file.
+
+**Watch, not adopted yet**
+- **Bloodshot** (github.com/anomalyco/bloodshot, MIT, checked 2026-12-27): film studio written in code (3D path tracing, simulation, motion, edit, sound) in the Blood language. v0.1.0, no compatibility promise before 1.0, strongest on Mac, Windows experimental. Read, not run; building it downloads a prebuilt Blood compiler. Test when it reaches 1.0 or Windows stops being experimental.
+- **ashen-engineX** (github.com/halthinks/ashen-engineX, Apache-2.0 fork, checked 2026-12-27): Python GLB and PBR renderer. Ran in the cloud without GPU (1 s of 720p in 13 s); GPU figures unverified; changing daily. Possible use: batch renders of Blender GLB exports.
+- **Overtone** (github.com/fakerybakery/overtone, Apache-2.0 code, experimental, not tested): audio bandwidth extension. Try on a Suno or Flow track with a blind A/B; careful with old voice recordings, it invents highs.
+
+**Nothing to add**
+- **Ashen Engine** (nkieswetter/ashen-engine; Apache-2.0, images CC BY 4.0; Windows, release candidate): small procedural renderer, simple shapes.
+- **ai-motion-studio** (gmidave; MIT): catalog of 38 tools with licence notes plus short skills. Usable as a lookup list; verify each licence.
+- **18 director prompts** by @m4lkxx (no licence seen): only the three-pass audio loop, already above. CesiumJS 3D tiles carry their own service terms.
+- **Opused** skill by @Y0urDumble (no licence): ideas taken (determinism check, speech-cut values); do not copy its text or code.
+
 ## Outside toolkits
 
 These are complete skills or toolkits by other authors (MIT, or Apache-2.0 for video-shotcraft). Fetch them when the route calls for them and follow their own instructions, with Raul's defaults on top.
+
+### Threejs-Awesome-Graphics-Agent-Skills
+github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills (MIT, by Scott Sun; licence checked 2026-12-27, untested). Skill pack plus example gallery for three.js: router, reference reading, camera direction, procedural materials and geometry, atmosphere, precipitation (rain with puddles, snow build-up), ocean, cloth, glass, lava. First candidate for rain and wet streets. Start with `threejs-skill-router` and read only the skills it names. Its examples ship third-party models and HDRIs (for example `cyberpunk.hdr` in wet-puddle-rain): check each asset's licence or use a Poly Haven CC0 one, and never publish an example as ours. Drive scenes from a frame clock with seeded randomness, and time one frame before planning a shot. On Isma's PC (Vega 11) send heavy scenes to Colab.
+
+### three-geospatial
+github.com/takram-design-engineering/three-geospatial (MIT; checked 2026-12-27, untested). Physically based sky (`@takram/three-atmosphere`) and volumetric clouds (`@takram/three-clouds`) for three.js and React Three Fiber. Both beta, with a WebGPU rewrite in progress: pin versions.
+
+### gl-transitions
+github.com/gl-transitions/gl-transitions (MIT, two transitions BSD; checked 2026-12-27, untested). GLSL transitions between two shots. Drive `progress` from the frame number and read each file's header for author and licence. A plain cut is still the default.
+
+### RAFT
+github.com/princeton-vl/RAFT (BSD-3-Clause code; untested). Optical flow, only for the flicker check when OpenCV flow is not enough. Needs PyTorch (Colab on Isma's PC). Check the terms of the pretrained weights first.
 
 ### Lemo-Opuscar (99 styles)
 The library is github.com/lemomo-ai/lemo-opuscar (by Lemomo, tuned for Claude Opus). Since version 2.0 (2026-11) its licence is split: code MIT; docs and style guides (every `.md`, image prompts) CC BY-NC 4.0 plus an extra permission to follow and adapt them to make your own films, commercial ones included; its demo films CC BY 4.0. Films Raul makes with it are his, commercial use included, no credit needed. Don't share or publish its docs or adapted style files outside his project files, don't reuse its demo films or their six excluded narrations, and never use Clawd (Anthropic's character) from its demos. Fetch it and hand over to its own instructions. Browse the styles at https://lemomo-ai.github.io/lemo-opuscar/ when Raul wants to choose.

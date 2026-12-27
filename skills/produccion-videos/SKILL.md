@@ -104,15 +104,20 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 
 ## Flujo de publicación en YouTube (videos relacionados)
 
-Antes de subir un video, o apenas se sube, buscá si durante el video se habla de algo que ya tiene un video propio publicado:
+Antes de subir un video, o apenas se sube, buscá con qué otros videos propios se conecta. Hay dos reglas, según cómo aparezca el otro video:
 
-1. Leé el SRT o el guion con tiempos (`01_guion`). Si no hay, transcribí el final. Anotá en qué minuto aparece cada tema, concepto, persona o mención explícita ("como vimos en otro video").
-2. Juntá los videos publicados: los `youtube_url` de `00 Media Team\Catalogo` y la lista pública de videos del canal, que es la completa porque el catálogo no tiene los anteriores a esta skill. Si una herramienta cobra créditos, avisá antes de usarla. Mirá primero el mismo canal; los otros canales del equipo, solo si el tema coincide de verdad.
-3. Abrí cada candidato y confirmá que sea público, que el enlace funcione y que trate ese tema. No alcanza con que el título se parezca. No inventes títulos ni enlaces.
-4. Mostrale al usuario una tabla: minuto, qué se dice ahí, video relacionado con su enlace, y dónde va:
-   - **Tarjeta** en ese minuto (YouTube permite hasta 5 por video). Que no caiga en los últimos 20 segundos, donde va la pantalla final.
+- **Regla 1, mención directa.** En el video se nombra o se remite a otro video nuestro ("como vimos en el video de X"). Va **tarjeta** en el minuto de la mención **y** enlace en la **descripción**.
+- **Regla 2, tema relacionado sin mención.** Algo de lo que se dice tiene que ver con otro video nuestro, publicado o por publicar, pero no se lo menciona. **No lleva tarjeta.** Se puede poner en la **descripción** un texto alusivo ("Si te interesó <tema>, mirá «<título>»" y el enlace), sugerirlo en la **pantalla final**, o las dos cosas.
+
+Pasos:
+
+1. Leé el SRT o el guion con tiempos (`01_guion`). Si no hay, transcribí el final. Anotá por separado las menciones directas, con su minuto y la frase textual, y los temas que podrían conectar con otro video.
+2. Juntá los videos candidatos: el catálogo (`00 Media Team\Catalogo`), con los publicados (`youtube_url`) y los que están en curso, y la lista pública de videos del canal, que es la completa porque el catálogo no tiene los anteriores a esta skill. Si una herramienta cobra créditos, avisá antes de usarla. Mirá primero el mismo canal; los otros canales del equipo, solo si el tema coincide de verdad.
+3. Abrí cada candidato publicado y confirmá que sea público, que el enlace funcione y que trate ese tema. No alcanza con que el título se parezca. No inventes títulos ni enlaces. Si está por publicar, confirmá el tema con su guion o con quien lo hace, y dejalo anotado como pendiente en `07_publicacion`: el enlace se agrega recién cuando sea público.
+4. Mostrale al usuario una tabla: video relacionado con su enlace, regla que aplica (1 o 2), minuto y frase textual, y dónde va. No presentes como mención algo que es solo un tema en común.
+   - **Tarjeta**, solo por la regla 1 (YouTube permite hasta 5 por video). Que no caiga en los últimos 20 segundos, donde va la pantalla final.
+   - **Descripción**: por la regla 1, siempre; por la regla 2, con el texto alusivo.
    - **Pantalla final** (últimos 5 a 20 segundos): el más relacionado, o la playlist.
-   - **Descripción**: los enlaces que valga la pena dejar escritos.
 5. Si no hay ninguno que encaje, decilo; no fuerces uno. Si no pudiste ver la lista del canal, decí qué quedó sin revisar.
 6. Con el sí del usuario, cargalos. Las tarjetas y la pantalla final se ponen en YouTube Studio. No publiques ni cambies nada sin ese sí.
 7. Fijate también al revés: si un video ya publicado gana con un enlace al nuevo, proponelo.
