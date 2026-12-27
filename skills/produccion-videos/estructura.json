@@ -1,7 +1,14 @@
 {
-  "entrada":    "00 Media Team\\Entrada",
-  "para_subir": "00 Media Team\\Para subir",
-  "catalogo":   "00 Media Team\\Catalogo",
-  "crudos":     ["04 Crudos de cámara"],
-  "skill":      "06 Herramientas\\produccion-videos"
+  "catalogo": "90 Equipo\\Catálogo de videos",
+  "temp":     "99 Temp",
+  "skill":    "90 Equipo\\Herramientas\\produccion-videos",
+  "canal": {
+    "para_publicar": "1 Para publicar",
+    "publicados":    "2 Publicados",
+    "marca":         "3 Marca",
+    "guiones":       "4 Guiones y textos",
+    "crudos":        "5 Crudos",
+    "proyectos":     "6 Proyectos editables"
+  },
+  "vieja": ["00 Media Team", "01 Archivo Gerardo\\Videos", "02 ABRAZO\\Videos", "02 ABRAZO\\NNHC Podcast"]
 }
