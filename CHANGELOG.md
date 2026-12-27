@@ -1,6 +1,7 @@
 # Cambios
 
 ## 2026-12-27
+- produccion-videos: `liberar` ya no borra una carpeta con archivos nuevos o cambiados después de archivar; los lista y pide volver a archivar. `estado` y el recordatorio también lo avisan. Los enlaces a otras carpetas se quitan sin tocar el destino y no se cuentan en el tamaño. El proyecto se marca como liberado recién cuando el borrado termina.
 - produccion-videos: dos reglas para enlazar videos propios al publicar. Si el video menciona a otro, va tarjeta en ese minuto y enlace en la descripción. Si solo comparten tema, no lleva tarjeta: texto alusivo en la descripción y/o pantalla final, también para videos por publicar, cuyo enlace se agrega cuando sean públicos.
 - Reglas de cámara, luz y sonido y chequeos de render largo, a partir de Motion Design Factory; Threejs-Awesome, three-geospatial, gl-transitions y RAFT anotados, sin probar (video-studio, video-studio-cloud y webgl-film).
 - Chequeo de determinismo, gráficos sobre alguien a cámara, valores de corte de voz y pasada triple para audio en loop.

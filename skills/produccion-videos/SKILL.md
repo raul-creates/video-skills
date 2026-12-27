@@ -79,7 +79,7 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 | "Nuevo video para ABRAZO: <título>" | `nuevo -Canal ABRAZO -Titulo "<título>"` |
 | "¿Qué tengo en curso?", "¿qué puedo archivar?" | `estado`. Para ver los de todas las máquinas: `estado -Todos` |
 | "Archivá este video", "subilo a Drive" | Seguí el **flujo de archivado** de abajo |
-| "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "falta borrar lo local" y `limpiar` para proyectos en curso con mucha caché |
+| "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "falta borrar lo local", volver a archivar los que figuran con "cambio(s) sin archivar", y `limpiar` para proyectos en curso con mucha caché |
 | "Voy a subir este video a YouTube", "publicalo" | Seguí el **flujo de publicación** de abajo |
 | "Recuperá <video>" | `estado -Todos` para encontrar el id, después `recuperar -Id <id>` |
 | "Traé lo que subió <persona>" | Listá `G:\Mi unidad\00 Media Team\Entrada\<CANAL>\` (y, si es footage, `04 Crudos de cámara\<mes>`), preguntá qué va a qué proyecto y copialo a `02_assets` del proyecto. Borrar de `Entrada` solo si el usuario lo pide |
@@ -96,6 +96,9 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
    Usá `-ParaSubir` si el video todavía no está publicado; deja una copia del final en `00 Media Team\Para subir`.
 5. El archivado **no borra nada local**. Avisale al usuario que espere a que el ícono de Drive diga "Todo sincronizado".
 6. Liberar es otro paso. Pedí confirmación explícita al usuario ("¿borro la carpeta local de X, N GB? No va a la papelera") y solo con un sí corré `liberar -Ruta <proyecto> -Confirmar`. Si el script dice que pasaron menos de 6 horas, preguntale si Drive ya terminó de subir; solo si dice que sí, agregá `-Forzar`.
+   - Antes de borrar, `liberar` compara cada archivo local con lo archivado. Si hay archivos nuevos o cambiados, los lista y no borra nada; `-Forzar` no saltea ese control. Mostráselos al usuario y proponé volver a archivar (con el mismo `-Final`, si se usó). No borres la carpeta a mano para esquivarlo.
+   - Los "render nuevo" están en carpetas de intermedios, que no se suben. Si alguno sirve, movelo a `06_final` antes de volver a archivar.
+   - Los enlaces a otras carpetas (por ejemplo un `node_modules` compartido) se quitan sin tocar la carpeta de destino.
 7. **Recordá siempre el borrado local.** Un video archivado no está terminado hasta que se libera el disco. Cerrá el archivado diciendo cuánto se recupera y desde qué hora se puede borrar, y preguntá si querés que se lo recuerdes: si tu herramienta puede programar un aviso, ofrecelo para esa hora.
 8. `archivar`, `estado` y `nuevo` muestran un bloque `RECORDATORIO` con lo archivado que sigue ocupando disco en esta máquina. Si aparece, pasáselo al usuario y preguntá si lo borrás. Es solo un recordatorio: nunca borra ni autoriza a borrar.
 
