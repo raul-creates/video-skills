@@ -175,6 +175,39 @@ function Save-Catalogo($cfg, $v) {
 }
 function Set-Prop($obj, [string]$name, $value) { $obj | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force }
 
+# Proyectos ya archivados en Drive cuya carpeta local sigue ocupando disco en esta máquina.
+function New-Pendiente($cfg, $v, [string]$ruta) {
+  return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = ([datetime]$v.archivado_en).AddHours($cfg.HorasAntesDeLiberar) }
+}
+function Get-Pendientes($cfg) {
+  $rutas = @()
+  foreach ($c in Get-Canales) {
+    $base = Join-Path $cfg.LocalRoot $c.nombre
+    if (Test-Path -LiteralPath $base) { $rutas += @(Get-ChildItem -LiteralPath $base -Directory | ForEach-Object { $_.FullName }) }
+  }
+  if (Test-Drive $cfg) {
+    foreach ($cf in Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File -ErrorAction SilentlyContinue) {
+      $a = (Read-Json $cf.FullName).adoptado_de
+      if ($a -and (Test-Path -LiteralPath $a)) { $rutas += $a.TrimEnd('\') }
+    }
+  }
+  foreach ($r in ($rutas | Sort-Object -Unique)) {
+    $v = Read-Json (Join-Path $r 'video.json')
+    if ($v -and $v.estado -eq 'archivado') { New-Pendiente $cfg $v $r }
+  }
+}
+function Show-Recordatorio($pendientes) {
+  $p = @($pendientes | Where-Object { $_ })
+  if ($p.Count -eq 0) { return }
+  Write-Host ""
+  Write-Host ("RECORDATORIO: falta borrar la copia local de {0} proyecto(s) ya archivado(s). Se recuperan {1}." -f $p.Count, (Format-Tam ($p | Measure-Object Bytes -Sum).Sum)) -ForegroundColor Yellow
+  foreach ($x in $p) {
+    $cuando = if ($x.Desde -le (Get-Date)) { 'ya se puede' } else { 'desde {0:HH:mm} del {0:dd/MM}' -f $x.Desde }
+    Write-Host ("  {0}  {1}  ({2})  {3}" -f $x.Id, (Format-Tam $x.Bytes), $cuando, $x.Ruta)
+  }
+  Write-Host "  Con el sí del usuario: produccion.ps1 liberar -Ruta <carpeta> -Confirmar"
+}
+
 function Get-Proyecto([string]$ruta) {
   if (-not $ruta) { Stop-Error 'Falta -Ruta (carpeta del proyecto).' }
   $full = (Resolve-Path -LiteralPath $ruta -ErrorAction SilentlyContinue)
@@ -386,6 +419,7 @@ switch ($Comando) {
     Write-Json $v (Join-Path $dir 'video.json')
     Save-Catalogo $cfg $v
     Write-Host "Creado: $dir"
+    Show-Recordatorio (Get-Pendientes $cfg)
   }
 
   'adoptar' {
@@ -412,16 +446,19 @@ switch ($Comando) {
       exit 0
     }
     $filas = @()
+    $pend = @()
+    $vistas = @()
     foreach ($c in Get-Canales) {
       $base = Join-Path $cfg.LocalRoot $c.nombre
       if (-not (Test-Path -LiteralPath $base)) { continue }
       foreach ($d in Get-ChildItem -LiteralPath $base -Directory) {
+        $vistas += $d.FullName
         $v = Read-Json (Join-Path $d.FullName 'video.json')
         $est = if ($v) { $v.estado } else { '(sin video.json)' }
         $ult = (Get-ChildItem -LiteralPath $d.FullName -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\' } | Measure-Object LastWriteTime -Maximum).Maximum
         $dias = if ($ult) { [int]((Get-Date) - $ult).TotalDays } else { $null }
         $nota = ''
-        if ($v -and $v.estado -eq 'archivado') { $nota = 'listo para liberar' }
+        if ($v -and $v.estado -eq 'archivado') { $nota = 'falta borrar lo local'; $pend += New-Pendiente $cfg $v $d.FullName }
         elseif ($dias -ne $null -and $dias -ge 14) { $nota = 'sin tocar hace 2+ semanas' }
         $filas += [pscustomobject]@{ Proyecto = $d.Name; Canal = $c.nombre; Estado = $est; Tamano = (Format-Tam (Get-DirSize $d.FullName)); DiasSinTocar = $dias; Nota = $nota }
       }
@@ -431,9 +468,11 @@ switch ($Comando) {
       foreach ($cf in Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File -ErrorAction SilentlyContinue) {
         $v = Read-Json $cf.FullName
         if (-not $v.adoptado_de -or $v.estado -eq 'liberado' -or -not (Test-Path -LiteralPath $v.adoptado_de)) { continue }
+        if ($vistas -contains $v.adoptado_de.TrimEnd('\')) { continue }  # adoptado dentro de LocalRoot: ya está en la lista
         $lv = Read-Json (Join-Path $v.adoptado_de 'video.json')
         if (-not $lv) { continue }
-        $nota = if ($lv.estado -eq 'archivado') { 'listo para liberar' } else { 'fuera de la carpeta de producción' }
+        $nota = 'fuera de la carpeta de producción'
+        if ($lv.estado -eq 'archivado') { $nota = 'falta borrar lo local'; $pend += New-Pendiente $cfg $lv $v.adoptado_de }
         $filas += [pscustomobject]@{ Proyecto = $v.adoptado_de; Canal = $v.canal; Estado = $lv.estado; Tamano = (Format-Tam (Get-DirSize $v.adoptado_de)); DiasSinTocar = $null; Nota = $nota }
       }
     }
@@ -442,6 +481,7 @@ switch ($Comando) {
     $drive = [IO.Path]::GetPathRoot($cfg.LocalRoot)
     $libre = (New-Object IO.DriveInfo $drive).AvailableFreeSpace
     Write-Host ("Libre en {0} {1}" -f $drive, (Format-Tam $libre))
+    Show-Recordatorio $pend
   }
 
   'analizar' {
@@ -523,11 +563,13 @@ switch ($Comando) {
         $null = Copy-Verificado $f.Full (Join-Path (Get-DrivePath $cfg 'para_subir') ("{0}__{1}" -f $v.id, (Split-Path -Leaf $f.Full)))
       }
       Write-Host "Final copiado a $((Get-Estructura).para_subir)."
+      Write-Host "Antes de publicarlo en YouTube: buscar videos propios relacionados para tarjetas y pantalla final (ver SKILL.md)."
     }
     Write-Host ""
     Write-Host "ARCHIVADO y verificado (SHA-256) en $dest" -ForegroundColor Green
     Write-Host "Todavía NO se borró nada local. Esperá que Drive termine de subir (ícono de Drive: 'Todo sincronizado')"
-    Write-Host ("y después: produccion.ps1 liberar -Ruta `"{0}`" -Confirmar   (permitido desde {1:HH:mm} del {1:dd/MM})" -f $proy.Ruta, (Get-Date).AddHours($cfg.HorasAntesDeLiberar))
+    Write-Host "antes de borrar."
+    Show-Recordatorio (Get-Pendientes $cfg)
   }
 
   'liberar' {

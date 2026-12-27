@@ -1,6 +1,6 @@
 ---
 name: produccion-videos
-description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, o traer material que dejó alguien del equipo en Drive.
+description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, publicar o subir un video a YouTube (busca videos propios relacionados para enlazar), o traer material que dejó alguien del equipo en Drive.
 ---
 
 # Producción de videos: carpetas locales + archivo en Drive
@@ -79,7 +79,8 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 | "Nuevo video para ABRAZO: <título>" | `nuevo -Canal ABRAZO -Titulo "<título>"` |
 | "¿Qué tengo en curso?", "¿qué puedo archivar?" | `estado`. Para ver los de todas las máquinas: `estado -Todos` |
 | "Archivá este video", "subilo a Drive" | Seguí el **flujo de archivado** de abajo |
-| "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "listo para liberar" y `limpiar` para proyectos en curso con mucha caché |
+| "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "falta borrar lo local" y `limpiar` para proyectos en curso con mucha caché |
+| "Voy a subir este video a YouTube", "publicalo" | Seguí el **flujo de publicación** de abajo |
 | "Recuperá <video>" | `estado -Todos` para encontrar el id, después `recuperar -Id <id>` |
 | "Traé lo que subió <persona>" | Listá `G:\Mi unidad\00 Media Team\Entrada\<CANAL>\` (y, si es footage, `04 Crudos de cámara\<mes>`), preguntá qué va a qué proyecto y copialo a `02_assets` del proyecto. Borrar de `Entrada` solo si el usuario lo pide |
 | Un proyecto viejo fuera de la estructura (ej. `Videos\studio\algo`) | `adoptar -Ruta <carpeta> -Canal <canal> -Titulo "<título>"`. Queda donde está y ya se puede archivar |
@@ -95,6 +96,24 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
    Usá `-ParaSubir` si el video todavía no está publicado; deja una copia del final en `00 Media Team\Para subir`.
 5. El archivado **no borra nada local**. Avisale al usuario que espere a que el ícono de Drive diga "Todo sincronizado".
 6. Liberar es otro paso. Pedí confirmación explícita al usuario ("¿borro la carpeta local de X, N GB? No va a la papelera") y solo con un sí corré `liberar -Ruta <proyecto> -Confirmar`. Si el script dice que pasaron menos de 6 horas, preguntale si Drive ya terminó de subir; solo si dice que sí, agregá `-Forzar`.
+7. **Recordá siempre el borrado local.** Un video archivado no está terminado hasta que se libera el disco. Cerrá el archivado diciendo cuánto se recupera y desde qué hora se puede borrar, y preguntá si querés que se lo recuerdes: si tu herramienta puede programar un aviso, ofrecelo para esa hora.
+8. `archivar`, `estado` y `nuevo` muestran un bloque `RECORDATORIO` con lo archivado que sigue ocupando disco en esta máquina. Si aparece, pasáselo al usuario y preguntá si lo borrás. Es solo un recordatorio: nunca borra ni autoriza a borrar.
+
+## Flujo de publicación en YouTube (videos relacionados)
+
+Antes de subir un video, o apenas se sube, buscá si durante el video se habla de algo que ya tiene un video propio publicado:
+
+1. Leé el SRT o el guion con tiempos (`01_guion`). Si no hay, transcribí el final. Anotá en qué minuto aparece cada tema, concepto, persona o mención explícita ("como vimos en otro video").
+2. Juntá los videos publicados: los `youtube_url` de `00 Media Team\Catalogo` y la lista pública de videos del canal, que es la completa porque el catálogo no tiene los anteriores a esta skill. Si una herramienta cobra créditos, avisá antes de usarla. Mirá primero el mismo canal; los otros canales del equipo, solo si el tema coincide de verdad.
+3. Abrí cada candidato y confirmá que sea público, que el enlace funcione y que trate ese tema. No alcanza con que el título se parezca. No inventes títulos ni enlaces.
+4. Mostrale al usuario una tabla: minuto, qué se dice ahí, video relacionado con su enlace, y dónde va:
+   - **Tarjeta** en ese minuto (YouTube permite hasta 5 por video). Que no caiga en los últimos 20 segundos, donde va la pantalla final.
+   - **Pantalla final** (últimos 5 a 20 segundos): el más relacionado, o la playlist.
+   - **Descripción**: los enlaces que valga la pena dejar escritos.
+5. Si no hay ninguno que encaje, decilo; no fuerces uno. Si no pudiste ver la lista del canal, decí qué quedó sin revisar.
+6. Con el sí del usuario, cargalos. Las tarjetas y la pantalla final se ponen en YouTube Studio. No publiques ni cambies nada sin ese sí.
+7. Fijate también al revés: si un video ya publicado gana con un enlace al nuevo, proponelo.
+8. Guardá la URL del video nuevo como dice la última regla de abajo, así el próximo lo encuentra.
 
 ## Reglas
 

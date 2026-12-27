@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-27
+- produccion-videos: recuerda borrar la copia local de lo ya archivado (al archivar, en `estado` y al crear un proyecto), sin borrar nunca sin confirmación. Paso nuevo antes de subir a YouTube: buscar videos propios relacionados con lo que se dice en cada minuto, para tarjetas, pantalla final y descripción.
+
 ## 2026-12-25
 - Skill nueva, produccion-videos: crea los proyectos de video con una estructura fija, muestra qué hay en curso, archiva los terminados en Google Drive verificando cada archivo con SHA-256 y libera el disco solo con confirmación. Es la que ya usaban video-studio y narrated-explainer. Se probó con PowerShell 5.1.
 
