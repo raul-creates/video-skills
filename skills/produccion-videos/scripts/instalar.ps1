@@ -1,6 +1,6 @@
 ﻿<#
   instalar.ps1 — copia la skill produccion-videos a las carpetas de skills de cada herramienta de IA.
-  Correrlo desde G:\Mi unidad\06 Herramientas\produccion-videos\scripts\ la primera vez y cada vez que se actualice.
+  Correrlo desde G:\Mi unidad\90 Equipo\Herramientas\produccion-videos\scripts\ la primera vez y cada vez que se actualice.
 #>
 $ErrorActionPreference = 'Stop'
 $origen = Split-Path -Parent $PSScriptRoot

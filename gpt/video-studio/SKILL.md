@@ -31,7 +31,7 @@ Windows laptop, RTX 3050 with 4 GB VRAM, 64 GB RAM. Commands run in Bash (Git Ba
 
 Projects: `C:\Produccion\<CANAL>\<id>` (`/c/Produccion/...`), one folder per video, created and archived with the `produccion-videos` skill (a separate skill, Raisen's shared system: channels in its `canales.json`, ABRAZO first; archive to Google Drive `G:\Mi unidad`). Start every new video with its `nuevo` command, never by making a folder by hand; for a video already in progress elsewhere, use its `adoptar`. Inside a project:
 - `01_guion`: script, notes, SRT.
-- `02_assets`: footage, stills, generated clips (Flow, ComfyUI, Higgsfield). Camera footage stays in Drive's `04 Crudos de cámara\<aaaa-mm>`; copy what the video uses into `02_assets`.
+- `02_assets`: footage, stills, generated clips (Flow, ComfyUI, Higgsfield). Camera footage stays in Drive, in the channel's `5 Crudos\Cámara\<aaaa-mm>`; copy what the video uses into `02_assets`.
 - `03_audio`: voice, music, stems, SFX.
 - `04_proyecto`: the editable build (Remotion, Manim, Blender, HyperFrames, a cloned toolkit's project).
 - `05_renders`: scene renders, drafts, contact sheets. Not archived, because they can be regenerated.

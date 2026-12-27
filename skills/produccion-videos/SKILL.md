@@ -48,29 +48,33 @@ Si alguien pide un video "para NNHC", aclará si es del podcast (NNHC) o para el
 
 Los canales y su carpeta en Drive están en `canales.json`; las demás rutas de Drive, en `estructura.json`.
 
-En Drive (`G:\Mi unidad\`) se usa la estructura numerada del equipo:
+En Drive (`G:\Mi unidad\`) todos los canales tienen las mismas carpetas:
 ```
-00 Media Team\Briefs ...           briefs (ya existían)
-00 Media Team\Entrada\<CANAL>\     material que deja cualquiera para un video
-00 Media Team\Para subir\          finales listos para publicar
-00 Media Team\Catalogo\<id>.json   una ficha por video (el catálogo de todos)
-01 Archivo Gerardo\Videos\<año>\<id>\        archivados de ARCHIVO_GERARDO
-02 ABRAZO\Videos\<año>\<id>\                 archivados de ABRAZO
-02 ABRAZO\NNHC Podcast\Videos\<año>\<id>\   archivados de NNHC
-08 Letra chica\Videos\<año>\<id>\           archivados de LETRA_CHICA
-09 Frecuencia 2\Videos\<año>\<id>\          archivados de FRECUENCIA_2
-03 Branding\  05 Biblioteca\       recursos compartidos
-04 Crudos de cámara\<aaaa-mm>\     footage de cámara; se usa desde acá
-06 Herramientas\produccion-videos\ esta skill, la copia maestra
-99 Para revisar\                   lo que todavía no tiene lugar
+00 EMPEZÁ ACÁ                      índice: "busco X, está en Y"
+01 Archivo Gerardo\
+02 ABRAZO\                         adentro, además, 7 Podcast NNHC\ con las mismas carpetas
+03 Letra chica\
+04 Frecuencia 2\
+   1 Para publicar\                finales listos, todavía sin subir a YouTube
+   2 Publicados\Largos  \Shorts    finales ya subidos o programados
+   3 Marca\                        Kit de marca, Logos, Intros y outros, Animaciones, Miniaturas, Tipografías
+   4 Guiones y textos\
+   5 Crudos\                       Cámara\<aaaa-mm>, Audio, Fotos
+   6 Proyectos editables\<año>\<id>\   lo que archiva esta skill
+90 Equipo\                         Tablero de temas, Catálogo de videos (una ficha <id>.json por video), Libros, Herramientas (esta skill, la copia maestra)
+99 Temp\                           cosas de paso: un crudo de voz, una muestra, algo que deja alguien del equipo
 ```
-Cada video archivado lleva `_archivo.json`, un manifiesto con los hashes. El resto de las carpetas que ya estaban (Guiones, Miniaturas, Shorts, etc.) no se tocan.
+Las demás carpetas de la raíz (proyectos personales, `Colab Notebooks`) no se tocan.
+
+**Hay una sola copia de cada final**, con un nombre que se entiende, en `1 Para publicar` o `2 Publicados`. La carpeta del proyecto lleva `_archivo.json`, un manifiesto con los hashes y la ubicación de los finales y crudos que viven afuera. Si alguien le cambia el nombre a un final o lo pasa a mano a otra de esas dos carpetas, el script lo encuentra igual por su contenido.
+
+Si te piden **buscar** un video, un logo o un outro, andá directo a la carpeta del canal: publicados en `2 Publicados`, piezas de marca en `3 Marca`.
 
 Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra herramienta):
-- Guion, notas y SRT: `01_guion`. Footage, imágenes y material del equipo: `02_assets`. Los crudos que se copian de `04 Crudos de cámara` no se vuelven a subir al archivar: el script los reconoce por nombre y tamaño y anota dónde está el original. Voz, música y stems: `03_audio`.
+- Guion, notas y SRT: `01_guion`. Footage, imágenes y material del equipo: `02_assets`. Los crudos que se copian de `5 Crudos` no se vuelven a subir al archivar: el script los reconoce por nombre y tamaño y anota dónde está el original. Voz, música y stems: `03_audio`.
 - El proyecto editable (Remotion, Manim, Blender, `.prproj`, `.drp`, etc.): `04_proyecto`.
 - Renders por escena y pruebas: `05_renders`. No se archivan, porque se regeneran.
-- **El render final y la miniatura: `06_final`.** Es lo que el archivado toma como final.
+- **El render final y la miniatura: `06_final`.** Es lo que el archivado toma como final. Los shorts, con número en el nombre (`short-01.mp4`), para que queden como "<nombre> - Short 01".
 
 ## Comandos y cuándo usarlos
 
@@ -81,10 +85,12 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 | "Archivá este video", "subilo a Drive" | Seguí el **flujo de archivado** de abajo |
 | "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "falta borrar lo local", volver a archivar los que figuran con "cambio(s) sin archivar", y `limpiar` para proyectos en curso con mucha caché |
 | "Voy a subir este video a YouTube", "publicalo" | Seguí el **flujo de publicación** de abajo |
+| "Ya lo subí", "quedó programado", o pega el enlace de YouTube | `publicado -Id <id> -Url <enlace>`. Pasa los finales a `2 Publicados` y anota el enlace en todas las fichas |
+| "Archivá este outro / logo animado / intro" | `archivar -Ruta <proyecto> -Marca "Intros y outros"` (o `Animaciones`, `Logos`). Queda en `3 Marca` del canal, no en `1 Para publicar` |
 | "Recuperá <video>" | `estado -Todos` para encontrar el id, después `recuperar -Id <id>` |
-| "Traé lo que subió <persona>" | Listá `G:\Mi unidad\00 Media Team\Entrada\<CANAL>\` (y, si es footage, `04 Crudos de cámara\<mes>`), preguntá qué va a qué proyecto y copialo a `02_assets` del proyecto. Borrar de `Entrada` solo si el usuario lo pide |
+| "Traé lo que subió <persona>" | Listá `99 Temp` y, si es footage, `5 Crudos\Cámara\<mes>` del canal. Preguntá qué va a qué proyecto y copialo a `02_assets`. Borrar de `99 Temp` solo si el usuario lo pide |
 | Un proyecto viejo fuera de la estructura (ej. `Videos\studio\algo`) | `adoptar -Ruta <carpeta> -Canal <canal> -Titulo "<título>"`. Queda donde está y ya se puede archivar |
-| "Pasame el catálogo a una planilla" | `catalogo` (genera `00 Media Team\Catalogo.csv`, que se abre con Google Sheets) |
+| "Pasame el catálogo a una planilla" | `catalogo` (genera `90 Equipo\Catalogo.csv`, que se abre con Google Sheets) |
 
 ## Flujo de archivado (seguilo siempre así)
 
@@ -92,8 +98,9 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 2. **Si no hay final** (no hay nada en `06_final`), mostrá los candidatos que lista y preguntá cuál es. Se pasa con `-Final <ruta>`.
 3. **Si hay pesados**, mostrale la lista numerada al usuario y preguntá cuáles subir. Regla del equipo: los assets livianos se suben siempre; los pesados, solo si el usuario dice que sí.
 4. Contale el resumen (qué se sube, cuánto pesa, qué queda afuera) y corré:
-   `archivar -Ruta <proyecto> -Pesados <todos|ninguno|1,3> [-Final ...] [-ParaSubir]`
-   Usá `-ParaSubir` si el video todavía no está publicado; deja una copia del final en `00 Media Team\Para subir`.
+   `archivar -Ruta <proyecto> -Pesados <todos|ninguno|1,3> [-Final ...] [-Nombre "<nombre>"] [-Publicado]`
+   El final va a `1 Para publicar` con el título del video como nombre. Si ya está subido o programado, usá `-Publicado` y va directo a `2 Publicados` (si la ficha ya tiene `youtube_url`, no hace falta). Usá `-Nombre` cuando el título no sirva como nombre de archivo; para las series, "<Serie> <NN> - <título>" (ej. `Aceptología 09 - Qué podés cambiar en vos`). `analizar` acepta las mismas opciones y muestra cómo va a quedar.
+   Sale una sola miniatura con el nombre del video (la que dice `youtube`, `final` o `elegida`); las variantes quedan en el proyecto. Si en `06_final` hay videos que no son para publicar (un outro suelto, una versión descartada), pasá solo los buenos, separados por comas: `-Final "06_final\largo.mp4,06_final\short-01.mp4"`.
 5. El archivado **no borra nada local**. Avisale al usuario que espere a que el ícono de Drive diga "Todo sincronizado".
 6. Liberar es otro paso. Pedí confirmación explícita al usuario ("¿borro la carpeta local de X, N GB? No va a la papelera") y solo con un sí corré `liberar -Ruta <proyecto> -Confirmar`. Si el script dice que pasaron menos de 6 horas, preguntale si Drive ya terminó de subir; solo si dice que sí, agregá `-Forzar`.
    - Antes de borrar, `liberar` compara cada archivo local con lo archivado. Si hay archivos nuevos o cambiados, los lista y no borra nada; `-Forzar` no saltea ese control. Mostráselos al usuario y proponé volver a archivar (con el mismo `-Final`, si se usó). No borres la carpeta a mano para esquivarlo.
@@ -112,7 +119,7 @@ Antes de subir un video, o apenas se sube, buscá con qué otros videos propios 
 Pasos:
 
 1. Leé el SRT o el guion con tiempos (`01_guion`). Si no hay, transcribí el final. Anotá por separado las menciones directas, con su minuto y la frase textual, y los temas que podrían conectar con otro video.
-2. Juntá los videos candidatos: el catálogo (`00 Media Team\Catalogo`), con los publicados (`youtube_url`) y los que están en curso, y la lista pública de videos del canal, que es la completa porque el catálogo no tiene los anteriores a esta skill. Si una herramienta cobra créditos, avisá antes de usarla. Mirá primero el mismo canal; los otros canales del equipo, solo si el tema coincide de verdad.
+2. Juntá los videos candidatos: el catálogo (`90 Equipo\Catálogo de videos`), con los publicados (`youtube_url`) y los que están en curso, y la lista pública de videos del canal, que es la completa porque el catálogo no tiene los anteriores a esta skill. Si una herramienta cobra créditos, avisá antes de usarla. Mirá primero el mismo canal; los otros canales del equipo, solo si el tema coincide de verdad.
 3. Abrí cada candidato publicado y confirmá que sea público, que el enlace funcione y que trate ese tema. No alcanza con que el título se parezca. No inventes títulos ni enlaces. Si está por publicar, confirmá el tema con su guion o con quien lo hace, y dejalo anotado como pendiente en `07_publicacion`: el enlace se agrega recién cuando sea público.
 4. Mostrale al usuario una tabla: video relacionado con su enlace, regla que aplica (1 o 2), minuto y frase textual, y dónde va. No presentes como mención algo que es solo un tema en común.
    - **Tarjeta**, solo por la regla 1 (YouTube permite hasta 5 por video). Que no caiga en los últimos 20 segundos, donde va la pantalla final.
@@ -121,11 +128,14 @@ Pasos:
 5. Si no hay ninguno que encaje, decilo; no fuerces uno. Si no pudiste ver la lista del canal, decí qué quedó sin revisar.
 6. Con el sí del usuario, cargalos. Las tarjetas y la pantalla final se ponen en YouTube Studio. No publiques ni cambies nada sin ese sí.
 7. Fijate también al revés: si un video ya publicado gana con un enlace al nuevo, proponelo.
-8. Guardá la URL del video nuevo como dice la última regla de abajo, así el próximo lo encuentra.
+8. Con el video subido o programado, corré `publicado -Id <id> -Url <enlace>`, así el próximo lo encuentra.
 
 ## Reglas
 
 - Nunca pases `-Confirmar` ni `-Forzar` sin un sí del usuario en esta conversación.
-- Nunca borres ni muevas nada dentro de las carpetas `Videos` de Drive, de `00 Media Team\Catalogo` ni de `04 Crudos de cámara`: los archivados apuntan a esos crudos.
+- Nunca borres ni muevas a mano nada dentro de `6 Proyectos editables`, de `90 Equipo\Catálogo de videos` ni de `5 Crudos`: los archivados apuntan a esos archivos. Para pasar un final a publicado, usá `publicado`.
+- **`99 Temp` es de paso.** No puede ser el único lugar donde está algo importante. `estado` avisa qué tiene más de 30 días: mostráselo al usuario y preguntá si se borra o se guarda en su canal. Nunca lo borres por tu cuenta.
+- No crees carpetas nuevas en la raíz de Drive ni fuera de las de arriba. Si algo no encaja, va a `99 Temp` y preguntás.
+- Si el script avisa que esta copia de la skill no es igual a la maestra, proponé correr el `instalar.ps1` que indica. Si avisa que reapareció una carpeta vieja, alguna computadora tiene la skill sin actualizar: decíselo al usuario y no borres esa carpeta sin mirar qué tiene.
 - Si Drive no está disponible (G: no aparece), no archives. Decile que abra Google Drive para escritorio.
-- Si el usuario pega la URL de YouTube de un video, agregala en el `youtube_url` de su `video.json` (local y en su carpeta `Videos\...` de Drive) y en `00 Media Team\Catalogo\<id>.json`.
+- Si el usuario pega la URL de YouTube de un video, corré `publicado -Id <id> -Url <enlace>`; no edites las fichas a mano.

@@ -8,7 +8,9 @@
     adoptar     -Ruta <carpeta existente> -Canal <canal> [-Titulo <titulo>]
     estado      [-Todos]
     analizar    -Ruta <proyecto> [-Final <archivo>[,<archivo>]]
-    archivar    -Ruta <proyecto> [-Final ...] [-Pesados preguntar|todos|ninguno|1,3] [-ParaSubir]
+    archivar    -Ruta <proyecto> [-Final ...] [-Pesados preguntar|todos|ninguno|1,3] [-Nombre <nombre del final>]
+                [-Publicado] [-Marca <subcarpeta de 3 Marca>]
+    publicado   -Id <id> | -Ruta <proyecto>  [-Url <enlace de YouTube>]
     liberar     -Ruta <proyecto> -Confirmar [-Forzar]
     recuperar   -Id <id>
     limpiar     -Ruta <proyecto> [-Confirmar]
@@ -17,7 +19,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Position = 0, Mandatory = $true)]
-  [ValidateSet('configurar', 'nuevo', 'adoptar', 'estado', 'analizar', 'archivar', 'liberar', 'recuperar', 'limpiar', 'catalogo')]
+  [ValidateSet('configurar', 'nuevo', 'adoptar', 'estado', 'analizar', 'archivar', 'liberar', 'recuperar', 'limpiar', 'catalogo', 'publicado')]
   [string]$Comando,
   [string]$Ruta,
   [string]$Canal,
@@ -28,7 +30,11 @@ param(
   [string]$LocalRoot,
   [string]$DriveRoot,
   [string]$Autor,
-  [switch]$ParaSubir,
+  [string]$Nombre,
+  [string]$Url,
+  [string]$Marca,
+  [switch]$Publicado,
+  [switch]$ParaSubir,  # de la versión anterior; ya no hace falta (el final va siempre a '1 Para publicar')
   [switch]$Confirmar,
   [switch]$Forzar,
   [switch]$Todos
@@ -161,12 +167,16 @@ function Get-CanalPorNombre([string]$nombre) {
   if (-not $c) { Stop-Error "El canal '$nombre' no está en canales.json." }
   return $c
 }
+# Carpeta de un canal en Drive: para_publicar, publicados, marca, guiones, crudos o proyectos.
+function Get-CanalDir($cfg, $canalObj, [string]$clave) {
+  return (Join-Path (Join-Path $cfg.DriveRoot $canalObj.drive) ((Get-Estructura).canal.$clave))
+}
 # Índice de crudos que ya viven en Drive (nombre|tamaño -> ruta relativa). Solo lee metadatos, no baja nada.
 function Get-IndiceCrudos($cfg) {
   $idx = @{}
   if (-not (Test-Drive $cfg)) { return $idx }
-  foreach ($rel in @((Get-Estructura).crudos)) {
-    $base = Join-Path $cfg.DriveRoot $rel
+  foreach ($c in Get-Canales) {
+    $base = Get-CanalDir $cfg $c 'crudos'
     if (-not (Test-Path -LiteralPath $base)) { continue }
     foreach ($f in [IO.Directory]::EnumerateFiles($base, '*', [IO.SearchOption]::AllDirectories)) {
       $fi = New-Object IO.FileInfo $f
@@ -200,13 +210,56 @@ function Save-Catalogo($cfg, $v) {
   if (-not (Test-Drive $cfg)) { Write-Host "AVISO: Drive no disponible ($($cfg.DriveRoot)); el catálogo no se actualizó." -ForegroundColor Yellow; return }
   Write-Json $v (Join-Path (Get-CatalogoDir $cfg) ($v.id + '.json'))
 }
+# Dónde está archivado. Manda el catálogo: la ficha local puede tener una ruta vieja si la carpeta se movió en Drive.
+function Get-RutaDrive($cfg, $v) {
+  $c = $null
+  if (Test-Drive $cfg) { $c = Read-Json (Join-Path (Get-CatalogoDir $cfg) ($v.id + '.json')) }
+  if ($c -and $c.ruta_drive) { return $c.ruta_drive }
+  return $v.ruta_drive
+}
+# Completa la ficha local con lo que solo está en el catálogo (por ejemplo, el enlace que se anotó desde otra máquina).
+function Sync-Ficha($cfg, $v) {
+  if (-not (Test-Drive $cfg)) { return }
+  $c = Read-Json (Join-Path (Get-CatalogoDir $cfg) ($v.id + '.json'))
+  if (-not $c) { return }
+  foreach ($k in @('youtube_url', 'publicado_en', 'nombre_final')) { if ($c.$k -and -not $v.$k) { Set-Prop $v $k $c.$k } }
+}
+# Nombre de archivo claro a partir de un título.
+function Get-NombreLimpio([string]$t) {
+  $n = $t -replace '\s*[|:]\s*', ' - ' -replace '[¿?"*<>/\\]', '' -replace '\s+', ' '
+  $n = $n.Trim(' ', '.', '-')
+  if ($n.Length -gt 110) { $n = $n.Substring(0, 110).Trim(' ', '.', '-') }
+  if (-not $n) { $n = 'Sin título' }
+  return $n
+}
+# Ubicación actual de algo que no vive en la carpeta del proyecto (finales y crudos), o $null si no está.
+# Si alguien lo movió o le cambió el nombre a mano, lo busca por tamaño y lo confirma con el hash (o el nombre, si no hay hash).
+function Find-Origen($cfg, $a, [string]$canal) {
+  $p = Join-Path $cfg.DriveRoot $a.origen
+  if ((Test-Path -LiteralPath $p) -and (Get-Item -LiteralPath $p).Length -eq [int64]$a.bytes) { return $a.origen }
+  $claves = if ($a.final) { @('publicados', 'para_publicar') } else { @('crudos') }
+  $canales = @(Get-Canales | Where-Object { $_.nombre -eq $canal }) + @(Get-Canales | Where-Object { $_.nombre -ne $canal })
+  foreach ($c in $canales) {
+    foreach ($k in $claves) {
+      $base = Get-CanalDir $cfg $c $k
+      if (-not (Test-Path -LiteralPath $base)) { continue }
+      foreach ($f in [IO.Directory]::EnumerateFiles($base, '*', [IO.SearchOption]::AllDirectories)) {
+        $fi = New-Object IO.FileInfo $f
+        if ($fi.Length -ne [int64]$a.bytes) { continue }
+        $igual = if ($a.sha256) { (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -eq $a.sha256 } else { $fi.Name -ieq (Split-Path -Leaf $a.origen) }
+        if ($igual) { return (Get-Rel $cfg.DriveRoot $f) }
+      }
+    }
+  }
+  return $null
+}
 function Set-Prop($obj, [string]$name, $value) { $obj | Add-Member -NotePropertyName $name -NotePropertyValue $value -Force }
 
 # Proyectos ya archivados en Drive cuya carpeta local sigue ocupando disco en esta máquina.
 function New-Pendiente($cfg, $v, [string]$ruta) {
   $cambios = $null  # $null = no se pudo revisar
   try {
-    $man = Read-Json (Join-Path (Join-Path $cfg.DriveRoot $v.ruta_drive) '_archivo.json')
+    $man = Read-Json (Join-Path (Join-Path $cfg.DriveRoot (Get-RutaDrive $cfg $v)) '_archivo.json')
     if ($man) { $cambios = @(Get-Cambios $cfg $ruta $man).Count }
   } catch {}
   return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = ([datetime]$v.archivado_en).AddHours($cfg.HorasAntesDeLiberar); Cambios = $cambios }
@@ -251,6 +304,45 @@ function Show-Recordatorio($pendientes) {
     Write-Host ("  {0}  {1}  ({2})  {3}" -f $x.Id, (Format-Tam $x.Bytes), $cuando, $x.Ruta)
   }
   Write-Host "  Con el sí del usuario: produccion.ps1 liberar -Ruta <carpeta> -Confirmar"
+}
+
+# Avisa si esta copia de la skill es distinta de la maestra, o si alguien sigue usando la estructura vieja de Drive.
+function Show-Avisos($cfg) {
+  if (-not (Test-Drive $cfg)) { return }
+  $est = Get-Estructura
+  $maestra = Join-Path $cfg.DriveRoot $est.skill
+  foreach ($f in @('scripts\produccion.ps1', 'canales.json', 'estructura.json', 'SKILL.md')) {
+    $m = Join-Path $maestra $f; $l = Join-Path $SkillDir $f
+    if ((Test-Path -LiteralPath $m) -and (Test-Path -LiteralPath $l) -and (Get-FileHash -LiteralPath $m).Hash -ne (Get-FileHash -LiteralPath $l).Hash) {
+      Write-Host ""
+      Write-Host "AVISO: esta copia de la skill no es igual a la maestra de Drive. Para actualizarla:" -ForegroundColor Yellow
+      Write-Host "  powershell -ExecutionPolicy Bypass -File `"$maestra\scripts\instalar.ps1`""
+      break
+    }
+  }
+  $viejas = @($est.vieja | Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $cfg.DriveRoot $_)) })
+  if ($viejas.Count -gt 0) {
+    Write-Host ""
+    Write-Host ("AVISO: en Drive reapareció una carpeta de la estructura vieja ({0}). Alguna computadora tiene la skill sin actualizar." -f ($viejas -join ', ')) -ForegroundColor Yellow
+    Write-Host "  Hay que correr instalar.ps1 ahí y pasar a su lugar lo que haya quedado en esa carpeta. No la borres sin mirar qué tiene."
+  }
+}
+# Cosas de la carpeta temporal con más de 30 días. Solo avisa.
+function Show-Temp($cfg) {
+  $base = Get-DrivePath $cfg 'temp'
+  if (-not (Test-Path -LiteralPath $base)) { return }
+  $viejos = @()
+  foreach ($x in Get-ChildItem -LiteralPath $base | Where-Object { $_.Name -ne 'desktop.ini' }) {
+    $arch = if ($x.PSIsContainer) { @((Get-Contenido $x.FullName -IgnorarErrores).Archivos | Where-Object { $_.Name -ne 'desktop.ini' }) } else { @($x) }
+    if ($arch.Count -eq 0) { continue }
+    $ult = @($arch | ForEach-Object { $_.LastWriteTime; $_.CreationTime } | Sort-Object -Descending)[0]
+    $dias = [int]((Get-Date) - $ult).TotalDays
+    if ($dias -gt 30) { $viejos += [pscustomobject]@{ Nombre = $x.Name; Bytes = ($arch | Measure-Object Length -Sum).Sum; Dias = $dias } }
+  }
+  if ($viejos.Count -eq 0) { return }
+  Write-Host ""
+  Write-Host ("TEMPORALES: {0} cosa(s) en '{1}' con más de 30 días ({2}). Preguntar si se borran o se guardan en su canal." -f $viejos.Count, (Get-Estructura).temp, (Format-Tam ($viejos | Measure-Object Bytes -Sum).Sum)) -ForegroundColor Yellow
+  foreach ($x in ($viejos | Sort-Object Bytes -Descending)) { Write-Host ("  {0}  {1}  ({2} días)" -f $x.Nombre, (Format-Tam $x.Bytes), $x.Dias) }
 }
 
 function Get-Proyecto([string]$ruta) {
@@ -315,7 +407,12 @@ function Get-Plan([string]$root, [string[]]$finales, $cfg, $crudos) {
   # Finales: los pasados por -Final, o lo que haya en 06_final / final
   $finFull = @()
   if ($finales) {
-    foreach ($f in $finales) {
+    # Con "powershell -File", varios finales llegan como un solo texto separado por comas.
+    $lista = foreach ($f in $finales) {
+      $p = if ([IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $root $f }
+      if ($f -notmatch ',' -or (Test-Path -LiteralPath $p)) { $f } else { $f -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ } }
+    }
+    foreach ($f in $lista) {
       $p = if ([IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $root $f }
       if (-not (Test-Path -LiteralPath $p)) { Stop-Error "No existe el final '$f'." }
       $finFull += (Resolve-Path -LiteralPath $p).ProviderPath
@@ -394,13 +491,59 @@ function Get-Candidatos([string]$root) {
     Sort-Object LastWriteTime -Descending | Select-Object -First 10
 }
 
-function Get-Destino($cfg, $v) {
-  $anio = ([datetime]::Parse($v.creado)).Year
+function Get-Destino($cfg, $v, [string]$marca) {
+  $ya = Get-RutaDrive $cfg $v
+  if ($ya -and (Test-Path -LiteralPath (Join-Path $cfg.DriveRoot $ya))) { return (Join-Path $cfg.DriveRoot $ya) }
   $c = Get-CanalPorNombre $v.canal
-  return (Join-Path $cfg.DriveRoot ("{0}\Videos\{1}\{2}" -f $c.drive, $anio, $v.id))
+  if ($marca) { return (Join-Path (Join-Path (Get-CanalDir $cfg $c 'marca') $marca) (Get-NombreFinal $v)) }
+  $anio = ([datetime]::Parse($v.creado)).Year
+  return (Join-Path (Get-CanalDir $cfg $c 'proyectos') ("{0}\{1}" -f $anio, $v.id))
+}
+function Get-NombreFinal($v) {
+  if ($v.nombre_final) { return $v.nombre_final }
+  return (Get-NombreLimpio $v.titulo)
+}
+# Dónde va cada final: fuera del proyecto, con un nombre claro, en '1 Para publicar' o '2 Publicados' del canal.
+# Devuelve ruta local -> ruta relativa en Drive. Las piezas de marca quedan en su carpeta (devuelve vacío).
+function Get-RutasFinales($cfg, $v, $plan, [string]$dest, [bool]$publicado) {
+  $mapa = @{}
+  $c = Get-CanalPorNombre $v.canal
+  $marcaDir = (Get-CanalDir $cfg $c 'marca') + '\'
+  if ($dest.StartsWith($marcaDir, [StringComparison]::OrdinalIgnoreCase)) { return $mapa }
+  $nombre = Get-NombreFinal $v
+  $previos = @{}; $enProyecto = @{}
+  $man = Read-Json (Join-Path $dest '_archivo.json')
+  if ($man) { foreach ($a in $man.archivos) { if (-not $a.final) { $enProyecto[$a.ruta.ToLowerInvariant()] = $true } elseif ($a -and $a.origen) { $o = Find-Origen $cfg $a $v.canal; $previos[$a.ruta.ToLowerInvariant()] = if ($o) { $o } else { $a.origen } } } }
+  $usados = @{}
+  foreach ($o in $previos.Values) { $usados[$o.ToLowerInvariant()] = $true }
+  # Una sola miniatura sale con el nombre del video; las variantes quedan en 06_final del proyecto.
+  $img = @('.jpg', '.jpeg', '.png', '.webp')
+  $mini = $null
+  if (@($previos.Keys | Where-Object { $img -contains [IO.Path]::GetExtension($_) }).Count -eq 0) {
+    $mini = $plan.Finales | Where-Object { $img -contains [IO.Path]::GetExtension($_.Full).ToLowerInvariant() -and -not $enProyecto.ContainsKey($_.Ruta.ToLowerInvariant()) } |
+      Sort-Object @{ Expression = { $l = Split-Path -Leaf $_.Full; if ($l -match '(?i)variante|placa|borrador') { 3 } elseif ($l -match '(?i)youtube|final|elegida') { 0 } elseif ($l -match '(?i)mini|thumb') { 1 } else { 2 } } }, @{ Expression = 'Bytes'; Descending = $true } | Select-Object -First 1
+  }
+  foreach ($f in ($plan.Finales | Sort-Object Bytes -Descending)) {
+    $k = $f.Ruta.ToLowerInvariant()
+    if ($enProyecto.ContainsKey($k)) { continue }  # al archivarlo antes quedó en el proyecto: sigue ahí
+    if (($img -contains [IO.Path]::GetExtension($k)) -and -not $previos.ContainsKey($k) -and -not ($mini -and $mini.Full -eq $f.Full)) { continue }
+    if ($previos.ContainsKey($k)) { $mapa[$f.Full] = $previos[$k]; continue }  # ya archivado antes: se actualiza donde está
+    $leaf = [IO.Path]::GetFileNameWithoutExtension($f.Full); $ext = [IO.Path]::GetExtension($f.Full).ToLowerInvariant()
+    $short = $leaf -match '(?i)short[-_ ]*(\d+)'
+    $n = if ($short) { "$nombre - Short $($Matches[1])" } else { $nombre }
+    $carpeta = if (-not $publicado) { Get-CanalDir $cfg $c 'para_publicar' } else { Join-Path (Get-CanalDir $cfg $c 'publicados') $(if ($short) { 'Shorts' } else { 'Largos' }) }
+    foreach ($cand in @($n, "$n - $(Get-NombreLimpio $leaf)") + @(2..99 | ForEach-Object { "$n ($_)" })) {
+      $p = Join-Path $carpeta ($cand + $ext); $rel = Get-Rel $cfg.DriveRoot $p
+      if ($usados.ContainsKey($rel.ToLowerInvariant())) { continue }
+      if ((Test-Path -LiteralPath $p) -and -not ((Get-Item -LiteralPath $p).Length -eq $f.Bytes -and (Get-FileHash -LiteralPath $p).Hash -eq (Get-FileHash -LiteralPath $f.Full).Hash)) { continue }  # es de otro video
+      $usados[$rel.ToLowerInvariant()] = $true; $mapa[$f.Full] = $rel; break
+    }
+    if (-not $mapa.ContainsKey($f.Full)) { Stop-Error "No encontré un nombre libre en Drive para $($f.Ruta). Probá con -Nombre." }
+  }
+  return $mapa
 }
 
-function Show-Plan($proy, $plan, $cfg, [string]$destino) {
+function Show-Plan($proy, $plan, $cfg, [string]$destino, $rutas) {
   $v = $proy.Video
   Write-Host ""
   Write-Host "Proyecto: $($v.id)  ($($v.canal), $($v.estado))"
@@ -409,7 +552,11 @@ function Show-Plan($proy, $plan, $cfg, [string]$destino) {
   Write-Host ""
   Write-Host "FINAL(ES):" -ForegroundColor Cyan
   if ($plan.Finales.Count -eq 0) { Write-Host "  (ninguno)" -ForegroundColor Yellow }
-  foreach ($f in $plan.Finales) { Write-Host ("  {0}  {1}" -f $f.Ruta, (Format-Tam $f.Bytes)) }
+  foreach ($f in $plan.Finales) {
+    Write-Host ("  {0}  {1}" -f $f.Ruta, (Format-Tam $f.Bytes))
+    if ($rutas -and $rutas.ContainsKey($f.Full)) { Write-Host ("      ->  {0}" -f $rutas[$f.Full]) }
+    elseif ($rutas) { Write-Host "      ->  queda en la carpeta del proyecto" }
+  }
   $livianos = @($plan.Archivos | Where-Object { $_.Tipo -eq 'proyecto' })
   $tl = ($livianos | Measure-Object Bytes -Sum).Sum
   Write-Host ("SE SUBE (proyecto y assets livianos): {0} archivos, {1}" -f $livianos.Count, (Format-Tam $tl)) -ForegroundColor Cyan
@@ -444,6 +591,15 @@ function Copy-Verificado([string]$src, [string]$dst) {
       return @{ Hash = $hs; Estado = 'ya estaba' }
     }
   }
+  # Con otro nombre: se copia aparte y recién toma el nombre definitivo cuando está verificada (robocopy no renombra).
+  if ((Split-Path -Leaf $src) -ine (Split-Path -Leaf $dst)) {
+    $tmp = "$dst.parcial"
+    Copy-Item -LiteralPath $src -Destination $tmp -Force
+    if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $hs) { Remove-Item -LiteralPath $tmp -Force; throw "La copia de $src no coincide (hash distinto)." }
+    if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Force }
+    [IO.File]::Move($tmp, $dst)
+    return @{ Hash = $hs; Estado = 'copiado' }
+  }
   $len = (Get-Item -LiteralPath $src).Length
   if ($len -gt 50MB) {
     $null = & robocopy (Split-Path -Parent $src) $dir (Split-Path -Leaf $src) /Z /IS /IT /R:3 /W:5 /NFL /NDL /NJH /NJS /NP
@@ -472,12 +628,13 @@ switch ($Comando) {
     $est = Get-Estructura
     foreach ($c in Get-Canales) {
       New-Item -ItemType Directory -Force -Path (Join-Path $cfg.LocalRoot $c.nombre) | Out-Null
-      foreach ($sub in @("$($c.drive)\Videos", "$($est.entrada)\$($c.nombre)")) {
+      $k = $est.canal
+      foreach ($sub in @($k.para_publicar, "$($k.publicados)\Largos", "$($k.publicados)\Shorts", $k.marca, $k.guiones, $k.crudos, $k.proyectos) | ForEach-Object { "$($c.drive)\$_" }) {
         $p = Join-Path $cfg.DriveRoot $sub
         if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force -Path $p | Out-Null; Write-Host "  creada en Drive: $sub" }
       }
     }
-    foreach ($sub in @($est.para_subir, $est.catalogo)) {
+    foreach ($sub in @($est.temp, $est.catalogo)) {
       $p = Join-Path $cfg.DriveRoot $sub
       if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Force -Path $p | Out-Null; Write-Host "  creada en Drive: $sub" }
     }
@@ -500,6 +657,7 @@ switch ($Comando) {
     Write-Json $v (Join-Path $dir 'video.json')
     Save-Catalogo $cfg $v
     Write-Host "Creado: $dir"
+    Show-Avisos $cfg
     Show-Recordatorio (Get-Pendientes $cfg)
   }
 
@@ -557,20 +715,28 @@ switch ($Comando) {
         $filas += [pscustomobject]@{ Proyecto = $v.adoptado_de; Canal = $v.canal; Estado = $lv.estado; Tamano = (Format-Tam (Get-DirSize $v.adoptado_de)); DiasSinTocar = $null; Nota = $nota }
       }
     }
-    if ($filas.Count -eq 0) { Write-Host "No hay proyectos en $($cfg.LocalRoot)."; exit 0 }
+    if ($filas.Count -eq 0) { Write-Host "No hay proyectos en $($cfg.LocalRoot)."; if (Test-Drive $cfg) { Show-Temp $cfg }; Show-Avisos $cfg; exit 0 }
     $filas | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
     $drive = [IO.Path]::GetPathRoot($cfg.LocalRoot)
     $libre = (New-Object IO.DriveInfo $drive).AvailableFreeSpace
     Write-Host ("Libre en {0} {1}" -f $drive, (Format-Tam $libre))
     Show-Recordatorio $pend
+    if (Test-Drive $cfg) { Show-Temp $cfg }
+    Show-Avisos $cfg
   }
 
   'analizar' {
     $cfg = Get-Cfg
     $proy = Get-Proyecto $Ruta
     $plan = Get-Plan $proy.Ruta $Final $cfg (Get-IndiceCrudos $cfg)
-    $dest = if (Test-Drive $cfg) { Get-Destino $cfg $proy.Video } else { '(Drive no disponible)' }
-    Show-Plan $proy $plan $cfg $dest
+    Sync-Ficha $cfg $proy.Video
+    if ($Nombre) { Set-Prop $proy.Video 'nombre_final' (Get-NombreLimpio $Nombre) }
+    $dest = '(Drive no disponible)'; $rutas = $null
+    if (Test-Drive $cfg) {
+      $dest = Get-Destino $cfg $proy.Video $Marca
+      $rutas = Get-RutasFinales $cfg $proy.Video $plan $dest ([bool]($Publicado -or $proy.Video.youtube_url -or $proy.Video.publicado_en))
+    }
+    Show-Plan $proy $plan $cfg $dest $rutas
     if ($plan.Finales.Count -eq 0) {
       Write-Host "Falta definir el final. Videos candidatos (pasar con -Final):" -ForegroundColor Yellow
       foreach ($f in Get-Candidatos $proy.Ruta) { Write-Host ("  {0}  {1}  {2:yyyy-MM-dd HH:mm}" -f (Get-Rel $proy.Ruta $f.FullName), (Format-Tam $f.Length), $f.LastWriteTime) }
@@ -583,8 +749,11 @@ switch ($Comando) {
     $proy = Get-Proyecto $Ruta
     $v = $proy.Video
     $plan = Get-Plan $proy.Ruta $Final $cfg (Get-IndiceCrudos $cfg)
-    $dest = Get-Destino $cfg $v
-    Show-Plan $proy $plan $cfg $dest
+    Sync-Ficha $cfg $v
+    if ($Nombre) { Set-Prop $v 'nombre_final' (Get-NombreLimpio $Nombre) }
+    $dest = Get-Destino $cfg $v $Marca
+    $rutas = Get-RutasFinales $cfg $v $plan $dest ([bool]($Publicado -or $v.youtube_url -or $v.publicado_en))
+    Show-Plan $proy $plan $cfg $dest $rutas
 
     if ($plan.Finales.Count -eq 0) {
       Write-Host "No se archivó: falta el final. Candidatos (pasar con -Final):" -ForegroundColor Yellow
@@ -614,9 +783,13 @@ switch ($Comando) {
     $i = 0
     foreach ($a in $subir) {
       $i++
-      $dst = Join-Path $dest $a.Ruta
-      $r = Copy-Verificado $a.Full $dst
-      [void]$manifest.Add([pscustomobject][ordered]@{ ruta = $a.Ruta; bytes = $a.Bytes; sha256 = $r.Hash; tipo = $a.Tipo })
+      if ($rutas.ContainsKey($a.Full)) {
+        $r = Copy-Verificado $a.Full (Join-Path $cfg.DriveRoot $rutas[$a.Full])
+        [void]$manifest.Add([pscustomobject][ordered]@{ ruta = $a.Ruta; bytes = $a.Bytes; sha256 = $r.Hash; tipo = 'en_drive'; origen = $rutas[$a.Full]; final = $true })
+      } else {
+        $r = Copy-Verificado $a.Full (Join-Path $dest $a.Ruta)
+        [void]$manifest.Add([pscustomobject][ordered]@{ ruta = $a.Ruta; bytes = $a.Bytes; sha256 = $r.Hash; tipo = $a.Tipo })
+      }
       Write-Host ("  [{0}/{1}] {2}  {3}  {4}" -f $i, $subir.Count, $a.Ruta, (Format-Tam $a.Bytes), $r.Estado)
     }
 
@@ -639,18 +812,17 @@ switch ($Comando) {
       }) (Join-Path $dest '_archivo.json')
     Save-Catalogo $cfg $v
 
-    if ($ParaSubir) {
-      foreach ($f in $plan.Finales) {
-        $null = Copy-Verificado $f.Full (Join-Path (Get-DrivePath $cfg 'para_subir') ("{0}__{1}" -f $v.id, (Split-Path -Leaf $f.Full)))
-      }
-      Write-Host "Final copiado a $((Get-Estructura).para_subir)."
+    foreach ($f in $plan.Finales) { if ($rutas.ContainsKey($f.Full)) { Write-Host "Final: $($rutas[$f.Full])" } }
+    if (@($rutas.Values | Where-Object { $_ -like "*\$((Get-Estructura).canal.para_publicar)\*" }).Count -gt 0) {
       Write-Host "Antes de publicarlo en YouTube: buscar videos propios relacionados para tarjetas y pantalla final (ver SKILL.md)."
+      Write-Host "Cuando esté subido o programado: produccion.ps1 publicado -Id $($v.id) -Url <enlace>"
     }
     Write-Host ""
     Write-Host "ARCHIVADO y verificado (SHA-256) en $dest" -ForegroundColor Green
     Write-Host "Todavía NO se borró nada local. Esperá que Drive termine de subir (ícono de Drive: 'Todo sincronizado')"
     Write-Host "antes de borrar."
     Show-Recordatorio (Get-Pendientes $cfg)
+    Show-Avisos $cfg
   }
 
   'liberar' {
@@ -659,15 +831,23 @@ switch ($Comando) {
     $proy = Get-Proyecto $Ruta
     $v = $proy.Video
     if ($v.estado -ne 'archivado') { Stop-Error "El proyecto está '$($v.estado)', no 'archivado'. Archivalo primero." }
+    Sync-Ficha $cfg $v
+    Set-Prop $v 'ruta_drive' (Get-RutaDrive $cfg $v)
     $dest = Join-Path $cfg.DriveRoot $v.ruta_drive
     $man = Read-Json (Join-Path $dest '_archivo.json')
     if (-not $man) { Stop-Error "No encuentro el manifiesto en $dest." }
-    $faltan = @()
+    $faltan = @(); $movidos = $false
     foreach ($a in $man.archivos) {
-      $p = if ($a.tipo -eq 'en_drive') { Join-Path $cfg.DriveRoot $a.origen } else { Join-Path $dest $a.ruta }
+      if ($a.tipo -eq 'en_drive') {
+        $o = Find-Origen $cfg $a $v.canal
+        if (-not $o) { $faltan += $a.ruta } elseif ($o -ne $a.origen) { $a.origen = $o; $movidos = $true }
+        continue
+      }
+      $p = Join-Path $dest $a.ruta
       if (-not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p).Length -ne [int64]$a.bytes) { $faltan += $a.ruta }
     }
     if ($faltan.Count -gt 0) { Stop-Error ("En Drive faltan o difieren {0} archivos (ej: {1}). No se borra nada." -f $faltan.Count, $faltan[0]) }
+    if ($movidos) { Write-Json $man (Join-Path $dest '_archivo.json') }  # alguien movió un final o un crudo a mano: se anota dónde está
     Write-Host "Comparando la carpeta local con lo archivado (puede tardar si hay videos grandes)..."
     $cambios = @(Get-Cambios $cfg $proy.Ruta $man -Completo)
     if ($cambios.Count -gt 0) {
@@ -711,8 +891,15 @@ switch ($Comando) {
     if (Test-Path -LiteralPath $dst) { Stop-Error "Ya existe $dst." }
     $man = Read-Json (Join-Path $src '_archivo.json')
     Write-Host "Bajando $($v.id) desde Drive..."
+    $origenes = @{}
     foreach ($a in $man.archivos) {
-      $o = if ($a.tipo -eq 'en_drive') { Join-Path $cfg.DriveRoot $a.origen } else { Join-Path $src $a.ruta }
+      if ($a.tipo -ne 'en_drive') { $origenes[$a.ruta] = Join-Path $src $a.ruta; continue }
+      $o = Find-Origen $cfg $a $v.canal
+      if (-not $o) { Stop-Error "No encuentro en Drive '$($a.origen)' (va en $($a.ruta)). No se bajó nada. ¿Se borró o se movió a otro canal?" }
+      $origenes[$a.ruta] = Join-Path $cfg.DriveRoot $o
+    }
+    foreach ($a in $man.archivos) {
+      $o = $origenes[$a.ruta]
       $null = Copy-Verificado $o (Join-Path $dst $a.ruta); Write-Host "  $($a.ruta)"
     }
     $ahora = Get-Ahora
@@ -721,6 +908,55 @@ switch ($Comando) {
     Write-Json $v (Join-Path $dst 'video.json')
     Save-Catalogo $cfg $v
     Write-Host "Recuperado en $dst. Si era un proyecto de código, reinstalá dependencias (npm install, venv)." -ForegroundColor Green
+  }
+
+  'publicado' {
+    $cfg = Get-Cfg
+    if (-not (Test-Drive $cfg)) { Stop-Error 'Drive no disponible.' }
+    if ($Url -and $Url -notmatch '^https://(www\.|m\.)?(youtube\.com|youtu\.be)/') { Stop-Error "'$Url' no parece un enlace de YouTube (https://...)." }
+    if ($Ruta) { $Id = (Get-Proyecto $Ruta).Video.id }
+    if (-not $Id) { Stop-Error 'Falta -Id o -Ruta (ver: produccion.ps1 estado -Todos).' }
+    $v = Read-Json (Join-Path (Get-CatalogoDir $cfg) "$Id.json")
+    if (-not $v) { Stop-Error "No encuentro '$Id' en el catálogo." }
+    $ahora = Get-Ahora
+    $dest = $null
+    if ($v.ruta_drive) {
+      $dest = Join-Path $cfg.DriveRoot $v.ruta_drive
+      $man = Read-Json (Join-Path $dest '_archivo.json')
+      if (-not $man) { Stop-Error "No encuentro el manifiesto en $dest." }
+      $c = Get-CanalPorNombre $v.canal
+      $espera = (Get-CanalDir $cfg $c 'para_publicar') + '\'
+      foreach ($a in $man.archivos) {
+        if (-not $a.final) { continue }
+        $o = Find-Origen $cfg $a $v.canal
+        if (-not $o) { Write-Host "  AVISO: no encuentro el final '$($a.origen)'." -ForegroundColor Yellow; continue }
+        $p = Join-Path $cfg.DriveRoot $o
+        if ($p.StartsWith($espera, [StringComparison]::OrdinalIgnoreCase)) {
+          $leaf = Split-Path -Leaf $p
+          $d = Join-Path (Join-Path (Get-CanalDir $cfg $c 'publicados') $(if ($leaf -match '(?i) - Short \d+') { 'Shorts' } else { 'Largos' })) $leaf
+          if (Test-Path -LiteralPath $d) { Stop-Error "Ya existe $d. No lo piso." }
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $d) | Out-Null
+          [IO.File]::Move($p, $d)
+          $o = Get-Rel $cfg.DriveRoot $d
+          Write-Host "  $leaf  ->  $o"
+        }
+        if ($a.origen -ne $o) { $a.origen = $o; Write-Json $man (Join-Path $dest '_archivo.json') }
+      }
+    } else { Write-Host "Todavía no está archivado; al archivarlo, el final va directo a '$((Get-Estructura).canal.publicados)'." }
+    # La ficha está en el catálogo, en Drive y, si no se liberó, en la carpeta local
+    $fichas = @(Join-Path (Get-CatalogoDir $cfg) "$Id.json")
+    if ($dest) { $fichas += Join-Path $dest 'video.json' }
+    foreach ($l in @((Join-Path (Join-Path $cfg.LocalRoot $v.canal) $Id), $v.adoptado_de) | Where-Object { $_ }) { $fichas += Join-Path $l 'video.json' }
+    foreach ($f in $fichas) {
+      $x = Read-Json $f
+      if (-not $x -or $x.id -ne $Id) { continue }
+      if ($Url) { Set-Prop $x 'youtube_url' $Url }
+      if (-not $x.publicado_en) { Set-Prop $x 'publicado_en' $ahora }
+      Set-Prop $x 'actualizado' $ahora
+      Write-Json $x $f
+    }
+    Write-Host "Anotado como publicado: $Id  $Url" -ForegroundColor Green
+    if (-not $Url -and -not $v.youtube_url) { Write-Host "Falta el enlace de YouTube: cuando lo tengas, repetí con -Url." -ForegroundColor Yellow }
   }
 
   'limpiar' {
