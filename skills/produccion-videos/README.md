@@ -38,7 +38,7 @@ Sin IA funciona igual: `produccion.ps1 estado`, `analizar`, `archivar`, etc. Arr
 | | Crudos copiados de `04 Crudos de cámara`: quedan referenciados, no duplicados |
 | Assets livianos (menos de 500 MB cada uno) | Assets pesados, salvo que digas que sí |
 
-Cada archivo se verifica con SHA-256. Archivar **no borra nada**: liberar es otro paso, con confirmación, y por defecto espera 6 horas para dar tiempo a que Drive termine de subir.
+Cada archivo se verifica con SHA-256. Archivar **no borra nada**: liberar es otro paso, con confirmación, y por defecto espera 6 horas para dar tiempo a que Drive termine de subir. Si después de archivar se agregó o cambió algo, no borra: muestra qué es y pide volver a archivar.
 
 ## Dónde queda cada cosa en Drive
 

@@ -93,14 +93,41 @@ function Get-Rel([string]$root, [string]$full) {
   if ($full.StartsWith($r, [StringComparison]::OrdinalIgnoreCase)) { return $full.Substring($r.Length) }
   return $full
 }
+# Enlace a otra carpeta (junction o symlink). Las carpetas de OneDrive también son ReparsePoint, pero no son enlaces.
+function Test-Enlace($info) {
+  if (-not ($info.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $false }
+  return [bool](Get-Item -LiteralPath $info.FullName -Force).LinkType
+}
+# Archivos y enlaces de una carpeta, sin entrar nunca en los enlaces.
+function Get-Contenido([string]$path, [switch]$IgnorarErrores) {
+  $archivos = New-Object System.Collections.ArrayList
+  $enlaces = New-Object System.Collections.ArrayList
+  $stack = New-Object System.Collections.Stack
+  $stack.Push((New-Object IO.DirectoryInfo $path))
+  while ($stack.Count -gt 0) {
+    $d = $stack.Pop()
+    try {
+      foreach ($x in $d.GetFileSystemInfos()) {
+        if (Test-Enlace $x) { [void]$enlaces.Add($x) }
+        elseif ($x -is [IO.DirectoryInfo]) { $stack.Push($x) }
+        else { [void]$archivos.Add($x) }
+      }
+    } catch { if (-not $IgnorarErrores) { throw } }
+  }
+  return @{ Archivos = $archivos; Enlaces = $enlaces }
+}
 function Get-DirSize([string]$path) {
   $total = [int64]0
-  try {
-    foreach ($f in [IO.Directory]::EnumerateFiles($path, '*', [IO.SearchOption]::AllDirectories)) {
-      try { $total += (New-Object IO.FileInfo $f).Length } catch {}
-    }
-  } catch {}
+  foreach ($f in (Get-Contenido $path -IgnorarErrores).Archivos) { $total += $f.Length }
   return $total
+}
+# Borra una carpeta. Primero saca los enlaces (solo el enlace, nunca lo que hay del otro lado).
+function Remove-Carpeta([string]$path) {
+  if (Test-Enlace (New-Object IO.DirectoryInfo $path)) { throw "$path es un enlace a otra carpeta; no lo borro." }
+  foreach ($e in (Get-Contenido $path).Enlaces) {
+    if ($e -is [IO.DirectoryInfo]) { [IO.Directory]::Delete($e.FullName, $false) } else { [IO.File]::Delete($e.FullName) }
+  }
+  Remove-Item -LiteralPath $path -Recurse -Force
 }
 function Test-Patron([string]$name, [string[]]$patrones) {
   foreach ($p in $patrones) { if ($name -like $p) { return $true } }
@@ -177,7 +204,17 @@ function Set-Prop($obj, [string]$name, $value) { $obj | Add-Member -NoteProperty
 
 # Proyectos ya archivados en Drive cuya carpeta local sigue ocupando disco en esta máquina.
 function New-Pendiente($cfg, $v, [string]$ruta) {
-  return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = ([datetime]$v.archivado_en).AddHours($cfg.HorasAntesDeLiberar) }
+  $cambios = $null  # $null = no se pudo revisar
+  try {
+    $man = Read-Json (Join-Path (Join-Path $cfg.DriveRoot $v.ruta_drive) '_archivo.json')
+    if ($man) { $cambios = @(Get-Cambios $cfg $ruta $man).Count }
+  } catch {}
+  return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = ([datetime]$v.archivado_en).AddHours($cfg.HorasAntesDeLiberar); Cambios = $cambios }
+}
+function Get-NotaPendiente($p) {
+  if ($null -eq $p.Cambios) { return 'archivado; no pude comparar con Drive' }
+  if ($p.Cambios -gt 0) { return "$($p.Cambios) cambio(s) sin archivar" }
+  return 'falta borrar lo local'
 }
 function Get-Pendientes($cfg) {
   $rutas = @()
@@ -197,7 +234,15 @@ function Get-Pendientes($cfg) {
   }
 }
 function Show-Recordatorio($pendientes) {
-  $p = @($pendientes | Where-Object { $_ })
+  $todos = @($pendientes | Where-Object { $_ })
+  $frenados = @($todos | Where-Object { $_.Cambios -ne 0 })
+  if ($frenados.Count -gt 0) {
+    Write-Host ""
+    Write-Host "NO BORRAR TODAVÍA: hay copias locales con cosas que no están en el archivo de Drive." -ForegroundColor Yellow
+    foreach ($x in $frenados) { Write-Host ("  {0}  {1}  {2}" -f $x.Id, (Get-NotaPendiente $x), $x.Ruta) }
+    Write-Host "  Ver cuáles son: produccion.ps1 liberar -Ruta <carpeta>  (sin -Confirmar). Para guardarlos: volver a archivar."
+  }
+  $p = @($todos | Where-Object { $_.Cambios -eq 0 })
   if ($p.Count -eq 0) { return }
   Write-Host ""
   Write-Host ("RECORDATORIO: falta borrar la copia local de {0} proyecto(s) ya archivado(s). Se recuperan {1}." -f $p.Count, (Format-Tam ($p | Measure-Object Bytes -Sum).Sum)) -ForegroundColor Yellow
@@ -247,7 +292,7 @@ function Get-Plan([string]$root, [string[]]$finales, $cfg, $crudos) {
       $name = [IO.Path]::GetFileName($sub)
       $di = New-Object IO.DirectoryInfo $sub
       $rel = Get-Rel $root $sub
-      if ($di.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+      if (Test-Enlace $di) {
         [void]$basura.Add([pscustomobject]@{ Ruta = "$rel\ (enlace)"; Bytes = 0 }); continue
       }
       if (($BasuraDirs -contains $name) -or (Test-Patron $name $BasuraDirPatrones) -or (Test-Path -LiteralPath (Join-Path $sub 'pyvenv.cfg'))) {
@@ -305,6 +350,42 @@ function Get-Plan([string]$root, [string[]]$finales, $cfg, $crudos) {
     if ($a.Tipo -eq 'proyecto' -and $a.Bytes -ge $limite) { $n++; $a.Tipo = 'pesado'; Set-Prop $a 'Num' $n; $pesados += $a }
   }
   return @{ EnDrive = @($archivos | Where-Object { $_.Tipo -eq 'en_drive' }); Archivos = $archivos; Basura = $basura; Intermedios = $intermedios; Pesados = $pesados; Finales = @($archivos | Where-Object { $_.Tipo -eq 'final' }) }
+}
+
+# Qué hay en la carpeta local que no está igual en el archivo de Drive. No mira la caché (se regenera).
+# Rápido: compara tamaño y calcula el hash solo de lo tocado después de archivar. -Completo: hash de todo (antes de borrar).
+function Get-Cambios($cfg, [string]$root, $man, [switch]$Completo) {
+  $desde = ([datetime]$man.archivado_en).AddSeconds(1)  # se guarda sin fracciones de segundo
+  $enManifiesto = @{}
+  foreach ($a in $man.archivos) { $enManifiesto[$a.ruta.ToLowerInvariant()] = $a }
+  $omitidos = @{}
+  foreach ($a in @($man.no_subido.pesados_omitidos | Where-Object { $_ })) { $omitidos[$a.ruta.ToLowerInvariant()] = $a }
+  $plan = Get-Plan $root $null $cfg $null
+  $lista = @($plan.Archivos | ForEach-Object { [pscustomobject]@{ Full = $_.Full; Inter = $false } })
+  foreach ($i in $plan.Intermedios) {
+    foreach ($f in (Get-Contenido $i.Full).Archivos) {
+      if (-not (Test-Patron $f.Name $BasuraArchivos)) { $lista += [pscustomobject]@{ Full = $f.FullName; Inter = $true } }
+    }
+  }
+  foreach ($x in $lista) {
+    $fi = New-Object IO.FileInfo $x.Full
+    $rel = Get-Rel $root $x.Full
+    $k = $rel.ToLowerInvariant()
+    $tocado = $fi.LastWriteTime -gt $desde
+    $motivo = $null
+    if ($enManifiesto.ContainsKey($k)) {
+      $m = $enManifiesto[$k]
+      if ($fi.Length -ne [int64]$m.bytes) { $motivo = 'modificado' }
+      elseif (-not $m.sha256) { if ($tocado) { $motivo = 'modificado' } }
+      elseif (($Completo -or $tocado) -and (Get-FileHash -LiteralPath $x.Full -Algorithm SHA256).Hash -ne $m.sha256) { $motivo = 'modificado' }
+    } elseif ($omitidos.ContainsKey($k)) {
+      if ($tocado -or $fi.Length -ne [int64]$omitidos[$k].bytes) { $motivo = 'modificado' }
+    } elseif ($x.Inter) {
+      # Los renders intermedios no se suben; solo avisa de los hechos después de archivar.
+      if ($tocado -or $fi.CreationTime -gt $desde) { $motivo = 'render nuevo' }
+    } else { $motivo = 'nuevo' }
+    if ($motivo) { [pscustomobject]@{ Ruta = $rel; Motivo = $motivo; Bytes = $fi.Length } }
+  }
 }
 
 function Get-Candidatos([string]$root) {
@@ -458,7 +539,7 @@ switch ($Comando) {
         $ult = (Get-ChildItem -LiteralPath $d.FullName -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\node_modules\\' } | Measure-Object LastWriteTime -Maximum).Maximum
         $dias = if ($ult) { [int]((Get-Date) - $ult).TotalDays } else { $null }
         $nota = ''
-        if ($v -and $v.estado -eq 'archivado') { $nota = 'falta borrar lo local'; $pend += New-Pendiente $cfg $v $d.FullName }
+        if ($v -and $v.estado -eq 'archivado') { $np = New-Pendiente $cfg $v $d.FullName; $nota = Get-NotaPendiente $np; $pend += $np }
         elseif ($dias -ne $null -and $dias -ge 14) { $nota = 'sin tocar hace 2+ semanas' }
         $filas += [pscustomobject]@{ Proyecto = $d.Name; Canal = $c.nombre; Estado = $est; Tamano = (Format-Tam (Get-DirSize $d.FullName)); DiasSinTocar = $dias; Nota = $nota }
       }
@@ -472,7 +553,7 @@ switch ($Comando) {
         $lv = Read-Json (Join-Path $v.adoptado_de 'video.json')
         if (-not $lv) { continue }
         $nota = 'fuera de la carpeta de producción'
-        if ($lv.estado -eq 'archivado') { $nota = 'falta borrar lo local'; $pend += New-Pendiente $cfg $lv $v.adoptado_de }
+        if ($lv.estado -eq 'archivado') { $np = New-Pendiente $cfg $lv $v.adoptado_de; $nota = Get-NotaPendiente $np; $pend += $np }
         $filas += [pscustomobject]@{ Proyecto = $v.adoptado_de; Canal = $v.canal; Estado = $lv.estado; Tamano = (Format-Tam (Get-DirSize $v.adoptado_de)); DiasSinTocar = $null; Nota = $nota }
       }
     }
@@ -587,6 +668,14 @@ switch ($Comando) {
       if (-not (Test-Path -LiteralPath $p) -or (Get-Item -LiteralPath $p).Length -ne [int64]$a.bytes) { $faltan += $a.ruta }
     }
     if ($faltan.Count -gt 0) { Stop-Error ("En Drive faltan o difieren {0} archivos (ej: {1}). No se borra nada." -f $faltan.Count, $faltan[0]) }
+    Write-Host "Comparando la carpeta local con lo archivado (puede tardar si hay videos grandes)..."
+    $cambios = @(Get-Cambios $cfg $proy.Ruta $man -Completo)
+    if ($cambios.Count -gt 0) {
+      Write-Host ("Hay {0} archivo(s) que no están en el archivo de Drive, o cambiaron después de archivar:" -f $cambios.Count) -ForegroundColor Yellow
+      foreach ($x in $cambios) { Write-Host ("  {0,-12}  {1}  {2}" -f $x.Motivo, $x.Ruta, (Format-Tam $x.Bytes)) }
+      if (@($cambios | Where-Object { $_.Motivo -eq 'render nuevo' }).Count -gt 0) { Write-Host "Los 'render nuevo' están en carpetas de intermedios, que no se suben: si alguno sirve, movelo a 06_final antes de volver a archivar." -ForegroundColor Yellow }
+      Stop-Error 'No se borra nada. Volvé a archivar el proyecto para guardar esos cambios (-Forzar no saltea este control).'
+    }
     $horas = ((Get-Date) - [datetime]::Parse($v.archivado_en)).TotalHours
     if ($horas -lt $cfg.HorasAntesDeLiberar -and -not $Forzar) {
       Stop-Error ("Se archivó hace {0:N1} h; espero {1} h para que Drive termine de subir. Si el ícono de Drive ya dice 'Todo sincronizado', usá -Forzar." -f $horas, $cfg.HorasAntesDeLiberar)
@@ -597,11 +686,13 @@ switch ($Comando) {
     if ($po.Count -gt 0) { Write-Host ("OJO: se pierden {0} archivos pesados que decidieron no subir:" -f $po.Count) -ForegroundColor Yellow; $po | ForEach-Object { Write-Host "  $($_.ruta)" } }
     Write-Host ("Se borra la carpeta local {0} ({1}), incluidos intermedios y caché. No va a la papelera." -f $proy.Ruta, (Format-Tam $tam))
     if (-not $Confirmar) { Write-Host "Nada borrado. Para hacerlo, repetí con -Confirmar." -ForegroundColor Yellow; exit 2 }
+    Write-Json $v (Join-Path $dest 'video.json')
+    try { Remove-Carpeta $proy.Ruta }
+    catch { Stop-Error "No se pudo borrar toda la carpeta (¿algún programa la está usando?): $($_.Exception.Message) Lo archivado sigue en Drive." }
     $ahora = Get-Ahora
     Set-Prop $v 'estado' 'liberado'; Set-Prop $v 'ubicacion' 'drive'; Set-Prop $v 'actualizado' $ahora; Set-Prop $v 'liberado_en' $ahora
     Write-Json $v (Join-Path $dest 'video.json')
     Save-Catalogo $cfg $v
-    Remove-Item -LiteralPath $proy.Ruta -Recurse -Force
     Write-Host ("Liberado: {0} recuperados en disco." -f (Format-Tam $tam)) -ForegroundColor Green
   }
 
@@ -643,7 +734,8 @@ switch ($Comando) {
     foreach ($b in $plan.Basura) {
       $p = Join-Path $proy.Ruta ($b.Ruta -replace '\\ \(enlace\)$', '' ).TrimEnd('\')
       if ($b.Ruta -like '*(enlace)') { continue }
-      if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+      if (Test-Path -LiteralPath $p -PathType Container) { Remove-Carpeta $p }
+      elseif (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
     }
     Write-Host ("Limpio: {0} liberados." -f (Format-Tam $tb)) -ForegroundColor Green
   }

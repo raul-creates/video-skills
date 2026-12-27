@@ -1,6 +1,7 @@
 # Cambios
 
 ## 2026-12-27
+- produccion-videos: `liberar` ya no borra una carpeta con archivos nuevos o cambiados después de archivar; los lista y pide volver a archivar. `estado` y el recordatorio también lo avisan. Los enlaces a otras carpetas se quitan sin tocar el destino y no se cuentan en el tamaño. El proyecto se marca como liberado recién cuando el borrado termina.
 - produccion-videos: recuerda borrar la copia local de lo ya archivado (al archivar, en `estado` y al crear un proyecto), sin borrar nunca sin confirmación. Paso nuevo antes de subir a YouTube: buscar videos propios relacionados con lo que se dice en cada minuto, para tarjetas, pantalla final y descripción.
 
 ## 2026-12-25
