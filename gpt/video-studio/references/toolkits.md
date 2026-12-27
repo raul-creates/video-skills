@@ -6,6 +6,18 @@ Part of the `video-studio` skill; SKILL.md has the routing table.
 
 These are complete skills or toolkits by other authors (MIT, or Apache-2.0 for video-shotcraft). Fetch them when the route calls for them and follow their own instructions, with Raul's defaults on top.
 
+### Threejs-Awesome-Graphics-Agent-Skills
+github.com/scottstts/Threejs-Awesome-Graphics-Agent-Skills (MIT, by Scott Sun; licence checked 2026-12-27, untested). Skill pack plus example gallery for three.js: router, reference reading, camera direction, procedural materials and geometry, atmosphere, precipitation (rain with puddles, snow build-up), ocean, cloth, glass, lava. First candidate for rain and wet streets. Start with `threejs-skill-router` and read only the skills it names. Its examples ship third-party models and HDRIs (for example `cyberpunk.hdr` in wet-puddle-rain): check each asset's licence or use a Poly Haven CC0 one, and never publish an example as ours. Drive scenes from a frame clock with seeded randomness, and time one frame before planning a shot. On Isma's PC (Vega 11) send heavy scenes to Colab.
+
+### three-geospatial
+github.com/takram-design-engineering/three-geospatial (MIT; checked 2026-12-27, untested). Physically based sky (`@takram/three-atmosphere`) and volumetric clouds (`@takram/three-clouds`) for three.js and React Three Fiber. Both beta, with a WebGPU rewrite in progress: pin versions.
+
+### gl-transitions
+github.com/gl-transitions/gl-transitions (MIT, two transitions BSD; checked 2026-12-27, untested). GLSL transitions between two shots. Drive `progress` from the frame number and read each file's header for author and licence. A plain cut is still the default.
+
+### RAFT
+github.com/princeton-vl/RAFT (BSD-3-Clause code; untested). Optical flow, only for the flicker check when OpenCV flow is not enough. Needs PyTorch (Colab on Isma's PC). Check the terms of the pretrained weights first.
+
 ### Lemo-Opuscar (99 styles)
 The library is github.com/lemomo-ai/lemo-opuscar (by Lemomo, tuned for Claude Opus). Since version 2.0 (2026-11) its licence is split: code MIT; docs and style guides (every `.md`, image prompts) CC BY-NC 4.0 plus an extra permission to follow and adapt them to make your own films, commercial ones included; its demo films CC BY 4.0. Films Raul makes with it are his, commercial use included, no credit needed. Don't share or publish its docs or adapted style files outside his project files, don't reuse its demo films or their six excluded narrations, and never use Clawd (Anthropic's character) from its demos. Fetch it and hand over to its own instructions. Browse the styles at https://lemomo-ai.github.io/lemo-opuscar/ when Raul wants to choose.
 

@@ -1,6 +1,9 @@
 # Cambios
 
 ## 2026-12-27
+- Reglas de cámara, luz y sonido y chequeos de render largo, a partir de Motion Design Factory; Threejs-Awesome, three-geospatial, gl-transitions y RAFT anotados, sin probar (video-studio, video-studio-cloud y webgl-film).
+- Chequeo de determinismo, gráficos sobre alguien a cámara, valores de corte de voz y pasada triple para audio en loop.
+- Sección de repos revisados y en observación (Bloodshot, ashen-engineX, Overtone).
 - produccion-videos: recuerda borrar la copia local de lo ya archivado (al archivar, en `estado` y al crear un proyecto), sin borrar nunca sin confirmación. Paso nuevo antes de subir a YouTube: buscar videos propios relacionados con lo que se dice en cada minuto, para tarjetas, pantalla final y descripción.
 
 ## 2026-12-25

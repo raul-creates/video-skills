@@ -113,6 +113,16 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 - **Write hard rules so they can be measured** (for "never show the hands": project them through the camera in every frame and require zero pixels).
 - Agents cannot listen: Raul judges the sound.
 
+**Motion, camera, light and sound starting values** (ideas from @kabNFA's Motion Design Factory, motion-factory-drop.deed.page, our own words, 2026-12-27; untested, judge by eye; no licence shown, so never copy its prompts):
+
+- **First-person walk:** about 2.7 cm of vertical bob twice per stride, 1.8 cm of side sway once per stride, about 3.6 degrees of nod in total, nose down at the top of the bounce. Below about 1.2 m/s keep the nod near zero; look down on purpose, not by rhythm.
+- **Looking:** on a big turn the eyes lead and the head follows 25 to 40 ms later; on a glance under 20 degrees the camera barely moves. On rough ground aim 2 to 3 steps ahead. Do not change camera direction in the first seconds.
+- **Body:** opposite hand and foot move together. A planted foot does not slide, and a hand holding something stays locked to it.
+- **Sun and exposure:** sun angular size 0.53 degrees for believable contact shadows. Auto-exposure moves at most 3 stops per second down and 1 up; precompute the whole curve from frame 0 so any frame renders alone.
+- **Air and distance:** sun shafts only where something blocks the sun (mask the sun with the foreground in black, smear away from the sun in linear light, add before tone mapping). Haze grows with distance, more in blue than red, towards the sky colour in that direction. Move distant things in metres per second, never pixels; one tiny far figure sets the scale.
+- **Single take:** plan something new every 6 to 8 seconds, with movement from frame 0.
+- **Sound:** build whole scenes of 5 to 12 s with timed actions, not isolated dry effects. Each hit has three layers: contact, body, and what stays in the room. Far sounds are quieter, darker and slightly later. Drop almost everything about one second before the biggest moment.
+
 ## 2. Routing table
 
 | He asks for | Tool | Add-ons |
@@ -188,6 +198,8 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 | A music track that should sound like a reference (his earlier tracks, a genre benchmark) | Matchering (3f), then master to target (3b) | |
 | A real recorded sound, ambience or music track under a free licence | Openverse on the laptop (`video-studio` 4p; its API is blocked here): ask Raul to attach CC0 or CC BY files, or use Suno | |
 | Any voice or final mix | Pedalboard chain + pyloudnorm (3b) | |
+| Realistic three.js rain, wet streets, snow, lava or glass | Threejs-Awesome-Graphics-Agent-Skills (see "Outside toolkits"; untested) | |
+| Physically based sky and volumetric clouds, aerial or Earth-from-space views | three-geospatial (see "Outside toolkits"; untested) | |
 | Every delivery | QA pass with OpenCV + Pillow (3c) | |
 
 Fish Speech Drama 3 (fishaudio/fish-speech): Fish Audio Community License, free commercial use under USD 500,000 yearly revenue, no consent-less voice cloning; S2-Pro weights are research-only, never use them. Untested; details in `video-studio`.
