@@ -136,6 +136,42 @@ Adapted from make-the-film by James Dimachkie (github.com/JamesDimachkie/make-th
 - **Single take:** plan something new every 6 to 8 seconds, with movement from frame 0.
 - **Sound:** build whole scenes of 5 to 12 s with timed actions, not isolated dry effects. Each hit has three layers: contact, body, and what stays in the room. Far sounds are quieter, darker and slightly later. Drop almost everything about one second before the biggest moment.
 
+## 2d. Ask before rendering: intro, outro and CTAs
+
+For every video that will be published, ask these together with the brief, **before the first render**, in one message with a concrete proposal. Do not assume an answer. If the answer is already in the brief or was given for this video, do not ask again.
+
+1. **Intro and outro:** does it want an intro, an outro, both or neither?
+2. **CTAs:** does it want reminders to like, subscribe and turn on the bell, plus join as a member where it applies? Propose how many and where.
+
+**Finding intro and outro.** Look in the channel's `3 Marca` folder on Drive, including all its subfolders (they may sit in `Intros y outros`, `Animaciones` or `Kit de marca`). Laptop: `G:\Mi unidad\<channel folder>\3 Marca`; without `G:`, use the Drive connector. The channel folder is the `drive` value in `canales.json` of `produccion-videos`. A program has its own folder inside its channel (NNHC: `02 ABRAZO\7 Podcast NNHC\3 Marca`): look there first, and if it has none, offer the channel's and say so. List what you found with name and length. If there are several versions, let the user pick (a file marked `USAR_ESTE` is the one to propose). If there is none, say so and ask; never borrow another channel's and never build a new one without a yes. Copy the chosen file into the project's `02_assets`.
+
+**How many CTAs** (starting values, adjust to the piece):
+
+| Video length | Mid-video | End |
+|---|---|---|
+| Short (vertical, up to 3 min) | none | one short on-screen line, or none |
+| Under 4 min | none | 1 |
+| 4 to 10 min | 1 | 1 |
+| 10 to 20 min | 2 | 1 |
+| Over 20 min | one every 8 to 10 min, 4 at most | 1 |
+
+- Nothing in the first 30 seconds or before the video has delivered something.
+- Place each one at a natural break (end of a block or chapter), never mid-sentence or over an emotional or reflective moment.
+- One ask per CTA: like, or subscribe with the bell, or membership. Rotate them.
+- A small overlay of 4 to 6 seconds by default; spoken only if the script already has the line or the user asks.
+- **Membership only if the channel is monetized and has memberships turned on.** If you do not know, ask. At most one mid-video and one at the end.
+- If the outro already asks for something, it counts as the end CTA: do not stack another. Keep the last 20 seconds clear for YouTube's end screen elements.
+
+Write the chosen intro, outro and CTA times into the brief or `01_guion`, and include them in the QA pass before the final render.
+
+**Outro fit for YouTube end screens.** YouTube does not let end screen elements overlap. They go in the last 5 to 20 s, the video must be at least 25 s long, 16:9 takes up to 4, and made-for-kids videos get none. Approximate sizes at 1920x1080 (third-party figures, not from YouTube's help page): video or playlist 615x345, subscribe 294x294 circle.
+
+- Before using an outro, existing or new, draw those boxes on its final frame and look at it: every slot holds its element with no overlap, nothing leaves the frame and no text ends up underneath. Say how many videos it takes.
+- Default layout for a new one (2 videos + subscribe): 640x360 slots at x=110 and x=1170, y=380; a 300 px subscribe circle centred at (960, 560). Other layouts are fine with at least 50 px between elements.
+- Draw a place for every element the outro asks for, the subscribe circle included.
+- Hold the slots still for the whole end screen (up to 20 s).
+- If it only takes one video, tell the user before rendering.
+
 ## 3. Routing table
 
 | He asks for | Tool | Add-ons |
@@ -253,8 +289,10 @@ Section references such as 4f or 4l point into those files.
 - YouTube (NNHC): 1920×1080, 30 fps. Shorts/Reels/TikTok: 1080×1920, 30 fps, text inside the central safe area (avoid top 250 px and bottom 400 px).
 - Encode: H.264 `-crf 18 -preset veryfast -pix_fmt yuv420p`, AAC 192k, `-movflags +faststart`; for long footage `-c:v h264_nvenc -cq 21 -preset p5` is much faster.
 - Default length unless told: Shorts 30-45 s.
+- **Every Short, Reel or TikTok opens on a cover frame.** Besides following the channel's brand kit, frame 0 must work as the cover on its own: a clear subject and a short title readable on a phone, inside the safe area (so it survives the profile grid crop). No black, fade-in or half-finished animation on that frame. Make it the first beat of the hook rather than a separate title card. Also export it as a PNG next to the MP4, and check it in QA.
 - Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
 - Check 3-4 key frames before every full render. Master audio before muxing; QA the final file. Render scenes and drafts into `05_renders`; save the final MP4 (and the thumbnail) in `06_final` and tell Raul the path. When he says it's done, offer to archive it with `produccion-videos` (it frees the disk; nothing is deleted without his yes).
+- **After every finished 16:9 video, remind and ask about Shorts/Reels.** Always, in the delivery message and before offering to archive: does he want Shorts, Reels or TikTok clips from it? Propose 2 or 3 moments with their timecodes, each able to stand on its own, reframed for 9:16 rather than just cropped. Make none without a yes. If he leaves it for later, write it as pending in the brief and remind him when the video comes up again. This does not apply when the video itself is a Short or Reel.
 
 ## 6. Handoffs to existing skills
 
