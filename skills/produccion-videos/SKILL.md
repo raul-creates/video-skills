@@ -1,6 +1,6 @@
 ---
 name: produccion-videos
-description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, publicar o subir un video a YouTube (busca videos propios relacionados para enlazar), o traer material que dejó alguien del equipo en Drive.
+description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, pedir un inventario general de los videos (en curso y de quién, publicados, y si ya tienen shorts e imágenes o posteos), archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, publicar o subir un video a YouTube (busca videos propios relacionados para enlazar), decir que un video está terminado (recuerda hacer shorts e imágenes para las redes), o traer material que dejó alguien del equipo en Drive.
 ---
 
 # Producción de videos: carpetas locales + archivo en Drive
@@ -61,7 +61,7 @@ En Drive (`G:\Mi unidad\`) todos los canales tienen las mismas carpetas:
    4 Guiones y textos\
    5 Crudos\                       Cámara\<aaaa-mm>, Audio, Fotos
    6 Proyectos editables\<año>\<id>\   lo que archiva esta skill
-90 Equipo\                         Tablero de temas, Catálogo de videos (una ficha <id>.json por video), Libros, Herramientas (esta skill, la copia maestra)
+90 Equipo\                         Inventario de videos, Tablero de temas, Catálogo de videos (una ficha <id>.json por video), Libros, Herramientas (esta skill, la copia maestra)
 99 Temp\                           cosas de paso: un crudo de voz, una muestra, algo que deja alguien del equipo
 ```
 Las demás carpetas de la raíz (proyectos personales, `Colab Notebooks`) no se tocan.
@@ -75,6 +75,7 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 - El proyecto editable (Remotion, Manim, Blender, `.prproj`, `.drp`, etc.): `04_proyecto`.
 - Renders por escena y pruebas: `05_renders`. No se archivan, porque se regeneran.
 - **El render final y la miniatura: `06_final`.** Es lo que el archivado toma como final. Los shorts, con número en el nombre (`short-01.mp4`), para que queden como "<nombre> - Short 01".
+- Imágenes y textos para redes: `07_publicacion\redes`.
 
 ## Comandos y cuándo usarlos
 
@@ -86,6 +87,12 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 | "Liberame espacio" | `estado`. Proponé `liberar` para los que figuran "falta borrar lo local", volver a archivar los que figuran con "cambio(s) sin archivar", y `limpiar` para proyectos en curso con mucha caché |
 | "Voy a subir este video a YouTube", "publicalo" | Seguí el **flujo de publicación** de abajo |
 | "Ya lo subí", "quedó programado", o pega el enlace de YouTube | `publicado -Id <id> -Url <enlace>`. Pasa los finales a `2 Publicados` y anota el enlace en todas las fichas |
+| "Este video ya está", "lo terminé" | Seguí el **flujo de difusión** de abajo y después ofrecé archivarlo |
+| "Haceme un inventario", "¿qué está haciendo cada uno?", "¿qué hay publicado?" | `inventario`. Seguí **Inventario**, abajo |
+| "Ese video es de <persona>" | `asignar -Id <id> -Responsable <nombre>`. Al crearlo: `nuevo ... -Responsable <nombre>` |
+| "¿Qué shorts o imágenes me faltan?" | `difusion` (lista los pendientes de todos) |
+| "Ya posteé las imágenes" | `difusion -Id <id> -Imagenes subido` |
+| "Ya subí los shorts" | `publicado -Id <id>`, **sin** `-Url`: el enlace de la ficha es el del video largo |
 | "Archivá este outro / logo animado / intro" | `archivar -Ruta <proyecto> -Marca "Intros y outros"` (o `Animaciones`, `Logos`). Queda en `3 Marca` del canal, no en `1 Para publicar` |
 | "Recuperá <video>" | `estado -Todos` para encontrar el id, después `recuperar -Id <id>` |
 | "Traé lo que subió <persona>" | Listá `99 Temp` y, si es footage, `5 Crudos\Cámara\<mes>` del canal. Preguntá qué va a qué proyecto y copialo a `02_assets`. Borrar de `99 Temp` solo si el usuario lo pide |
@@ -109,6 +116,31 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 7. **Recordá siempre el borrado local.** Un video archivado no está terminado hasta que se libera el disco. Cerrá el archivado diciendo cuánto se recupera y desde qué hora se puede borrar, y preguntá si querés que se lo recuerdes: si tu herramienta puede programar un aviso, ofrecelo para esa hora.
 8. `archivar`, `estado` y `nuevo` muestran un bloque `RECORDATORIO` con lo archivado que sigue ocupando disco en esta máquina. Si aparece, pasáselo al usuario y preguntá si lo borrás. Es solo un recordatorio: nunca borra ni autoriza a borrar.
 
+## Flujo de difusión (shorts e imágenes para redes)
+
+**Cuándo:** apenas el usuario dice que un video está terminado, antes de archivarlo y siempre antes de borrar la copia local, porque las piezas salen del proyecto abierto. También cuando `archivar`, `publicado` o `estado` muestran `DIFUSIÓN`. No aplica a outros, logos ni a un video que ya es un short.
+
+1. Mirá qué se decidió: `difusion -Id <id>`. Lo que figura `subido`, `hecho` o `no` no se vuelve a preguntar, y tampoco si el usuario ya contestó sobre los shorts en esta conversación (video-studio también lo pregunta).
+2. Preguntá las dos cosas juntas, en un solo mensaje y con una propuesta concreta:
+   - **Shorts:** 2 o 3 momentos del guion o SRT que se entiendan solos, cada uno con su minuto, la primera frase y por qué engancha.
+   - **Imágenes:** qué piezas y para qué red, con la frase o idea de cada una. Las redes de cada canal están en `redes`, en `canales.json`; los formatos y qué conviene en cada una, en `references/redes.md`: leelo antes de proponer.
+3. No hagas ninguna pieza sin un sí. Si una herramienta cobra créditos, avisá antes.
+4. Con el sí, hacelas con la skill de video o diseño que haya, con lo de `3 Marca` del canal. Shorts en `06_final\short-01.mp4`; imágenes y sus textos en `07_publicacion\redes`. Las citas tienen que ser textuales del video, y en Archivo Gerardo, atribuidas a él.
+5. Mostrá las piezas al usuario. No publiques ni programes nada sin su sí.
+6. Anotá la respuesta: `difusion -Id <id> -Shorts subido|hecho|no|pendiente -Imagenes subido|hecho|no|pendiente`. `hecho` es que la pieza existe; `subido`, que ya se publicó en las redes. "Después" es `pendiente`, y `estado` lo sigue recordando. Al archivar, las piezas que ya están en su carpeta se anotan solas.
+7. Si el video ya estaba archivado, volvé a archivarlo para que suban las piezas nuevas. Un short nuevo va a `1 Para publicar` aunque el largo ya esté publicado; si ya lo subieron, usá `-Publicado`. Si la copia local ya se borró, primero `recuperar -Id <id>`.
+
+## Inventario
+
+`inventario` junta las fichas de todas las computadoras con lo que hay en las carpetas de Drive y muestra: en curso (con su responsable), listos sin publicar, publicados, y si cada uno tiene shorts e imágenes. También reescribe la planilla `90 Equipo\Inventario de videos.xlsx`, para mirarla desde el celular.
+
+- Contale al usuario un resumen corto por persona y por canal, y lo que conviene resolver: publicados sin shorts, piezas hechas sin subir, finales listos sin publicar. No le pegues la lista entera si es larga: pasale la planilla.
+- **Responsable** es quien creó el proyecto, salvo que se haya asignado a otra persona. Los nombres están en `equipo.json` (acá, de ejemplo: poné los de tu equipo).
+- `sin registrar` quiere decir que nadie lo anotó, no que falte. No lo cuentes como pendiente: preguntá, y anotá la respuesta con `difusion` o `asignar`.
+- Publicado quiere decir subido o programado. El script no entra a YouTube: si importa que sea público, comprobalo abriendo el enlace.
+- Los proyectos de otra computadora aparecen si se crearon o adoptaron con la skill.
+- La planilla se reescribe entera cada vez: no anotes nada ahí.
+
 ## Flujo de publicación en YouTube (videos relacionados)
 
 Antes de subir un video, o apenas se sube, buscá con qué otros videos propios se conecta. Hay dos reglas, según cómo aparezca el otro video:
@@ -128,7 +160,7 @@ Pasos:
 5. Si no hay ninguno que encaje, decilo; no fuerces uno. Si no pudiste ver la lista del canal, decí qué quedó sin revisar.
 6. Con el sí del usuario, cargalos. Las tarjetas y la pantalla final se ponen en YouTube Studio. No publiques ni cambies nada sin ese sí.
 7. Fijate también al revés: si un video ya publicado gana con un enlace al nuevo, proponelo.
-8. Con el video subido o programado, corré `publicado -Id <id> -Url <enlace>`, así el próximo lo encuentra.
+8. Con el video subido o programado, corré `publicado -Id <id> -Url <enlace>`, así el próximo lo encuentra. Si muestra `DIFUSIÓN`, seguí ese flujo.
 
 ## Reglas
 
