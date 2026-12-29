@@ -1,6 +1,7 @@
 # Cambios
 
 ## 2026-12-29
+- produccion-videos: panel compartido. `inventario` deja también los datos para una página de Claude (`panel-datos.json`) y, si hay un `panel.json` en la copia maestra, el script avisa cuándo actualizarla. Los pasos están en `SKILL.md`, "Panel compartido". **Hay que volver a correr `instalar.ps1` en cada computadora.**
 - produccion-videos: comando nuevo `inventario`: qué está en curso y quién es el responsable, qué está listo o publicado, y si ya tiene shorts e imágenes subidos. Genera la planilla `90 Equipo\Inventario de videos.xlsx`. `asignar` y `nuevo -Responsable` ponen el video a nombre de otra persona (nombres en `equipo.json`), y `difusion` distingue entre hecho y subido.
 - produccion-videos: al terminar, archivar o publicar un video, recuerda hacer shorts **e imágenes para las redes** (Instagram, Facebook, TikTok, X, publicaciones de YouTube y Spotify donde corresponda), con los formatos en `references/redes.md`. Comando nuevo `difusion`: anota si se hicieron, si no van o si quedan pendientes, y `estado` sigue recordando lo pendiente. Las redes de cada canal están en `canales.json`. Arreglado: un short hecho después de publicar el largo ya no se guarda como publicado; va a `1 Para publicar`. **Hay que volver a correr `instalar.ps1` en cada computadora.**
 

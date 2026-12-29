@@ -333,6 +333,32 @@ function Show-DifusionPendiente($cfg, [int]$max = 0) {
 }
 
 # ---------- responsables e inventario ----------
+# Panel compartido (un artefacto de Claude). panel.json está solo en la copia maestra de Drive; sin él, no se avisa nada.
+function Get-Panel { Read-Json (Join-Path $SkillDir 'panel.json') }
+function Show-Panel {
+  $p = Get-Panel
+  if ($p -and $p.url) { Write-Host ""; Write-Host "PANEL: cambió un dato. Al terminar, correr 'inventario' y actualizar el panel compartido (SKILL.md, 'Panel compartido')." }
+}
+# Lo que muestra el panel: solo lo necesario, sin rutas ni nombres de computadoras.
+function Export-Panel($cfg, $inv) {
+  $filas = @()
+  foreach ($z in @(@('curso', $inv.EnCurso), @('listo', $inv.Listos), @('publicado', $inv.Publicados), @('suelto', $inv.Sueltos))) {
+    foreach ($f in $z[1]) { $filas += [pscustomobject][ordered]@{ estado = $z[0]; video = $f.Video.Trim(); canal = $f.Canal; responsable = $f.Responsable; shorts = $f.Shorts; imagenes = $f.Imagenes; fecha = $f.Fecha; enlace = $f.Enlace; nota = $f.Nota; id = $f.Id } }
+  }
+  $mov = @()
+  foreach ($cf in Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File) {
+    $v = Read-Json $cf.FullName
+    if (-not $v -or -not $v.id) { continue }
+    $n = if ($v.nombre_final) { $v.nombre_final } else { $v.titulo }
+    foreach ($e in @(@('creado', 'Proyecto creado'), @('archivado_en', 'Archivado en Drive'), @('publicado_en', 'Anotado como publicado'))) {
+      if ($v.($e[0])) { $mov += [pscustomobject][ordered]@{ fecha = "$($v.($e[0]))"; que = $e[1]; video = $n; canal = $v.canal; responsable = (Get-Responsable $v) } }
+    }
+  }
+  $mov = @($mov | Sort-Object fecha -Descending | Select-Object -First 60)
+  $dst = Join-Path (Split-Path -Parent $ConfigPath) 'panel-datos.json'
+  Write-Json ([pscustomobject][ordered]@{ actualizado = (Get-Ahora); por = (Get-Responsable ([pscustomobject]@{ autor = $cfg.Autor })); videos = $filas; movimientos = $mov }) $dst
+  return $dst
+}
 function Get-Equipo { $e = Read-Json (Join-Path $SkillDir 'equipo.json'); if ($e) { @($e) } else { @() } }
 function Resolve-Persona([string]$t) {
   $k = (Remove-Acentos $t).Trim()
@@ -1225,6 +1251,9 @@ switch ($Comando) {
     $x = Join-Path (Split-Path -Parent (Get-CatalogoDir $cfg)) 'Inventario de videos.xlsx'
     try { Write-Xlsx $x $hojas } catch { Stop-Error "No pude escribir '$x'. ¿Está abierto en Excel? $($_.Exception.Message)" }
     Write-Host "Planilla: $x" -ForegroundColor Green
+    $dp = Export-Panel $cfg $inv
+    $p = Get-Panel
+    if ($p -and $p.url) { Write-Host "Datos para el panel: $dp"; Write-Host "Panel: $($p.url)  (falta actualizarlo: SKILL.md, 'Panel compartido')" }
   }
 
   'limpiar' {
@@ -1254,4 +1283,5 @@ switch ($Comando) {
     Write-Host "Catálogo exportado: $csv ($(@($items).Count) videos). Se abre con Google Sheets."
   }
 }
+if ($Comando -in 'nuevo', 'adoptar', 'archivar', 'publicado', 'asignar' -or ($Comando -eq 'difusion' -and ($Shorts -or $Imagenes))) { Show-Panel }
 exit 0
