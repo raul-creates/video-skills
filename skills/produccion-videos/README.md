@@ -25,6 +25,8 @@ Cada uno trabaja los videos en curso en su disco. Al terminar uno, se archiva en
 - "Archivá el de Jung": muestra qué sube y qué no, pregunta por los archivos pesados y sube verificando cada archivo.
 - "Liberame espacio": borra las carpetas locales ya archivadas, siempre preguntando antes.
 - "Ya subí el de Jung, este es el enlace: ..." (lo pasa a Publicados)
+- "El de Jung ya está terminado": propone shorts e imágenes para las redes, y no hace nada sin tu sí. Si decís "después", lo sigue recordando.
+- "¿Qué shorts o imágenes me faltan?"
 - "Recuperá el de Jung, quiero reeditarlo"
 - "Traé lo que dejaron para ABRAZO"
 

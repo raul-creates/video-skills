@@ -1,5 +1,8 @@
 # Cambios
 
+## 2026-12-29
+- produccion-videos: al terminar, archivar o publicar un video, recuerda hacer shorts **e imágenes para las redes** (Instagram, Facebook, TikTok, X, publicaciones de YouTube y Spotify donde corresponda), con los formatos en `references/redes.md`. Comando nuevo `difusion`: anota si se hicieron, si no van o si quedan pendientes, y `estado` sigue recordando lo pendiente. Las redes de cada canal están en `canales.json`. Arreglado: un short hecho después de publicar el largo ya no se guarda como publicado; va a `1 Para publicar`. **Hay que volver a correr `instalar.ps1` en cada computadora.**
+
 ## 2026-12-27
 - video-studio y video-studio-cloud: antes de renderizar preguntan por intro, outro y CTAs (cantidad según duración).
 - Control de que el outro admita las tarjetas de la pantalla final de YouTube sin superponerse.
