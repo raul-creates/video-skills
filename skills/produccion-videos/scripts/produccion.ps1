@@ -13,7 +13,7 @@
     publicado   -Id <id> | -Ruta <proyecto>  [-Url <enlace de YouTube>]
     difusion    [-Id <id> | -Ruta <proyecto>]  [-Shorts subido|hecho|no|pendiente] [-Imagenes subido|hecho|no|pendiente]
     asignar     -Id <id> | -Ruta <proyecto>  -Responsable <nombre o iniciales>
-    inventario  (en curso, listos y publicados de todo el equipo; genera la planilla en 90 Equipo)
+    inventario  [-Eliminados <json con lo eliminado en el panel>]  (en curso, listos y publicados de todo el equipo; genera la planilla en 90 Equipo)
     liberar     -Ruta <proyecto> -Confirmar [-Forzar]
     recuperar   -Id <id>
     limpiar     -Ruta <proyecto> [-Confirmar]
@@ -39,6 +39,7 @@ param(
   [ValidateSet('subido', 'hecho', 'no', 'pendiente')][string]$Shorts,
   [ValidateSet('subido', 'hecho', 'no', 'pendiente')][string]$Imagenes,
   [string]$Responsable,
+  [string]$Eliminados,
   [switch]$Publicado,
   [switch]$ParaSubir,  # de la versión anterior; ya no hace falta (el final va siempre a '1 Para publicar')
   [switch]$Confirmar,
@@ -320,8 +321,36 @@ function Show-Difusion($v) {
   Write-Host "  Preguntarle al usuario qué quiere hacer y proponer momentos y piezas (SKILL.md, 'Flujo de difusión'). Conviene antes de borrar la copia local."
   Write-Host "  Anotar la respuesta: produccion.ps1 difusion -Id $($v.id) -Shorts subido|hecho|no|pendiente -Imagenes subido|hecho|no|pendiente"
 }
+# Lo que el equipo eliminó del panel: no es un video a tener en cuenta. No se borra nada, solo no se lista ni se recuerda.
+function Get-RutaSacados($cfg) { Join-Path (Split-Path -Parent (Get-CatalogoDir $cfg)) 'Eliminados del log.json' }
+function Get-Sacados($cfg) { $j = Read-Json (Get-RutaSacados $cfg); if ($j) { @($j.videos | Where-Object { $_ }) } else { @() } }
+function Test-Sacado($sacados, [string]$id, [string]$canal, [string]$video) {
+  foreach ($s in $sacados) { if (($id -and $s.id -eq $id) -or ($s.canal -eq $canal -and "$($s.video)".Trim() -eq $video.Trim())) { return $true } }
+  return $false
+}
+# Acepta una lista JSON, la respuesta de db_list ({docs:[...]}) o un documento por línea. Si no entiende algo, no cambia nada.
+function Import-Sacados($cfg, [string]$archivo) {
+  if (-not (Test-Path -LiteralPath $archivo -PathType Leaf)) { Stop-Error "No existe '$archivo'." }
+  $t = [IO.File]::ReadAllText($archivo).Trim([char]0xFEFF, ' ', "`r", "`n", "`t")
+  if (-not $t) { Stop-Error "'$archivo' está vacío. Si no hay nada eliminado, tiene que decir []." }
+  $docs = @()
+  try { $j = ConvertFrom-Json $t; $docs = @(if ($j.PSObject.Properties['docs']) { $j.docs } else { $j }) }
+  catch {
+    try { $docs = @($t -split "`r?`n" | Where-Object { $_.Trim() } | ForEach-Object { ConvertFrom-Json $_ }) }
+    catch { Stop-Error "'$archivo' no es un JSON válido. No se cambió la lista de eliminados." }
+  }
+  $l = @()
+  foreach ($d in $docs) {
+    if ($null -eq $d) { continue }
+    $x = if ($d.PSObject.Properties['data']) { $d.data } else { $d }
+    if (-not $x.video -or -not $x.canal) { Stop-Error "'$archivo' tiene un elemento sin 'video' o 'canal'. No se cambió la lista de eliminados." }
+    $l += [pscustomobject][ordered]@{ id = "$($x.id)"; canal = "$($x.canal)"; video = "$($x.video)"; fecha = "$($x.fecha)" }
+  }
+  Write-Json ([pscustomobject][ordered]@{ actualizado = (Get-Ahora); videos = @($l) }) (Get-RutaSacados $cfg)
+}
 function Show-DifusionPendiente($cfg, [int]$max = 0) {
-  $l = @(Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File -ErrorAction SilentlyContinue | ForEach-Object { Read-Json $_.FullName } | Where-Object { Get-Difusion $_ })
+  $sac = @(Get-Sacados $cfg)
+  $l = @(Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File -ErrorAction SilentlyContinue | ForEach-Object { Read-Json $_.FullName } | Where-Object { (Get-Difusion $_) -and -not (Test-Sacado $sac $_.id $_.canal $(if ($_.nombre_final) { $_.nombre_final } else { $_.titulo })) })
   if ($l.Count -eq 0) { return $false }
   Write-Host ""
   Write-Host "DIFUSIÓN PENDIENTE: $($l.Count) video(s)" -ForegroundColor Yellow
@@ -1228,7 +1257,16 @@ switch ($Comando) {
   'inventario' {
     $cfg = Get-Cfg
     if (-not (Test-Drive $cfg)) { Stop-Error 'Drive no disponible.' }
+    if ($Eliminados) { Import-Sacados $cfg $Eliminados }
     $inv = Get-Inventario $cfg
+    # El panel recibe todo (ahí se puede recuperar lo eliminado); la planilla y el resumen, solo lo que cuenta
+    $dp = Export-Panel $cfg $inv
+    $sac = @(Get-Sacados $cfg); $fuera = 0
+    foreach ($n in 'EnCurso', 'Listos', 'Publicados', 'Sueltos') {
+      $antes = @($inv.$n).Count
+      $inv.$n = @($inv.$n | Where-Object { -not (Test-Sacado $sac $_.Id $_.Canal $_.Video) })
+      $fuera += $antes - $inv.$n.Count
+    }
     $col = [ordered]@{ Video = 'Video'; Canal = 'Canal'; Responsable = 'Responsable'; Shorts = 'Shorts'; Imagenes = 'Imágenes para redes'; Fecha = 'Fecha'; Computadora = 'Computadora'; Enlace = 'YouTube'; Nota = 'Nota'; Id = 'Id' }
     $hojas = @()
     foreach ($h in @(@('En curso', $inv.EnCurso), @('Listos sin publicar', $inv.Listos), @('Publicados', $inv.Publicados), @('Shorts sin video asociado', $inv.Sueltos))) {
@@ -1248,10 +1286,10 @@ switch ($Comando) {
         , @('Sin registrar: nadie anotó todavía si se hizo o no.')) }
     Write-Host ""
     if ($inv.Marca) { Write-Host "No se cuentan $($inv.Marca) pieza(s) de marca (outros, logos)." }
+    if ($fuera) { Write-Host "No se cuentan $fuera eliminado(s) en el panel." }
     $x = Join-Path (Split-Path -Parent (Get-CatalogoDir $cfg)) 'Inventario de videos.xlsx'
     try { Write-Xlsx $x $hojas } catch { Stop-Error "No pude escribir '$x'. ¿Está abierto en Excel? $($_.Exception.Message)" }
     Write-Host "Planilla: $x" -ForegroundColor Green
-    $dp = Export-Panel $cfg $inv
     $p = Get-Panel
     if ($p -and $p.url) { Write-Host "Datos para el panel: $dp"; Write-Host "Panel: $($p.url)  (falta actualizarlo: SKILL.md, 'Panel compartido')" }
   }

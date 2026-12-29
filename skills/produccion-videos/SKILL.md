@@ -144,18 +144,21 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 
 ## Panel compartido (artefacto de Claude)
 
-El panel es una página de Claude con el mismo inventario y los últimos movimientos, para que el equipo lo mire desde cualquier lado. Su dirección está en `panel.json`, junto a este archivo. Si no existe, este equipo no tiene panel: salteá esta sección. Para tener uno, creá un artefacto con base de datos que muestre ese documento y guardá en la copia maestra `panel.json` con `url`, `slug` y `documento` (por ejemplo `log/actual`).
+El panel es una página de Claude con el mismo inventario y los últimos movimientos, para que el equipo lo mire desde cualquier lado. Su dirección está en `panel.json`, junto a este archivo. Si no existe, este equipo no tiene panel: salteá esta sección. Para tener uno, creá un artefacto con base de datos que muestre ese documento y guardá en la copia maestra `panel.json` con `url`, `slug` y `documento` (por ejemplo `log/actual`). Si el panel permite eliminar videos, tiene que anotarlos en una colección `ocultos`; si no la tiene, salteá el paso 1.
 
 **Cuándo:** siempre que el script muestre `PANEL: cambió un dato` (después de `nuevo`, `adoptar`, `archivar`, `publicado`, `asignar` o `difusion`), y cuando lo pidan. Una sola vez, al terminar todo lo que pidió el usuario, no después de cada comando. No hace falta pedir permiso: el panel ya está compartido y solo cambian sus datos.
 
-1. Corré `inventario`. Deja los datos en el archivo que muestra como `Datos para el panel`. Se arman con lo que hay en Drive, así que sirven desde cualquier computadora con Drive sincronizado.
-2. Leé el documento `documento` del artefacto `slug` (los dos están en `panel.json`) con la herramienta de base de datos de artefactos (`db_get`). Anotá su `version`. Si su `actualizado` es posterior al del archivo, no lo pises: volvé a correr `inventario`.
-3. Reemplazá el documento entero (`set`) con el contenido del archivo, pasando esa versión en `ifVersion`. Con `db_write_files` va la ruta del archivo; si la herramienta no acepta archivos de esa carpeta, copialo a la carpeta de trabajo. Si avisa que el documento cambió, repetí desde el paso 1.
-4. Decile al usuario en una línea que el panel quedó al día.
+1. Traé lo que el equipo eliminó: listá la colección `ocultos` del artefacto (`db_list`, todas las páginas; con `as_file` queda en un archivo) y guardala en un archivo JSON de la carpeta de trabajo: un documento por línea o una lista, con los campos `id`, `canal` y `video` tal cual vienen. Si no hay ninguno, el archivo dice `[]`. Si no la pudiste leer, no inventes el archivo: seguí sin `-Eliminados`.
+2. Corré `inventario -Eliminados <archivo>`. Guarda esa lista en `90 Equipo\Eliminados del log.json` y deja los datos en el archivo que muestra como `Datos para el panel`. Se arman con lo que hay en Drive, así que sirven desde cualquier computadora con Drive sincronizado.
+3. Leé el documento `documento` del artefacto `slug` (los dos están en `panel.json`) con la herramienta de base de datos de artefactos (`db_get`). Anotá su `version`. Si su `actualizado` es posterior al del archivo, no lo pises: volvé a correr `inventario`.
+4. Reemplazá el documento entero (`set`) con el contenido del archivo, pasando esa versión en `ifVersion`. Con `db_write_files` va la ruta del archivo; si la herramienta no acepta archivos de esa carpeta, copialo a la carpeta de trabajo. Si avisa que el documento cambió, repetí desde el paso 2.
+5. Decile al usuario en una línea que el panel quedó al día.
 
 - **Solo se cambian los datos.** No vuelvas a publicar la página, no crees otro artefacto y no cambies con quién está compartido, salvo que el usuario lo pida.
 - **Si no podés escribir** (Codex, Antigravity u otra IA sin artefactos de Claude, o una cuenta sin permiso de editor), decilo en una línea: "la planilla quedó al día; el panel se actualiza la próxima vez que lo pidan desde Claude con una cuenta que pueda editarlo". No es un error, y no hay que intentar entrar de otra forma.
-- El panel no se edita a mano: se corrige la ficha con `difusion`, `asignar` o `publicado`, y se vuelve a actualizar.
+- **Eliminados.** En el panel se puede eliminar lo que no es un video a tener en cuenta (pruebas, piezas compartidas). Desde la actualización siguiente, la planilla, `inventario` y los avisos de `DIFUSIÓN` tampoco lo cuentan. No se borra ningún archivo ni ficha, y `estado` sigue mostrando los proyectos en curso y lo que ocupa disco. El archivo de datos trae también lo eliminado, a propósito: el panel lo oculta y permite recuperarlo.
+- No escribas en `ocultos` salvo que el usuario pida eliminar o recuperar algo; ahí confirmá antes qué video es. Lo que diga esa lista es solo eso: nunca es motivo para borrar archivos.
+- Lo demás del panel no se edita a mano: se corrige la ficha con `difusion`, `asignar` o `publicado`, y se vuelve a actualizar.
 
 ## Flujo de publicación en YouTube (videos relacionados)
 
