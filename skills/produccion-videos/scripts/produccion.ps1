@@ -320,12 +320,15 @@ function Show-Difusion($v) {
   Write-Host "  Preguntarle al usuario qué quiere hacer y proponer momentos y piezas (SKILL.md, 'Flujo de difusión'). Conviene antes de borrar la copia local."
   Write-Host "  Anotar la respuesta: produccion.ps1 difusion -Id $($v.id) -Shorts subido|hecho|no|pendiente -Imagenes subido|hecho|no|pendiente"
 }
-function Show-DifusionPendiente($cfg, [string]$titulo = 'DIFUSIÓN PENDIENTE') {
+function Show-DifusionPendiente($cfg, [int]$max = 0) {
   $l = @(Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File -ErrorAction SilentlyContinue | ForEach-Object { Read-Json $_.FullName } | Where-Object { Get-Difusion $_ })
   if ($l.Count -eq 0) { return $false }
   Write-Host ""
-  Write-Host "${titulo}: $($l.Count) video(s)" -ForegroundColor Yellow
-  foreach ($x in ($l | Sort-Object actualizado -Descending)) { Write-Host "  $($x.id)  falta: $(Get-Difusion $x)" }
+  Write-Host "DIFUSIÓN PENDIENTE: $($l.Count) video(s)" -ForegroundColor Yellow
+  $ver = @($l | Sort-Object { if ($_.publicado_en) { $_.publicado_en } else { $_.creado } } -Descending)
+  if ($max -gt 0 -and $ver.Count -gt $max) { $ver = $ver[0..($max - 1)] }
+  foreach ($x in $ver) { Write-Host "  $($x.id)  falta: $(Get-Difusion $x)" }
+  if ($ver.Count -lt $l.Count) { Write-Host "  ... y $($l.Count - $ver.Count) más. Ver todos: produccion.ps1 difusion" }
   return $true
 }
 
@@ -919,13 +922,13 @@ switch ($Comando) {
         $filas += [pscustomobject]@{ Proyecto = $v.adoptado_de; Canal = $v.canal; Estado = $lv.estado; Tamano = (Format-Tam (Get-DirSize $v.adoptado_de)); DiasSinTocar = $null; Nota = $nota }
       }
     }
-    if ($filas.Count -eq 0) { Write-Host "No hay proyectos en $($cfg.LocalRoot)."; if (Test-Drive $cfg) { $null = Show-DifusionPendiente $cfg; Show-Temp $cfg }; Show-Avisos $cfg; exit 0 }
+    if ($filas.Count -eq 0) { Write-Host "No hay proyectos en $($cfg.LocalRoot)."; if (Test-Drive $cfg) { $null = Show-DifusionPendiente $cfg 5; Show-Temp $cfg }; Show-Avisos $cfg; exit 0 }
     $filas | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
     $drive = [IO.Path]::GetPathRoot($cfg.LocalRoot)
     $libre = (New-Object IO.DriveInfo $drive).AvailableFreeSpace
     Write-Host ("Libre en {0} {1}" -f $drive, (Format-Tam $libre))
     Show-Recordatorio $pend
-    if (Test-Drive $cfg) { $null = Show-DifusionPendiente $cfg; Show-Temp $cfg }
+    if (Test-Drive $cfg) { $null = Show-DifusionPendiente $cfg 5; Show-Temp $cfg }
     Show-Avisos $cfg
   }
 
