@@ -1,6 +1,6 @@
 ---
 name: produccion-videos
-description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, pedir un inventario general de los videos (en curso y de quién, publicados, y si ya tienen shorts e imágenes o posteos), archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, publicar o subir un video a YouTube (busca videos propios relacionados para enlazar), decir que un video está terminado (recuerda hacer shorts e imágenes para las redes), o traer material que dejó alguien del equipo en Drive.
+description: Organiza los videos en curso de Raisen (canales ABRAZO, ARCHIVO_GERARDO, LETRA_CHICA y FRECUENCIA_2, más el podcast No Nos Hacemos Cargo, NNHC, dentro de ABRAZO) en el disco local y los archiva en Google Drive al terminarlos para liberar espacio. Usar cuando alguien pide crear un proyecto de video nuevo, ver qué hay en curso o pendiente, pedir un inventario general de los videos (en curso y de quién, publicados, y si ya tienen shorts e imágenes o posteos), archivar o subir un video terminado a Drive, liberar espacio en disco, recuperar un video archivado para reeditarlo, publicar o subir un video a YouTube (busca videos propios relacionados para enlazar), decir que un video está terminado (recuerda hacer shorts e imágenes para las redes), actualizar el panel o log compartido de videos, o traer material que dejó alguien del equipo en Drive.
 ---
 
 # Producción de videos: carpetas locales + archivo en Drive
@@ -90,6 +90,7 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 | "Este video ya está", "lo terminé" | Seguí el **flujo de difusión** de abajo y después ofrecé archivarlo |
 | "Haceme un inventario", "¿qué está haciendo cada uno?", "¿qué hay publicado?" | `inventario`. Seguí **Inventario**, abajo |
 | "Ese video es de <persona>" | `asignar -Id <id> -Responsable <nombre>`. Al crearlo: `nuevo ... -Responsable <nombre>` |
+| "Actualizá el panel", "pasame el log de videos" | Seguí **Panel compartido**, abajo |
 | "¿Qué shorts o imágenes me faltan?" | `difusion` (lista los pendientes de todos) |
 | "Ya posteé las imágenes" | `difusion -Id <id> -Imagenes subido` |
 | "Ya subí los shorts" | `publicado -Id <id>`, **sin** `-Url`: el enlace de la ficha es el del video largo |
@@ -140,6 +141,21 @@ Dónde va cada cosa dentro de un proyecto (para video-studio y cualquier otra he
 - Publicado quiere decir subido o programado. El script no entra a YouTube: si importa que sea público, comprobalo abriendo el enlace.
 - Los proyectos de otra computadora aparecen si se crearon o adoptaron con la skill.
 - La planilla se reescribe entera cada vez: no anotes nada ahí.
+
+## Panel compartido (artefacto de Claude)
+
+El panel es una página de Claude con el mismo inventario y los últimos movimientos, para que el equipo lo mire desde cualquier lado. Su dirección está en `panel.json`, junto a este archivo. Si no existe, este equipo no tiene panel: salteá esta sección. Para tener uno, creá un artefacto con base de datos que muestre ese documento y guardá en la copia maestra `panel.json` con `url`, `slug` y `documento` (por ejemplo `log/actual`).
+
+**Cuándo:** siempre que el script muestre `PANEL: cambió un dato` (después de `nuevo`, `adoptar`, `archivar`, `publicado`, `asignar` o `difusion`), y cuando lo pidan. Una sola vez, al terminar todo lo que pidió el usuario, no después de cada comando. No hace falta pedir permiso: el panel ya está compartido y solo cambian sus datos.
+
+1. Corré `inventario`. Deja los datos en el archivo que muestra como `Datos para el panel`. Se arman con lo que hay en Drive, así que sirven desde cualquier computadora con Drive sincronizado.
+2. Leé el documento `documento` del artefacto `slug` (los dos están en `panel.json`) con la herramienta de base de datos de artefactos (`db_get`). Anotá su `version`. Si su `actualizado` es posterior al del archivo, no lo pises: volvé a correr `inventario`.
+3. Reemplazá el documento entero (`set`) con el contenido del archivo, pasando esa versión en `ifVersion`. Con `db_write_files` va la ruta del archivo; si la herramienta no acepta archivos de esa carpeta, copialo a la carpeta de trabajo. Si avisa que el documento cambió, repetí desde el paso 1.
+4. Decile al usuario en una línea que el panel quedó al día.
+
+- **Solo se cambian los datos.** No vuelvas a publicar la página, no crees otro artefacto y no cambies con quién está compartido, salvo que el usuario lo pida.
+- **Si no podés escribir** (Codex, Antigravity u otra IA sin artefactos de Claude, o una cuenta sin permiso de editor), decilo en una línea: "la planilla quedó al día; el panel se actualiza la próxima vez que lo pidan desde Claude con una cuenta que pueda editarlo". No es un error, y no hay que intentar entrar de otra forma.
+- El panel no se edita a mano: se corrige la ficha con `difusion`, `asignar` o `publicado`, y se vuelve a actualizar.
 
 ## Flujo de publicación en YouTube (videos relacionados)
 
