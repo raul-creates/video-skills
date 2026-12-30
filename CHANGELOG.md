@@ -1,5 +1,9 @@
 # Cambios
 
+## 2026-12-30
+
+- produccion-videos: las horas se guardan en UTC, para equipos con computadoras en zonas horarias distintas. Antes se guardaba la hora local sin zona, y una actualización del panel podía parecer más vieja de lo que era. Las fichas viejas se siguen leyendo. **Hay que volver a correr `instalar.ps1` en cada computadora.**
+
 ## 2026-12-29
 - produccion-videos: lo que el equipo elimina en el panel tampoco cuenta en el inventario, la planilla ni los avisos de difusión (`inventario -Eliminados <json>`). No borra archivos ni fichas, y se puede recuperar. **Hay que volver a correr `instalar.ps1` en cada computadora.**
 - produccion-videos: panel compartido. `inventario` deja también los datos para una página de Claude (`panel-datos.json`) y, si hay un `panel.json` en la copia maestra, el script avisa cuándo actualizarla. Los pasos están en `SKILL.md`, "Panel compartido". **Hay que volver a correr `instalar.ps1` en cada computadora.**

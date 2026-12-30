@@ -79,7 +79,16 @@ function Read-Json([string]$path) {
   if (-not (Test-Path -LiteralPath $path)) { return $null }
   return [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
 }
-function Get-Ahora { (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss') }
+# Las horas se guardan en UTC (terminan en Z): el equipo trabaja en zonas horarias distintas.
+function Get-Ahora { (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss') + 'Z' }
+# Lee una hora guardada y la pasa a la de esta computadora. Las viejas, sin zona, se toman como locales.
+function Get-Fecha($t) {
+  if ($t -is [datetime]) { return $t.ToLocalTime() }
+  $d = [datetime]::MinValue
+  if ([datetime]::TryParse("$t", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeLocal, [ref]$d)) { return $d }
+  return [datetime]::MinValue
+}
+function Get-Dia($t) { $d = Get-Fecha $t; if ($d -eq [datetime]::MinValue) { return '' }; return $d.ToString('yyyy-MM-dd') }
 function Format-Tam([double]$b) {
   if ($b -ge 1GB) { return '{0:N1} GB' -f ($b / 1GB) }
   if ($b -ge 1MB) { return '{0:N0} MB' -f ($b / 1MB) }
@@ -270,7 +279,7 @@ function New-Pendiente($cfg, $v, [string]$ruta) {
     $man = Read-Json (Join-Path (Join-Path $cfg.DriveRoot (Get-RutaDrive $cfg $v)) '_archivo.json')
     if ($man) { $cambios = @(Get-Cambios $cfg $ruta $man).Count }
   } catch {}
-  return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = ([datetime]$v.archivado_en).AddHours($cfg.HorasAntesDeLiberar); Cambios = $cambios }
+  return [pscustomobject]@{ Id = $v.id; Ruta = $ruta; Bytes = (Get-DirSize $ruta); Desde = (Get-Fecha $v.archivado_en).AddHours($cfg.HorasAntesDeLiberar); Cambios = $cambios }
 }
 # Cambia una ficha en todos los lugares donde está: catálogo, Drive y, si no se liberó, la carpeta local.
 function Update-Fichas($cfg, $v, [scriptblock]$cambio) {
@@ -354,7 +363,7 @@ function Show-DifusionPendiente($cfg, [int]$max = 0) {
   if ($l.Count -eq 0) { return $false }
   Write-Host ""
   Write-Host "DIFUSIÓN PENDIENTE: $($l.Count) video(s)" -ForegroundColor Yellow
-  $ver = @($l | Sort-Object { if ($_.publicado_en) { $_.publicado_en } else { $_.creado } } -Descending)
+  $ver = @($l | Sort-Object { Get-Fecha $(if ($_.publicado_en) { $_.publicado_en } else { $_.creado }) } -Descending)
   if ($max -gt 0 -and $ver.Count -gt $max) { $ver = $ver[0..($max - 1)] }
   foreach ($x in $ver) { Write-Host "  $($x.id)  falta: $(Get-Difusion $x)" }
   if ($ver.Count -lt $l.Count) { Write-Host "  ... y $($l.Count - $ver.Count) más. Ver todos: produccion.ps1 difusion" }
@@ -383,7 +392,7 @@ function Export-Panel($cfg, $inv) {
       if ($v.($e[0])) { $mov += [pscustomobject][ordered]@{ fecha = "$($v.($e[0]))"; que = $e[1]; video = $n; canal = $v.canal; responsable = (Get-Responsable $v) } }
     }
   }
-  $mov = @($mov | Sort-Object fecha -Descending | Select-Object -First 60)
+  $mov = @($mov | Sort-Object { Get-Fecha $_.fecha } -Descending | Select-Object -First 60)
   $dst = Join-Path (Split-Path -Parent $ConfigPath) 'panel-datos.json'
   Write-Json ([pscustomobject][ordered]@{ actualizado = (Get-Ahora); por = (Get-Responsable ([pscustomobject]@{ autor = $cfg.Autor })); videos = $filas; movimientos = $mov }) $dst
   return $dst
@@ -456,7 +465,7 @@ function Get-Inventario($cfg) {
     $fila = [pscustomobject][ordered]@{
       Video = $nom; Canal = $v.canal; Responsable = (Get-Responsable $v)
       Shorts = (Get-TextoShorts $v @($cs | Where-Object { $_.Zona -eq 'subido' }).Count @($cs | Where-Object { $_.Zona -eq 'listo' }).Count)
-      Imagenes = (Get-TextoImagenes $v); Fecha = "$(if ($pub -and $v.publicado_en) { $v.publicado_en } else { $v.actualizado })".Split('T')[0]
+      Imagenes = (Get-TextoImagenes $v); Fecha = (Get-Dia $(if ($pub -and $v.publicado_en) { $v.publicado_en } else { $v.actualizado }))
       Computadora = "$($v.maquina)"; Enlace = "$($v.youtube_url)"; Nota = ($nota -join '; '); Id = $v.id
     }
     if ($pub) { $r.Publicados += $fila } elseif ($v.estado -eq 'en_curso') { $r.EnCurso += $fila } else { $r.Listos += $fila }
@@ -708,7 +717,7 @@ function Get-Plan([string]$root, [string[]]$finales, $cfg, $crudos) {
 # Qué hay en la carpeta local que no está igual en el archivo de Drive. No mira la caché (se regenera).
 # Rápido: compara tamaño y calcula el hash solo de lo tocado después de archivar. -Completo: hash de todo (antes de borrar).
 function Get-Cambios($cfg, [string]$root, $man, [switch]$Completo) {
-  $desde = ([datetime]$man.archivado_en).AddSeconds(1)  # se guarda sin fracciones de segundo
+  $desde = (Get-Fecha $man.archivado_en).AddSeconds(1)  # se guarda sin fracciones de segundo
   $enManifiesto = @{}
   foreach ($a in $man.archivos) { $enManifiesto[$a.ruta.ToLowerInvariant()] = $a }
   $omitidos = @{}
@@ -752,7 +761,7 @@ function Get-Destino($cfg, $v, [string]$marca) {
   if ($ya -and (Test-Path -LiteralPath (Join-Path $cfg.DriveRoot $ya))) { return (Join-Path $cfg.DriveRoot $ya) }
   $c = Get-CanalPorNombre $v.canal
   if ($marca) { return (Join-Path (Join-Path (Get-CanalDir $cfg $c 'marca') $marca) (Get-NombreFinal $v)) }
-  $anio = ([datetime]::Parse($v.creado)).Year
+  $anio = (Get-Fecha $v.creado).Year
   return (Join-Path (Get-CanalDir $cfg $c 'proyectos') ("{0}\{1}" -f $anio, $v.id))
 }
 function Get-NombreFinal($v) {
@@ -943,7 +952,7 @@ switch ($Comando) {
     if ($Todos) {
       if (-not (Test-Drive $cfg)) { Stop-Error 'Drive no disponible.' }
       $items = Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File | ForEach-Object { Read-Json $_.FullName }
-      $items | Sort-Object actualizado -Descending | Format-Table id, canal, estado, autor, ubicacion, actualizado -AutoSize | Out-String -Width 200 | Write-Host
+      $items | Sort-Object { Get-Fecha $_.actualizado } -Descending | Format-Table id, canal, estado, autor, ubicacion, @{ n = 'actualizado'; e = { (Get-Fecha $_.actualizado).ToString('yyyy-MM-dd HH:mm') } } -AutoSize | Out-String -Width 200 | Write-Host
       exit 0
     }
     $filas = @()
@@ -1124,7 +1133,7 @@ switch ($Comando) {
       if (@($cambios | Where-Object { $_.Motivo -eq 'render nuevo' }).Count -gt 0) { Write-Host "Los 'render nuevo' están en carpetas de intermedios, que no se suben: si alguno sirve, movelo a 06_final antes de volver a archivar." -ForegroundColor Yellow }
       Stop-Error 'No se borra nada. Volvé a archivar el proyecto para guardar esos cambios (-Forzar no saltea este control).'
     }
-    $horas = ((Get-Date) - [datetime]::Parse($v.archivado_en)).TotalHours
+    $horas = ((Get-Date) - (Get-Fecha $v.archivado_en)).TotalHours
     if ($horas -lt $cfg.HorasAntesDeLiberar -and -not $Forzar) {
       Stop-Error ("Se archivó hace {0:N1} h; espero {1} h para que Drive termine de subir. Si el ícono de Drive ya dice 'Todo sincronizado', usá -Forzar." -f $horas, $cfg.HorasAntesDeLiberar)
     }
@@ -1280,7 +1289,7 @@ switch ($Comando) {
       $hojas += @{ Nombre = $h[0]; Titulos = @($col.Values); Filas = $filas }
     }
     $hojas += @{ Nombre = 'Leeme'; Titulos = @('Inventario de videos'); Filas = @(
-        , @("Actualizado: $((Get-Date).ToString('dd/MM/yyyy HH:mm')), desde $($cfg.Maquina).")
+        , @("Actualizado: $((Get-Date).ToString('dd/MM/yyyy HH:mm')) (UTC$((Get-Date).ToString('zzz'))), desde $($cfg.Maquina).")
         , @('Lo genera la skill produccion-videos. No lo edites a mano: se reescribe entero. Para corregir algo, decíselo a la IA.')
         , @('Publicados: subidos o programados en YouTube. No comprueba si son públicos.')
         , @('Sin registrar: nadie anotó todavía si se hizo o no.')) }
@@ -1316,7 +1325,7 @@ switch ($Comando) {
     if (-not (Test-Drive $cfg)) { Stop-Error 'Drive no disponible.' }
     $items = Get-ChildItem -LiteralPath (Get-CatalogoDir $cfg) -Filter '*.json' -File | ForEach-Object { Read-Json $_.FullName }
     $csv = Join-Path (Split-Path -Parent (Get-CatalogoDir $cfg)) 'Catalogo.csv'
-    $items | Sort-Object canal, creado | Select-Object id, canal, titulo, estado, autor, maquina, ubicacion, creado, archivado_en, youtube_url, ruta_drive |
+    $items | Sort-Object canal, { Get-Fecha $_.creado } | Select-Object id, canal, titulo, estado, autor, maquina, ubicacion, creado, archivado_en, youtube_url, ruta_drive |
       Export-Csv -LiteralPath $csv -NoTypeInformation -Encoding UTF8
     Write-Host "Catálogo exportado: $csv ($(@($items).Count) videos). Se abre con Google Sheets."
   }
