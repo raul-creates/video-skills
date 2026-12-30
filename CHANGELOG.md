@@ -2,6 +2,11 @@
 
 ## 2026-12-30
 
+- video-studio-cloud: tiempos de palabra desde el audio con tinyasr (GPL-3.0, compilado desde el código).
+- video-studio: recordatorio de Shorts o Reels al terminar un video 16:9.
+
+## 2026-12-30
+
 - produccion-videos: las horas se guardan en UTC, para equipos con computadoras en zonas horarias distintas. Antes se guardaba la hora local sin zona, y una actualización del panel podía parecer más vieja de lo que era. Las fichas viejas se siguen leyendo. **Hay que volver a correr `instalar.ps1` en cada computadora.**
 
 ## 2026-12-29

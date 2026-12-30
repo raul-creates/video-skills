@@ -381,6 +381,38 @@ sf.write('line.wav', a, sr)
 ```
 Voices: Spanish `em_alex`, `ef_dora`, `em_santa`; English `am_michael`, `am_liam`, `af_heart` and more (`k.get_voices()`). Generate one sentence at a time: the lengths give exact subtitle and beat timing with no transcription. Always master the result (3b). Narrated videos: use the `narrated-explainer` skill, which wraps all of this.
 
+### 3d2. Word timestamps from audio (tinyasr, tested here 2026-12-29)
+
+github.com/dkaraush/tinyasr (GPL-3.0-or-later, models included). On-device speech recognition in Rust, CPU only, models in the git repo, so it works where Whisper can't be downloaded. Use it to time subtitles on a recording or a finished mix. Use it as a tool; do not bundle the library or models into an app we distribute without meeting the GPL.
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr && cd tinyasr
+git sparse-checkout set --no-cone '/*' '!/models/*' '!/web/*' '/models/en-es-it-pt.tzf.gz' '/models/silero_vad.onnx.gz'   # 68 MB instead of 2.6 GB
+cargo build --release --features c-api          # about 25 s
+gzip -dkc models/en-es-it-pt.tzf.gz > m.tzf; gzip -dkc models/silero_vad.onnx.gz > vad.onnx
+ffmpeg -v error -i IN.wav -ar 16000 -ac 1 -f f32le in.f32
+```
+
+There is no CLI. Save as `asr.c`, then `gcc -O2 asr.c -Iinclude target/release/libtinyasr.a -lpthread -lm -ldl -o asr && ./asr m.tzf vad.onnx < in.f32` prints JSON arrays of `{text, start, end}` in seconds:
+
+```c
+#include <stdio.h>
+#include "tinyasr.h"
+int main(int c,char**v){char e[256]="";
+ tinyasr_models*m=tinyasr_load_file(v[1],v[2],e,sizeof e);if(!m){puts(e);return 1;}
+ tinyasr_set_threads(m,2);
+ tinyasr_file*f=tinyasr_file_new(m,"es",4,e,sizeof e);if(!f){puts(e);return 1;}
+ static float b[16000];size_t n;const char*j;
+ while((n=fread(b,4,16000,stdin))>0){tinyasr_file_push(f,b,n);while((j=tinyasr_file_next(f)))puts(j);}
+ tinyasr_file_finish(f);while((j=tinyasr_file_next(f)))puts(j);return 0;}
+```
+
+Measured on 28 s of Spanish Kokoro narration (synthetic voice only, not yet a real recording): decoded in under 0.4 s on 2 CPUs; sentence starts within 0.2 s; fine with light pink noise (18 dB SNR).
+
+- **Take the text from the script and only the timing from tinyasr.** It wrote "1990, I2" for "mil novecientos noventa y dos", misspelled Schmedling (context biasing did not fix it) and turned some voseo into other forms ("deja", "activa").
+- Word `end` values are often only 40 ms after `start`: end each word at the next word's start.
+- Other languages have their own model bundles in `models/`.
+
 ### 3e. Music analysis (Essentia)
 
 Tempo, beats, key and loudness of a track (a Suno song, Raul's own music) to cut and animate on the beat. Tested 2026-11-03 on a 120 BPM demo: Essentia said 118.4 BPM and the key; librosa locked onto double tempo (235). Use Essentia first and sanity-check the tempo against the song.
@@ -784,7 +816,7 @@ The toolkit is github.com/cth9191/animate (MIT). Fetch it and follow its own ins
 1. **Get it.** `git clone --depth 1 https://github.com/cth9191/animate ~/animate` (or `git -C ~/animate pull`). Its skill folder is `~/animate/plugins/animate/skills/animate/`; all paths in its SKILL.md are relative to that folder.
 2. **Requirements.** Node 18+, ffmpeg, Playwright with Chromium: preinstalled here; when its tools can't find the package, run them with `NODE_PATH=$(npm root -g)`.
 3. **Follow it.** Read `~/animate/plugins/animate/skills/animate/SKILL.md` and do what it says: intake, story check, look check, storyboard, build, review. Pieces go in `<project>/pieces/<name>/`.
-4. **Voice.** Its voice-over step expects ElevenLabs or a recording plus faster-whisper for word timing. Here: use Kokoro sentence by sentence (3d) and time from the sentence lengths; Whisper isn't available.
+4. **Voice.** Its voice-over step expects ElevenLabs or a recording plus faster-whisper for word timing. Here: use Kokoro sentence by sentence (3d) and time from the sentence lengths; Whisper isn't available (for word times on any audio, see 3d2).
 5. **Raul's defaults on top:** Spanish or English as asked; fluid, natural narration; master to -14 LUFS; QA pass 3c.
 
 Tested 2026-11-02: the style gallery builds, and the math demo builds and exports to MP4 (144 frames in ~11 s).
@@ -1107,6 +1139,7 @@ Tested 2026-11-17 here: its 67 s 3D explainer sample took 5.6 min on 2 CPUs; ver
 - **Every Short, Reel or TikTok opens on a cover frame.** Besides following the channel's brand kit, frame 0 must work as the cover on its own: a clear subject and a short title readable on a phone, inside the safe area (so it survives the profile grid crop). No black, fade-in or half-finished animation on that frame. Make it the first beat of the hook rather than a separate title card. Also export it as a PNG next to the MP4, and check it in QA.
 - Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
 - Check 3-4 key frames before every full render. Master audio per 3b before muxing; run 3c on the final file. Send the MP4 with SendUserFile.
+- **After every finished 16:9 video, remind and ask about Shorts/Reels.** Always, in the delivery message: does the user want Shorts, Reels or TikTok clips from it? Propose 2 or 3 moments with their timecodes, each able to stand on its own, reframed for 9:16 rather than just cropped. Make none without a yes. If it is left for later, write it as pending in the brief and remind them when the video comes up again. This does not apply when the video itself is a Short or Reel.
 - **After every finished 16:9 video, remind and ask about Shorts/Reels.** Always, in the delivery message: does the user want Shorts, Reels or TikTok clips from it? Propose 2 or 3 moments with their timecodes, each able to stand on its own, reframed for 9:16 rather than just cropped. Make none without a yes. If it is left for later, write it as pending in the brief and remind them when the video comes up again. This does not apply when the video itself is a Short or Reel.
 - If the project should be finished later on the laptop (voice, captions, AI shots), say what's pending and keep the source files (Remotion project, scripts, stems) so they can be moved over.
 

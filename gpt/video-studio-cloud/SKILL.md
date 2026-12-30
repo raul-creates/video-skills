@@ -261,6 +261,7 @@ Section references such as 3b or 3g point into those files.
 - Narration and on-screen text: fluid, natural phrasing, not clipped AI rhythm. Spanish or English per request.
 - Check 3-4 key frames before every full render. Master audio per 3b before muxing; run 3c on the final file. Give him the MP4 as a file.
 - **After every finished 16:9 video, remind and ask about Shorts/Reels.** Always, in the delivery message: does the user want Shorts, Reels or TikTok clips from it? Propose 2 or 3 moments with their timecodes, each able to stand on its own, reframed for 9:16 rather than just cropped. Make none without a yes. If it is left for later, write it as pending in the brief and remind them when the video comes up again. This does not apply when the video itself is a Short or Reel.
+- **After every finished 16:9 video, remind and ask about Shorts/Reels.** Always, in the delivery message: does the user want Shorts, Reels or TikTok clips from it? Propose 2 or 3 moments with their timecodes, each able to stand on its own, reframed for 9:16 rather than just cropped. Make none without a yes. If it is left for later, write it as pending in the brief and remind them when the video comes up again. This does not apply when the video itself is a Short or Reel.
 - If the project should be finished later on the laptop (voice, captions, AI shots), say what's pending and keep the source files (Remotion project, scripts, stems) so they can be moved over.
 
 ## 5. Handoffs to existing skills

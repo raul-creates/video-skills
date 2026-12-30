@@ -166,6 +166,38 @@ sf.write('line.wav', a, sr)
 ```
 Voices: Spanish `em_alex`, `ef_dora`, `em_santa`; English `am_michael`, `am_liam`, `af_heart` and more (`k.get_voices()`). Generate one sentence at a time: the lengths give exact subtitle and beat timing with no transcription. Always master the result (3b). Narrated videos: use the `narrated-explainer` skill, which wraps all of this.
 
+### 3d2. Word timestamps from audio (tinyasr, tested here 2026-12-29)
+
+github.com/dkaraush/tinyasr (GPL-3.0-or-later, models included). On-device speech recognition in Rust, CPU only, models in the git repo, so it works where Whisper can't be downloaded. Use it to time subtitles on a recording or a finished mix. Use it as a tool; do not bundle the library or models into an app we distribute without meeting the GPL.
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse https://github.com/dkaraush/tinyasr && cd tinyasr
+git sparse-checkout set --no-cone '/*' '!/models/*' '!/web/*' '/models/en-es-it-pt.tzf.gz' '/models/silero_vad.onnx.gz'   # 68 MB instead of 2.6 GB
+cargo build --release --features c-api          # about 25 s
+gzip -dkc models/en-es-it-pt.tzf.gz > m.tzf; gzip -dkc models/silero_vad.onnx.gz > vad.onnx
+ffmpeg -v error -i IN.wav -ar 16000 -ac 1 -f f32le in.f32
+```
+
+There is no CLI. Save as `asr.c`, then `gcc -O2 asr.c -Iinclude target/release/libtinyasr.a -lpthread -lm -ldl -o asr && ./asr m.tzf vad.onnx < in.f32` prints JSON arrays of `{text, start, end}` in seconds:
+
+```c
+#include <stdio.h>
+#include "tinyasr.h"
+int main(int c,char**v){char e[256]="";
+ tinyasr_models*m=tinyasr_load_file(v[1],v[2],e,sizeof e);if(!m){puts(e);return 1;}
+ tinyasr_set_threads(m,2);
+ tinyasr_file*f=tinyasr_file_new(m,"es",4,e,sizeof e);if(!f){puts(e);return 1;}
+ static float b[16000];size_t n;const char*j;
+ while((n=fread(b,4,16000,stdin))>0){tinyasr_file_push(f,b,n);while((j=tinyasr_file_next(f)))puts(j);}
+ tinyasr_file_finish(f);while((j=tinyasr_file_next(f)))puts(j);return 0;}
+```
+
+Measured on 28 s of Spanish Kokoro narration (synthetic voice only, not yet a real recording): decoded in under 0.4 s on 2 CPUs; sentence starts within 0.2 s; fine with light pink noise (18 dB SNR).
+
+- **Take the text from the script and only the timing from tinyasr.** It wrote "1990, I2" for "mil novecientos noventa y dos", misspelled Schmedling (context biasing did not fix it) and turned some voseo into other forms ("deja", "activa").
+- Word `end` values are often only 40 ms after `start`: end each word at the next word's start.
+- Other languages have their own model bundles in `models/`.
+
 ### 3e. Music analysis (Essentia)
 
 Tempo, beats, key and loudness of a track (a Suno song, Raul's own music) to cut and animate on the beat. Tested 2026-11-03 on a 120 BPM demo: Essentia said 118.4 BPM and the key; librosa locked onto double tempo (235). Use Essentia first and sanity-check the tempo against the song.

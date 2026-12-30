@@ -104,7 +104,7 @@ The toolkit is github.com/cth9191/animate (MIT). Fetch it and follow its own ins
 1. **Get it.** `git clone --depth 1 https://github.com/cth9191/animate ~/animate` (or `git -C ~/animate pull`). Its skill folder is `~/animate/plugins/animate/skills/animate/`; all paths in its SKILL.md are relative to that folder.
 2. **Requirements.** Node 18+, ffmpeg, Playwright with Chromium: preinstalled here; when its tools can't find the package, run them with `NODE_PATH=$(npm root -g)`.
 3. **Follow it.** Read `~/animate/plugins/animate/skills/animate/SKILL.md` and do what it says: intake, story check, look check, storyboard, build, review. Pieces go in `<project>/pieces/<name>/`.
-4. **Voice.** Its voice-over step expects ElevenLabs or a recording plus faster-whisper for word timing. Here: use Kokoro sentence by sentence (3d) and time from the sentence lengths; Whisper isn't available.
+4. **Voice.** Its voice-over step expects ElevenLabs or a recording plus faster-whisper for word timing. Here: use Kokoro sentence by sentence (3d) and time from the sentence lengths; Whisper isn't available (for word times on any audio, see 3d2).
 5. **Raul's defaults on top:** Spanish or English as asked; fluid, natural narration; master to -14 LUFS; QA pass 3c.
 
 Tested 2026-11-02: the style gallery builds, and the math demo builds and exports to MP4 (144 frames in ~11 s).
