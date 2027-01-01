@@ -451,6 +451,21 @@ Test (28 s synthetic Spanish narration on a flat background): Short made in 9 s,
 - Its title and caption style is generic: it does not follow the brand kit, and the cover frame rule still applies. Check frame 0.
 - Face following was not tested (no face in the test clip).
 
+### 3d4. Procedural human motion (Ajian Motion, tested here 2027-01-01)
+
+github.com/Ajian-Motion/ajian-motion (MIT: engine, presets and the motion data it generates). Makes walks, runs, turns, waves, stairs and 200 presets as JSON or BVH, for our own characters or stick figures. No video capture, lip sync or face. **Never use its Ajian character or the Full Kit: the character is non-commercial.** The source clone has no character in it.
+
+```bash
+git clone https://github.com/Ajian-Motion/ajian-motion && cd ajian-motion      # about 460 MB
+python3 -m venv /tmp/aj && /tmp/aj/bin/pip install -q -r requirements.txt
+/tmp/aj/bin/python motion.py --list
+/tmp/aj/bin/python motion.py --example 06-wave --out /tmp/wave.bvh
+/tmp/aj/bin/python motion.py --example run --seconds 4 --speed 3.42 --turn 60 --out /tmp/run.json
+/tmp/aj/bin/python motion.py --check /tmp/run.json                              # JSON only
+```
+
+Tested on Python 3.13 (upstream names 3.10/3.11): wave, run and stair clips generated in seconds; wave and run passed `--check`, the stairs preset flagged a foot sliding 23 cm at 3.77 s. BVH units are centimetres, 64 nodes. Run `--check` on every clip. Importing into Blender and retargeting onto a character were not tested.
+
 ### 3e. Music analysis (Essentia)
 
 Tempo, beats, key and loudness of a track (a Suno song, Raul's own music) to cut and animate on the beat. Tested 2026-11-03 on a 120 BPM demo: Essentia said 118.4 BPM and the key; librosa locked onto double tempo (235). Use Essentia first and sanity-check the tempo against the song.

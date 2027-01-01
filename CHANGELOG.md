@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- video-studio y video-studio-cloud: Ajian Motion (MIT) para movimiento humano procedural; su personaje es no comercial y no se usa.
 - video-studio y video-studio-cloud: ffmpeg-skill (MIT) para cortes, subtítulos y Shorts desde una charla.
 
 ## 2026-12-30

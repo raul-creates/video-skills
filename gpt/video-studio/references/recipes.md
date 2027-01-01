@@ -437,3 +437,7 @@ Check here before re-reviewing a repo or list Raul sends. Verdicts not recorded 
 
 github.com/kajisho5/ffmpeg-skill (MIT). One command cuts pauses and ums, reframes to 9:16 following a face, burns word-by-word captions, sets loudness and checks the output. Tested in the cloud 2026-12-30, **not yet on this laptop**; install only with Raul's ok. Build from source with `cargo build --release --locked` rather than the packaged binary. It can listen with Whisper already here through `FFMPEG_SKILL_LISTENER` (see its `docs/listeners.md`). Its titles and captions do not follow the brand kit, so check frame 0 against the cover rule.
 
+## Ajian Motion (procedural human motion)
+
+github.com/Ajian-Motion/ajian-motion (MIT for the engine and generated motion). Walks, runs, turns, gestures and presets exported as BVH for our own characters in Blender. Tested in the cloud 2027-01-01 as skeleton only; **Blender import and retargeting not tested**, install only with Raul's ok. Never use its Ajian character or the Full Kit (non-commercial). Run `motion.py --check` on every clip.
+
