@@ -1,5 +1,9 @@
 # Cambios
 
+## 2027-01-01
+
+- video-studio y video-studio-cloud: ffmpeg-skill (MIT) para cortes, subtítulos y Shorts desde una charla.
+
 ## 2026-12-30
 
 - video-studio-cloud: tiempos de palabra desde el audio con tinyasr (GPL-3.0, compilado desde el código).

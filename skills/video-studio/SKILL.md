@@ -692,6 +692,10 @@ Check here before re-reviewing a repo or list Raul sends. Verdicts not recorded 
 - **18 director prompts** by @m4lkxx (no licence seen): only the three-pass audio loop, already above. CesiumJS 3D tiles carry their own service terms.
 - **Opused** skill by @Y0urDumble (no licence): ideas taken (determinism check, speech-cut values); do not copy its text or code.
 
+## ffmpeg-skill (cuts, captions and Shorts from a talk)
+
+github.com/kajisho5/ffmpeg-skill (MIT). One command cuts pauses and ums, reframes to 9:16 following a face, burns word-by-word captions, sets loudness and checks the output. Tested in the cloud 2026-12-30, **not yet on this laptop**; install only with Raul's ok. Build from source with `cargo build --release --locked` rather than the packaged binary. It can listen with Whisper already here through `FFMPEG_SKILL_LISTENER` (see its `docs/listeners.md`). Its titles and captions do not follow the brand kit, so check frame 0 against the cover rule.
+
 ## Outside toolkits
 
 These are complete skills or toolkits by other authors (MIT, or Apache-2.0 for video-shotcraft). Fetch them when the route calls for them and follow their own instructions, with Raul's defaults on top.

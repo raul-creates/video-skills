@@ -413,6 +413,44 @@ Measured on 28 s of Spanish Kokoro narration (synthetic voice only, not yet a re
 - Word `end` values are often only 40 ms after `start`: end each word at the next word's start.
 - Other languages have their own model bundles in `models/`.
 
+### 3d3. Cuts, captions and Shorts from a talk (ffmpeg-skill, tested here 2026-12-30)
+
+github.com/kajisho5/ffmpeg-skill (MIT; takes and grading presets adapted from browser-use/video-use, MIT). One command cuts pauses and ums, reframes to 9:16, burns word-by-word captions, sets loudness and checks the file it wrote. Use it to turn a long talk into Shorts or for plain edits; designed pieces stay with our other routes.
+
+Build from source, do not use the packaged binary from `npx`:
+
+```bash
+git clone https://github.com/kajisho5/ffmpeg-skill && cd ffmpeg-skill
+FFMPEG_SKILL_IN_PAGE=none cargo build --release --locked     # about 45 s
+F=$PWD/target/release/ffmpeg-skill; $F doctor
+```
+
+Read `skills/ffmpeg-skill/SKILL.md` for the wishes. Its own speech model was not tried here; plug in tinyasr (3d2) through `FFMPEG_SKILL_LISTENER="python3 -I /path/listen.py {wav} /path/asr_folder"`, where `asr_folder` holds `asr`, `m.tzf`, `vad.onnx`:
+
+```python
+import json,subprocess,sys
+A=sys.argv[2]
+pcm=subprocess.run(['ffmpeg','-v','error','-i',sys.argv[1],'-ar','16000','-ac','1','-f','f32le','-'],capture_output=True,check=True).stdout
+out=subprocess.run([A+'/asr',A+'/m.tzf',A+'/vad.onnx'],input=pcm,capture_output=True,check=True).stdout.decode()
+w=[x for l in out.splitlines() if l.strip() for x in json.loads(l)]
+r=[]
+for i,x in enumerate(w):
+    nxt=w[i+1]['start'] if i+1<len(w) else x['start']+0.4
+    end=min(nxt,max(x['end'],x['start']+min(0.6,0.09*len(x['text']))))
+    r.append({'word':x['text'],'start':x['start'],'end':end})
+print(json.dumps({'language':'es','words':r}))
+```
+
+```bash
+$F make short talk.mp4 --for shorts --title "..." --fix HEARD=RIGHT
+```
+
+Test (28 s synthetic Spanish narration on a flat background): Short made in 9 s, 1.3 s of pauses removed, 14 captions, -14.0 LUFS, its 6 checks passed.
+
+- Fix names and voseo with `--fix`, or pass a corrected SRT to `edit --captions`.
+- Its title and caption style is generic: it does not follow the brand kit, and the cover frame rule still applies. Check frame 0.
+- Face following was not tested (no face in the test clip).
+
 ### 3e. Music analysis (Essentia)
 
 Tempo, beats, key and loudness of a track (a Suno song, Raul's own music) to cut and animate on the beat. Tested 2026-11-03 on a 120 BPM demo: Essentia said 118.4 BPM and the key; librosa locked onto double tempo (235). Use Essentia first and sanity-check the tempo against the song.
