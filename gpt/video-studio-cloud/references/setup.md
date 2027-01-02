@@ -542,6 +542,7 @@ Looked at on 2026-12-27 from @kabNFA's Motion Design Factory (159 repos) and not
 Check here before re-reviewing a repo or list Raul sends. Verdicts not recorded elsewhere in this file.
 
 **Watch, not adopted yet**
+- **ThreeBlood** (github.com/ThreeNativeHQ/threeblood, MIT, checked 2027-01-01, not run): the Three.js API ported to the Blood language, for the browser and native apps. Six days old. It needs the Blood compiler as a downloaded binary. Its speed figures are the author's own and measure real-time frame rate, which is not what limits our offline renders. Not for us now; look again with Bloodshot.
 - **Bloodshot** (github.com/anomalyco/bloodshot, MIT, checked 2026-12-27): film studio written in code (3D path tracing, simulation, motion, edit, sound) in the Blood language. v0.1.0, no compatibility promise before 1.0, strongest on Mac, Windows experimental. Read, not run; building it downloads a prebuilt Blood compiler. Test when it reaches 1.0 or Windows stops being experimental.
 - **ashen-engineX** (github.com/halthinks/ashen-engineX, Apache-2.0 fork, checked 2026-12-27): Python GLB and PBR renderer. Ran in the cloud without GPU (1 s of 720p in 13 s); GPU figures unverified; changing daily. Possible use: batch renders of Blender GLB exports.
 - **Overtone** (github.com/fakerybakery/overtone, Apache-2.0 code, experimental, not tested): audio bandwidth extension. Try on a Suno or Flow track with a blind A/B; careful with old voice recordings, it invents highs.
